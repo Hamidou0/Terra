@@ -1854,6 +1854,199 @@
           "learnCost": 156
         }
       ]
+    },
+    {
+      "id": "blood",
+      "name": "Blood Arts",
+      "category": "blood",
+      "description": "Crimson path: bleeding, toxins, and blood recovery. Usable unarmed or with blood weapons.",
+      "trainingXpPerHour": {
+        "constitution": 0.6,
+        "strength": 0.3,
+        "dexterity": 0.4
+      },
+      "bonusPerLevel": {
+        "damage": 0.03,
+        "speed": 0.005,
+        "physicalDefense": 0.015,
+        "soulDefense": 0.01,
+        "staminaCostReduction": 0.01,
+        "qiCostReduction": 0.01
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Blood 0",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Blood 1",
+          "experienceRequired": 100
+        },
+        {
+          "level": 2,
+          "name": "Blood 2",
+          "experienceRequired": 200
+        },
+        {
+          "level": 3,
+          "name": "Blood 3",
+          "experienceRequired": 300
+        },
+        {
+          "level": 4,
+          "name": "Blood 4",
+          "experienceRequired": 400
+        },
+        {
+          "level": 5,
+          "name": "Blood 5",
+          "experienceRequired": 500
+        },
+        {
+          "level": 6,
+          "name": "Blood 6",
+          "experienceRequired": 600
+        },
+        {
+          "level": 7,
+          "name": "Blood 7",
+          "experienceRequired": 700
+        },
+        {
+          "level": 8,
+          "name": "Blood 8",
+          "experienceRequired": 800
+        },
+        {
+          "level": 9,
+          "name": "Blood 9",
+          "experienceRequired": 900
+        },
+        {
+          "level": 10,
+          "name": "Blood 10",
+          "experienceRequired": 1000
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 0,
+          "techniqueId": "blood_t0_bleed_strike",
+          "learnCost": 10
+        },
+        {
+          "level": 2,
+          "techniqueId": "blood_t0_toxin_strike",
+          "learnCost": 10
+        },
+        {
+          "level": 4,
+          "techniqueId": "blood_t0_blood_shroud",
+          "learnCost": 10
+        },
+        {
+          "level": 1,
+          "techniqueId": "blood_t1_bleed_strike",
+          "learnCost": 20
+        },
+        {
+          "level": 3,
+          "techniqueId": "blood_t1_toxin_strike",
+          "learnCost": 20
+        },
+        {
+          "level": 5,
+          "techniqueId": "blood_t1_blood_shroud",
+          "learnCost": 20
+        },
+        {
+          "level": 7,
+          "techniqueId": "blood_t1_blood_drain",
+          "learnCost": 20
+        },
+        {
+          "level": 4,
+          "techniqueId": "blood_t1_blood_nourish",
+          "learnCost": 20
+        },
+        {
+          "level": 2,
+          "techniqueId": "blood_t2_bleed_strike",
+          "learnCost": 30
+        },
+        {
+          "level": 4,
+          "techniqueId": "blood_t2_toxin_strike",
+          "learnCost": 30
+        },
+        {
+          "level": 6,
+          "techniqueId": "blood_t2_blood_shroud",
+          "learnCost": 30
+        },
+        {
+          "level": 8,
+          "techniqueId": "blood_t2_blood_drain",
+          "learnCost": 30
+        },
+        {
+          "level": 5,
+          "techniqueId": "blood_t2_blood_nourish",
+          "learnCost": 30
+        },
+        {
+          "level": 3,
+          "techniqueId": "blood_t3_bleed_strike",
+          "learnCost": 40
+        },
+        {
+          "level": 5,
+          "techniqueId": "blood_t3_toxin_strike",
+          "learnCost": 40
+        },
+        {
+          "level": 7,
+          "techniqueId": "blood_t3_blood_shroud",
+          "learnCost": 40
+        },
+        {
+          "level": 9,
+          "techniqueId": "blood_t3_blood_drain",
+          "learnCost": 40
+        },
+        {
+          "level": 6,
+          "techniqueId": "blood_t3_blood_nourish",
+          "learnCost": 40
+        },
+        {
+          "level": 4,
+          "techniqueId": "blood_t4_bleed_strike",
+          "learnCost": 50
+        },
+        {
+          "level": 6,
+          "techniqueId": "blood_t4_toxin_strike",
+          "learnCost": 50
+        },
+        {
+          "level": 8,
+          "techniqueId": "blood_t4_blood_shroud",
+          "learnCost": 50
+        },
+        {
+          "level": 10,
+          "techniqueId": "blood_t4_blood_drain",
+          "learnCost": 50
+        },
+        {
+          "level": 7,
+          "techniqueId": "blood_t4_blood_nourish",
+          "learnCost": 50
+        }
+      ]
     }
   ]
 }

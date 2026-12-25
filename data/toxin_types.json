@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "toxins": [
+    {
+      "id": "plant",
+      "name": "Plant Toxin",
+      "description": "Herbal and floral poisons.",
+      "bloodDamageRate": 0.4,
+      "naturalClearPerTick": 0.03,
+      "treatmentTag": "plant_antidote"
+    },
+    {
+      "id": "venom",
+      "name": "Venom",
+      "description": "Animal venoms and bites.",
+      "bloodDamageRate": 0.8,
+      "naturalClearPerTick": 0.02,
+      "treatmentTag": "antivenom"
+    },
+    {
+      "id": "rot",
+      "name": "Rot Toxin",
+      "description": "Decay, fungus and spoiled flesh toxins.",
+      "bloodDamageRate": 0.3,
+      "naturalClearPerTick": 0.05,
+      "treatmentTag": "rot_purge"
+    },
+    {
+      "id": "mineral",
+      "name": "Mineral Toxin",
+      "description": "Heavy mineral and metal poisoning.",
+      "bloodDamageRate": 0.5,
+      "naturalClearPerTick": 0.015,
+      "treatmentTag": "mineral_binder"
+    },
+    {
+      "id": "demonic",
+      "name": "Demonic Toxin",
+      "description": "Corrupting yin/demonic essence poisons.",
+      "bloodDamageRate": 1.0,
+      "naturalClearPerTick": 0.01,
+      "treatmentTag": "demonic_purge"
+    }
+  ]
+}

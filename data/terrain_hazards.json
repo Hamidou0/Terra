@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "hazards": [
+    {
+      "id": "beast", "name": "Beast Territory", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "cave_in", "name": "Cave-In", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "cold", "name": "Bitter Cold", "category": "burn",
+      "exposure": {
+        "effects": [
+          { "kind": "burn", "target": "all_anatomy", "basePerTick": 0.55, "injuryType": "environmental_burn" }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "corruption", "name": "Corruption", "category": "toxin",
+      "exposure": {
+        "effects": [
+          { "kind": "toxin", "target": "all_anatomy", "toxinType": "demonic", "baseLoadPerTick": 0.5 }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "crystal_shards", "name": "Crystal Shards", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "curse", "name": "Lingering Curse", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "darkness", "name": "Pitch Darkness", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "demon", "name": "Demonic Taint", "category": "toxin",
+      "exposure": {
+        "effects": [
+          { "kind": "toxin", "target": "all_anatomy", "toxinType": "demonic", "baseLoadPerTick": 0.65 }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "demonic_miasma", "name": "Demonic Miasma", "category": "toxin",
+      "exposure": {
+        "effects": [
+          { "kind": "toxin", "target": "all_anatomy", "toxinType": "demonic", "baseLoadPerTick": 0.8 }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "disease", "name": "Miasmal Disease", "category": "toxin",
+      "exposure": {
+        "effects": [
+          { "kind": "toxin", "target": "all_anatomy", "toxinType": "rot", "baseLoadPerTick": 0.5 }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "drown", "name": "Drowning Water", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "fall", "name": "Long Fall", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "freezing_mist", "name": "Freezing Mist", "category": "burn",
+      "exposure": {
+        "effects": [
+          { "kind": "burn", "target": "all_anatomy", "basePerTick": 0.75, "injuryType": "environmental_burn" }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "ghost", "name": "Restless Spirits", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "glare", "name": "Blinding Glare", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "glass_storm", "name": "Glass Storm", "category": "burn",
+      "exposure": {
+        "effects": [
+          { "kind": "burn", "target": "all_anatomy", "basePerTick": 0.5, "injuryType": "environmental_burn" }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "guardian", "name": "Guardian Ward", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "heat", "name": "Scorching Heat", "category": "burn",
+      "exposure": {
+        "effects": [
+          { "kind": "burn", "target": "all_anatomy", "basePerTick": 1.1, "injuryType": "environmental_burn" }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "illusion", "name": "Beguiling Illusion", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "lava", "name": "Lava", "category": "burn",
+      "exposure": {
+        "effects": [
+          { "kind": "burn", "target": "all_anatomy", "basePerTick": 1.8, "injuryType": "environmental_burn" }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "lightning", "name": "Lightning Strikes", "category": "burn",
+      "exposure": {
+        "effects": [
+          { "kind": "burn", "target": "all_anatomy", "basePerTick": 1.2, "injuryType": "environmental_burn" }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "miasma", "name": "Miasma", "category": "toxin",
+      "exposure": {
+        "effects": [
+          { "kind": "toxin", "target": "all_anatomy", "toxinType": "rot", "baseLoadPerTick": 0.45 }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "mirage", "name": "Desert Mirage", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "mud", "name": "Deep Mud", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "poison_mist", "name": "Poison Mist", "category": "toxin",
+      "exposure": {
+        "effects": [
+          { "kind": "toxin", "target": "all_anatomy", "toxinType": "plant", "baseLoadPerTick": 0.65 }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "rockfall", "name": "Rockfall", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "sleep", "name": "Enchanted Slumber", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "smoke", "name": "Choking Smoke", "category": "burn",
+      "exposure": {
+        "effects": [
+          { "kind": "burn", "target": "all_anatomy", "basePerTick": 0.5, "injuryType": "environmental_burn" }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "spore", "name": "Toxic Spores", "category": "toxin",
+      "exposure": {
+        "effects": [
+          { "kind": "toxin", "target": "all_anatomy", "toxinType": "plant", "baseLoadPerTick": 0.55 }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "steam", "name": "Scalding Steam", "category": "burn",
+      "exposure": {
+        "effects": [
+          { "kind": "burn", "target": "all_anatomy", "basePerTick": 0.7, "injuryType": "environmental_burn" }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    },
+    {
+      "id": "thin_air", "name": "Thin Air", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "time_warp", "name": "Time Warp", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "void", "name": "Void Rift", "category": "environmental",
+      "exposure": { "effects": [] }
+    },
+    {
+      "id": "blight_mold", "name": "Blight Mold", "category": "toxin",
+      "exposure": {
+        "effects": [
+          { "kind": "toxin", "target": "all_anatomy", "toxinType": "rot", "baseLoadPerTick": 0.65 }
+        ],
+        "qiScaling": { "referenceQi": 0.6, "exponent": 1.15, "minMultiplier": 0.35, "maxMultiplier": 2.5 },
+        "minEntryTickFraction": 1.0, "appliesWhileStanding": true, "appliesOnTraversal": true
+      }
+    }
+  ]
+}

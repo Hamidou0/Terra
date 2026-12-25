@@ -4438,6 +4438,228 @@ int runCoreSuite() {
         }
     }
 
+    // Material codex expansion: pinned budget, knowledge/toxin coverage,
+    // signature lineages, crops, and full pill crafting coverage.
+    {
+        const auto& crafting = data.crafting();
+        check(crafting.materials().size() == 345,
+            "material registry holds the pinned 345-entry codex");
+        std::map<int, int> perTier;
+        std::map<std::string, int> lineageCounts;
+        for (const auto& material : crafting.materials()) {
+            ++perTier[material.tier];
+            if (!material.signatureLineage.empty()) ++lineageCounts[material.signatureLineage];
+            const auto* list = crafting.knowledgeListForMaterial(material);
+            check(list != nullptr &&
+                  material.tier >= list->minimumTier && material.tier <= list->maximumTier,
+                "material resolves a knowledge list in tier range: " + material.id);
+            check(fixture.items.items().contains(material.id),
+                "material has a matching item definition: " + material.id);
+            const bool generatedMaterial =
+                material.id.rfind("sig_", 0) == 0 || material.id.rfind("codex_", 0) == 0 ||
+                material.id.rfind("blood_tier_", 0) == 0 ||
+                material.id.rfind("demonic_blood_", 0) == 0;
+            if (generatedMaterial) {
+                const auto& item = fixture.items.items().at(material.id);
+                check(!item.toxins.empty(),
+                    "generated material item carries explicit toxins: " + material.id);
+                if (material.id.rfind("blood_tier_", 0) == 0)
+                    check(item.toxins.size() == 1 && item.toxins.contains("rot"),
+                        "generic blood carries rot toxin only: " + material.id);
+                if (material.id.rfind("demonic_blood_", 0) == 0)
+                    check(item.toxins.contains("rot") && item.toxins.contains("demonic"),
+                        "demonic blood carries rot and demonic toxins: " + material.id);
+            }
+        }
+        for (int tier = 0; tier <= 4; ++tier)
+            check(perTier[tier] == 69,
+                "codex tier " + std::to_string(tier) + " is fully populated (69 entries)");
+        check(lineageCounts.size() == 12,
+            "twelve signature lineages exist");
+        for (const auto& [lineage, count] : lineageCounts)
+            check(count == 5, "signature lineage has five tier variants: " + lineage);
+        const auto listHasCategory = [&crafting](const std::string& listId,
+                                                 const std::string& category) {
+            const auto* list = crafting.knowledgeList(listId);
+            return list && std::find(list->categories.begin(), list->categories.end(),
+                category) != list->categories.end();
+        };
+        check(listHasCategory("basic_plants", "fungus") &&
+              listHasCategory("basic_plants", "blood") &&
+              listHasCategory("basic_ores", "metal") &&
+              listHasCategory("basic_ores", "mineral") &&
+              listHasCategory("basic_beasts", "gland") &&
+              listHasCategory("basic_beasts", "blood"),
+            "knowledge list filters cover the new material categories");
+        for (const std::string& bookId : {"codex_basic_plants", "codex_basic_ores",
+                 "codex_basic_beasts", "codex_basic_crystals", "codex_intermediate_plants",
+                 "codex_intermediate_ores", "codex_intermediate_beasts",
+                 "codex_intermediate_crystals"}) {
+            const auto found = fixture.items.items().find(bookId);
+            check(found != fixture.items.items().end() && !found->second.knowledgeListIds.empty(),
+                "codex book exists for list coverage: " + bookId);
+        }
+        bool cloudstepTeaches = false, stonebridgeTeaches = false;
+        for (const auto& town : data.towns()) {
+            for (const auto& npc : town.npcs) {
+                const bool teachesBasic = npc.teachingKnowledgeLists.size() >= 4 &&
+                    std::find(npc.teachingKnowledgeLists.begin(),
+                        npc.teachingKnowledgeLists.end(), "basic_plants") !=
+                        npc.teachingKnowledgeLists.end();
+                if (npc.id == "cloudstep_librarian") cloudstepTeaches = teachesBasic;
+                if (npc.id == "stonebridge_librarian") stonebridgeTeaches = teachesBasic;
+            }
+        }
+        check(cloudstepTeaches && stonebridgeTeaches,
+            "Cloudstep and Stonebridge librarians teach the basic lists");
+        check(data.farmCrops().size() == 63,
+            "farm registry holds the three authored crops plus sixty codex crops");
+        int generatedCrops = 0;
+        for (const auto& crop : data.farmCrops()) {
+            if (crop.id == "wheat_grain" || crop.id == "rice_grain" || crop.id == "spirit_rice")
+                continue;
+            ++generatedCrops;
+            check(fixture.items.items().contains(crop.id) &&
+                  fixture.items.items().contains(crop.seedItemId),
+                "codex crop has harvest and seed items: " + crop.id);
+        }
+        check(generatedCrops == 60, "sixty generated farm crops exist");
+        const auto* demonicEnemy = data.enemy("demonic_cultivator");
+        check(demonicEnemy != nullptr && demonicEnemy->demonicBlood,
+            "demonic cultivator enemy profile is flagged demonicBlood");
+        check(crafting.balance().appraisalMaterialBaseFee > 0.0 &&
+              crafting.balance().appraisalMaterialFeePerTier > 0.0 &&
+              crafting.balance().appraisalMaterialValueFraction > 0.0,
+            "material appraisal fee balance is configured");
+        check(std::find(crafting.balance().starterSchematicIds.begin(),
+                crafting.balance().starterSchematicIds.end(),
+                "schematic_pill_qi_recovery_t0") != crafting.balance().starterSchematicIds.end(),
+            "starter schematics include a tier-0 pill schematic");
+
+        // Every tier 0-4 pill has a schematic and a recipe.
+        std::map<std::string, const terra::core::SchematicDefinition*> pillSchematics;
+        for (const auto& schematic : crafting.schematics()) {
+            const std::string& out = schematic.outputTemplate;
+            if (out.rfind("pill_", 0) == 0 || out.rfind("antidote_", 0) == 0)
+                pillSchematics[out] = &schematic;
+        }
+        check(pillSchematics.size() == 125, "all 125 tier pills have schematics");
+        std::map<std::string, const terra::registry::RecipeDefinition*> pillRecipes;
+        for (const auto& recipe : data.recipes()) pillRecipes[recipe.outputItemId] = &recipe;
+        std::map<std::string, int> lastCountByFamily;
+        int recipeProblems = 0;
+        std::string firstRecipeProblem;
+        for (const auto& [pillId, schematic] : pillSchematics) {
+            const auto recipeIt = pillRecipes.find(pillId);
+            if (recipeIt == pillRecipes.end() || recipeIt->second->ingredients.empty()) {
+                if (++recipeProblems == 1) firstRecipeProblem = "missing recipe: " + pillId;
+                continue;
+            }
+            for (const auto& ingredient : recipeIt->second->ingredients) {
+                if (!fixture.items.items().contains(ingredient.itemId)) {
+                    if (++recipeProblems == 1)
+                        firstRecipeProblem = "unknown ingredient " + ingredient.itemId +
+                            " for " + pillId;
+                    break;
+                }
+            }
+            const std::string familyKey = pillId.substr(0, pillId.size() - 2);
+            const int ingredientCount = static_cast<int>(recipeIt->second->ingredients.size());
+            const auto previous = lastCountByFamily.find(familyKey);
+            if (previous != lastCountByFamily.end() && ingredientCount < previous->second) {
+                if (++recipeProblems == 1)
+                    firstRecipeProblem = "ingredient count shrinks with tier: " + pillId;
+            }
+            lastCountByFamily[familyKey] = ingredientCount;
+            if (!schematic->requiredSignatureLineages.empty()) {
+                bool hasSignature = false;
+                for (const auto& ingredient : recipeIt->second->ingredients) {
+                    const auto* material = crafting.material(ingredient.itemId);
+                    if (material && !material->signatureLineage.empty())
+                        hasSignature = true;
+                }
+                if (!hasSignature) {
+                    if (++recipeProblems == 1)
+                        firstRecipeProblem = "attribute pill lacks signature ingredient: " + pillId;
+                }
+            }
+            if (pillId.rfind("antidote_demonic_t", 0) == 0) {
+                const std::string tierDigit = pillId.substr(pillId.size() - 1);
+                bool hasDemonicBlood = false;
+                for (const auto& ingredient : recipeIt->second->ingredients)
+                    if (ingredient.itemId == "demonic_blood_tier_" + tierDigit)
+                        hasDemonicBlood = true;
+                if (!hasDemonicBlood) {
+                    if (++recipeProblems == 1)
+                        firstRecipeProblem = "demonic antidote lacks demonic blood: " + pillId;
+                }
+            }
+        }
+        check(recipeProblems == 0,
+            "every pill recipe resolves with tier-scaled signature ingredients" +
+            (firstRecipeProblem.empty() ? "" : " (" + firstRecipeProblem + ")"));
+
+        // End-to-end: each recipe batch crafts its pill under its schematic,
+        // and free craft matches the intended schematic.
+        terra::core::CraftRequest baseRequest;
+        baseRequest.domain = "alchemy";
+        baseRequest.plan.operations = {"grind", "boil", "infuse_qi"};
+        baseRequest.plan.operationAmounts = {3.0, 2.0, 500.0};
+        baseRequest.plan.scores = {0.9, 0.9, 0.9, 0.9, 0.9, 0.0};
+        baseRequest.skillLevel = 6.0;
+        baseRequest.realmTier = 4;
+        int craftProblems = 0;
+        std::string firstCraftProblem;
+        for (const auto& [pillId, schematic] : pillSchematics) {
+            const auto* recipe = pillRecipes.at(pillId);
+            terra::core::CraftRequest selected = baseRequest;
+            selected.freeCraft = false;
+            selected.schematicId = schematic->id;
+            for (const auto& ingredient : recipe->ingredients)
+                selected.lots.push_back({ingredient.itemId,
+                    static_cast<double>(ingredient.quantity)});
+            const auto selectedResult = craftingEngine.evaluate(selected);
+            if (!selectedResult.valid || !selectedResult.success ||
+                selectedResult.item.templateId != pillId) {
+                if (++craftProblems == 1)
+                    firstCraftProblem = "selected craft failed for " + pillId + ": " +
+                        (selectedResult.valid ? selectedResult.failureReason : selectedResult.error);
+                continue;
+            }
+            terra::core::CraftRequest freeRequest = selected;
+            freeRequest.freeCraft = true;
+            freeRequest.schematicId.clear();
+            const auto freeResult = craftingEngine.evaluate(freeRequest);
+            if (!freeResult.valid || freeResult.matchedSchematicId != schematic->id) {
+                if (++craftProblems == 1)
+                    firstCraftProblem = "free craft matched " + freeResult.matchedSchematicId +
+                        " instead of " + schematic->id + " for " + pillId;
+            }
+        }
+        check(craftProblems == 0,
+            "all 125 recipe batches craft their pill and free-craft to the intended schematic" +
+            (firstCraftProblem.empty() ? "" : " (" + firstCraftProblem + ")"));
+
+        // Signature gate: a non-signature batch cannot make an attribute pill.
+        const auto* strengthSchematic = crafting.schematic("schematic_pill_focused_strength_t0");
+        check(strengthSchematic != nullptr, "tier-0 strength schematic exists");
+        if (strengthSchematic != nullptr) {
+            terra::core::CraftRequest gated = baseRequest;
+            gated.schematicId = strengthSchematic->id;
+            gated.lots = {{"spirit_ginseng", 1.0}, {"spirit_stone_shard", 1.0}};
+            const auto gatedResult = craftingEngine.evaluate(gated);
+            check(!gatedResult.valid &&
+                  gatedResult.error.find("signature") != std::string::npos,
+                "selected schematic without its signature lineage is refused");
+            terra::core::CraftRequest gatedFree = gated;
+            gatedFree.freeCraft = true;
+            gatedFree.schematicId.clear();
+            const auto gatedFreeResult = craftingEngine.evaluate(gatedFree);
+            check(gatedFreeResult.matchedSchematicId != strengthSchematic->id,
+                "free craft skips schematics whose signature lineage is absent");
+        }
+    }
+
     // Codex study, unknown names, and material identification.
     {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
@@ -6570,7 +6792,7 @@ int runCoreSuite() {
             {"fan", {0.9525, 1.15}}, {"whip", {0.82, 1.22}}, {"claw", {0.93, 1.12}},
             {"hammer", {1.55, 0.65}}, {"twin_blades", {0.78, 1.30}}
         };
-        check(data.weaponProfiles().size() == 11, "eleven weapon profiles are loaded");
+        check(data.weaponProfiles().size() == 12, "twelve weapon profiles are loaded (incl blood)");
         for (const auto& [styleId, factors] : expectedProfiles) {
             const auto* profile = data.weaponProfile(styleId);
             check(profile != nullptr && profile->combatStyleId == styleId &&
@@ -6581,10 +6803,10 @@ int runCoreSuite() {
         check(data.weaponProfile("fan") != nullptr &&
                 data.weaponProfile("fan")->damageFactor == 0.9525,
             "fan profile uses exact 0.9525 damage factor");
-        check(data.techniques().size() == 288,
-            "technique catalog merges 38 legacy + 250 tier 0-4 techniques");
-        check(data.methods().size() == 131,
-            "method catalog merges 11 legacy + 120 tier 0-4 methods");
+        check(data.techniques().size() == 311,
+            "technique catalog merges 38 legacy + 250 tier 0-4 + 23 blood techniques");
+        check(data.methods().size() == 141,
+            "method catalog merges 11 legacy + 120 tier 0-4 + 10 blood methods");
 
         const auto* legacyStarforged = fixture.items.items().count("nascent_star_blade")
             ? &fixture.items.items().at("nascent_star_blade") : nullptr;
@@ -7217,6 +7439,26 @@ int runCoreSuite() {
             std::filesystem::copy_file(std::filesystem::path(TERRA_DATA_DIR) / "techniques_tier_0.json",
                 techniquesPath, std::filesystem::copy_options::overwrite_existing);
 
+            const auto biomesPath = copiedData / "biomes.json";
+            json biomesRoot;
+            check(readJsonFile(biomesPath, biomesRoot, loadError),
+                "copied biomes fixture reads: " + loadError);
+            const json originalBiomes = biomesRoot;
+            for (auto& biome : biomesRoot["biomes"]) {
+                if (biome.value("id", std::string{}) == "reed_marsh")
+                    biome["caveBiome"] = "";
+            }
+            check(writeJsonFile(biomesPath, biomesRoot, loadError),
+                "mutated biomes fixture writes: " + loadError);
+            terra::registry::GameDataRegistry brokenLinkRegistry;
+            std::string brokenLinkError;
+            check(!brokenLinkRegistry.load(copiedData.string(), brokenLinkError) &&
+                    (brokenLinkError.find("underground_river") != std::string::npos ||
+                     brokenLinkError.find("reed_marsh") != std::string::npos),
+                "loader rejects missing access link naming the biome: " + brokenLinkError);
+            check(writeJsonFile(biomesPath, originalBiomes, loadError),
+                "biomes fixture restored: " + loadError);
+
             const auto removedTier4 = copiedData / "methods_tier_4.json";
             std::filesystem::remove(removedTier4);
             terra::registry::GameDataRegistry partialRegistry;
@@ -7224,6 +7466,279 @@ int runCoreSuite() {
             check(partialRegistry.load(copiedData.string(), partialError),
                 "missing optional companion method file is tolerated: " + partialError);
         }
+    }
+
+
+    // ---- Blood/toxin/aging/alchemy (v56) ----
+    {
+        // Toxin registry: exactly the five locked types, valid rates.
+        check(data.toxinTypes().size() == 5, "toxin registry has five types");
+        std::set<std::string> toxinIds;
+        for (const auto& def : data.toxinTypes()) toxinIds.insert(def.id);
+        check(toxinIds == std::set<std::string>{"plant", "venom", "rot", "mineral", "demonic"},
+            "toxin types are plant/venom/rot/mineral/demonic");
+        const auto* demonic = data.toxinType("demonic");
+        const auto* venom = data.toxinType("venom");
+        const auto* rot = data.toxinType("rot");
+        check(demonic && venom && rot &&
+                  demonic->bloodDamageRate > venom->bloodDamageRate &&
+                  venom->bloodDamageRate > rot->bloodDamageRate,
+            "toxin damage rates are tiered (demonic > venom > rot)");
+
+        // Blood anatomy node definition.
+        const auto* bloodDef = data.anatomyNode("blood");
+        check(bloodDef && bloodDef->bloodNode && bloodDef->vitalityDefined &&
+                  bloodDef->vitality == 0.0 && bloodDef->weight == 0.0 &&
+                  !bloodDef->targetable,
+            "blood node is a defined-vitality-0 special pool");
+
+        terra::systems::BloodEngine bloodEngine(data, fixture.balance);
+        terra::systems::ConsumableEngine consumables(data, fixture.balance);
+        auto character = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 4242);
+        check(character.anatomy.nodes.contains("blood") &&
+                  character.anatomy.nodes.at("blood").integrity ==
+                      character.anatomy.nodes.at("blood").maximumIntegrity,
+            "generated character starts with full blood pool");
+
+        // Blood loss never eats physical HP (explicit vitality 0).
+        const double physicalBefore = character.anatomy.physicalHealthFraction();
+        auto& bloodNode = character.anatomy.nodes.at("blood");
+        bloodNode.integrity = bloodNode.maximumIntegrity * 0.30;
+        checkNear(character.anatomy.physicalHealthFraction(), physicalBefore, 1.0e-9,
+            "blood at 30% leaves physical health fraction unchanged");
+
+        // Blood factor thresholds (95/40/20) and all-attribute debuff.
+        const auto params = terra::systems::modifierParams(fixture.balance);
+        checkNear(terra::core::bloodFactorFromPercent(0.95, params), 1.0, 1.0e-9,
+            "blood factor is 1 at 95%");
+        checkNear(terra::core::bloodFactorFromPercent(0.40, params), 0.65, 1.0e-9,
+            "blood factor at 40% equals the moderate penalty");
+        checkNear(terra::core::bloodFactorFromPercent(0.20, params), 0.40, 1.0e-9,
+            "blood factor at 20% equals the great penalty");
+        bloodNode.integrity = bloodNode.maximumIntegrity; // restore for aging checks
+        character.age = 25;
+        character.maximumLifespan = 100;
+        const double insightHealthy = terra::core::effectiveAttributeValue(character, "insight");
+        bloodNode.integrity = bloodNode.maximumIntegrity * 0.50;
+        const double insightBloodied = terra::core::effectiveAttributeValue(character, "insight");
+        check(insightBloodied < insightHealthy && insightHealthy > 0.0,
+            "blood loss debuffs non-physical attributes too");
+        bloodNode.integrity = bloodNode.maximumIntegrity;
+
+        // Aging: none below 50% lifespan, progressive above, physical only.
+        character.age = 49;
+        const double strengthYoung = terra::core::effectiveAttributeValue(character, "strength");
+        const double insightYoung = terra::core::effectiveAttributeValue(character, "insight");
+        character.age = 75;
+        const double strengthOld = terra::core::effectiveAttributeValue(character, "strength");
+        const double insightOld = terra::core::effectiveAttributeValue(character, "insight");
+        character.age = 100;
+        const double strengthElder = terra::core::effectiveAttributeValue(character, "strength");
+        check(strengthOld < strengthYoung && strengthElder < strengthOld,
+            "aging debuff grows past 50% lifespan");
+        checkNear(insightOld, insightYoung, 1.0e-9,
+            "aging does not touch non-physical attributes");
+        checkNear(terra::core::agingPhysicalFactor(character, params),
+            1.0 - fixture.balance.aging.physicalDebuffMaxPenalty, 1.0e-9,
+            "aging factor at 100% lifespan equals the max penalty");
+        character.age = 25;
+        // Single application: weighted output matches the one modifier factor.
+        {
+            const auto weighted = terra::systems::weightedOutput(
+                character, {{"right_arm", 1.0}}, {{"right_arm", 1.0}}, nullptr);
+            const double expected = terra::core::attributeModifierFactor(
+                character, "strength", params);
+            const double joint = (weighted.strength + weighted.dexterity) / 2.0;
+            const double rawJoint = (character.anatomy.nodes.at("right_arm").strengthOutput +
+                                     character.anatomy.nodes.at("right_arm").dexterityOutput) / 2.0;
+            if (rawJoint > 0.0) {
+                checkNear(joint / rawJoint, expected, 1.0e-6,
+                    "weightedOutput applies the modifier exactly once");
+            }
+        }
+
+        // Organic item toxin audit over the full catalog.
+        {
+            const std::set<std::string> organicCats{"food", "material", "ingredient", "pill"};
+            int organicCount = 0;
+            bool auditOk = true;
+            for (const auto& [id, item] : fixture.items.items()) {
+                if (!organicCats.contains(item.category)) continue;
+                ++organicCount;
+                if (item.toxins.empty()) { auditOk = false; break; }
+                for (const auto& [type, amount] : item.toxins) {
+                    if (!data.toxinType(type) || amount <= 0.0) auditOk = false;
+                }
+                if (!auditOk) break;
+            }
+            check(auditOk && organicCount >= 100,
+                "every organic catalog item resolves a valid typed toxin (" +
+                    std::to_string(organicCount) + " items)");
+        }
+
+        // Pill catalog: 9 focused + 3 grouped + support per tier, 1.4x math.
+        for (int tier = 0; tier < 5; ++tier) {
+            int focused = 0;
+            int grouped = 0;
+            double groupedBodyTotal = 0.0;
+            for (const auto& [id, item] : fixture.items.items()) {
+                if (item.tier != tier || item.category != "pill") continue;
+                if (id.rfind("pill_focused_", 0) == 0) {
+                    ++focused;
+                    check(item.attributeGain.size() == 1 &&
+                              std::abs(item.attributeGain.begin()->second -
+                                  1.4 * fixture.balance.alchemy.groupedGainByTier[tier]) < 1.0e-9,
+                        "focused pill gives 1.4x grouped share: " + id);
+                }
+                if (id.rfind("pill_grouped_", 0) == 0) {
+                    ++grouped;
+                    if (id.find("body") != std::string::npos)
+                        for (const auto& [attr, gain] : item.attributeGain) {
+                            (void)attr;
+                            groupedBodyTotal += gain;
+                        }
+                }
+                check(!item.toxins.empty(), "every pill carries a toxin profile: " + id);
+            }
+            check(focused == 9, "9 focused pills at tier " + std::to_string(tier));
+            check(grouped == 3, "3 grouped pills at tier " + std::to_string(tier));
+            check(groupedBodyTotal >
+                      1.4 * fixture.balance.alchemy.groupedGainByTier[tier],
+                "grouped body total exceeds any single focused pill at tier " +
+                    std::to_string(tier));
+            for (const char* slug : {"pill_qi_recovery_t", "pill_qi_buff_t", "pill_max_qi_t",
+                                     "pill_body_tempering_t", "pill_blood_recovery_t",
+                                     "pill_blood_tempering_t"}) {
+                check(fixture.items.items().contains(std::string(slug) + std::to_string(tier)),
+                    std::string("support pill present: ") + slug + std::to_string(tier));
+            }
+        }
+
+        // Ledger caps: permanent gains stop at the cap, toxin spikes 4.5x,
+        // and swapping pill IDs cannot bypass (key is per attribute).
+        {
+            auto capped = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 777);
+            const auto& focused = fixture.items.items().at("pill_focused_strength_t0");
+            const auto before = terra::core::effectiveAttributeValue(capped, "strength");
+            terra::systems::ConsumableOutcome last;
+            for (int i = 0; i < 40; ++i) last = consumables.use(capped, focused);
+            const double after = terra::core::effectiveAttributeValue(capped, "strength");
+            const double cap = fixture.balance.alchemy.attributeCapByTier[0];
+            check(last.overcap, "over-cap focused pill use reports overcap");
+            check(after - before <= cap + 1.0e-6,
+                "permanent attribute gain stops at the ledger cap");
+            check(capped.medicineContribution["attribute:strength"] <= cap + 1.0e-9,
+                "ledger contribution never exceeds the cap");
+            // Training stays uncapped at a full ledger.
+            const double trainedBefore =
+                terra::systems::presentationAttributeValue(capped, "strength");
+            const double gained = terra::systems::awardPhysicalXp(
+                capped, "strength", 25.0, {}, data);
+            check(gained > 0.0 &&
+                      terra::systems::presentationAttributeValue(capped, "strength") >= trainedBefore,
+                "natural training remains uncapped at full medicine ledger");
+        }
+        {
+            // Toxin spike: a capped character takes 4.5x the torso toxin.
+            auto fresh = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 778);
+            const auto& focused = fixture.items.items().at("pill_focused_strength_t0");
+            consumables.use(fresh, focused);
+            const double normalToxin = fresh.bloodState.toxinsByPart["torso"]["rot"];
+            auto capped = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 779);
+            capped.medicineContribution["attribute:strength"] =
+                fixture.balance.alchemy.attributeCapByTier[0];
+            const auto outcome = consumables.use(capped, focused);
+            const double cappedToxin = capped.bloodState.toxinsByPart["torso"]["rot"];
+            check(outcome.overcap &&
+                      std::abs(cappedToxin / std::max(1.0e-9, normalToxin) -
+                          fixture.balance.alchemy.overcapToxinMultiplier) < 1.0e-6,
+                "over-cap pill toxin is multiplied");
+        }
+
+        // Blood tick: constitution-scaled damage, clotting, clearance, cure.
+        {
+            auto wounded = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 780);
+            bloodEngine.ensureBloodNode(wounded);
+            const double maxBlood = wounded.anatomy.nodes.at("blood").maximumIntegrity;
+            bloodEngine.applyBleed(wounded, "right_arm", 2.0);
+            const auto tick = bloodEngine.tickCharacter(wounded, 1.0);
+            check(tick.damage > 0.0 &&
+                      wounded.anatomy.nodes.at("blood").integrity < maxBlood,
+                "bleed tick damages the blood pool");
+            const double clotted = wounded.bloodState.bloodLossByPart.contains("right_arm")
+                ? wounded.bloodState.bloodLossByPart.at("right_arm") : 0.0;
+            check(clotted < 2.0, "clotting reduces localized bleed per tick");
+            check(bloodEngine.constitutionDamageFactor(2.0, 10.0) >
+                      bloodEngine.constitutionDamageFactor(20.0, 10.0),
+                "weak-part constitution scaling exceeds strong-part scaling");
+            check(bloodEngine.constitutionDamageFactor(10.0, 2.0) >
+                      bloodEngine.constitutionDamageFactor(10.0, 20.0),
+                "heart constitution scaling reduces blood damage");
+        }
+        {
+            auto poisoned = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 781);
+            bloodEngine.ensureBloodNode(poisoned);
+            auto& node = poisoned.anatomy.nodes.at("blood");
+            node.integrity = node.maximumIntegrity * 0.8;
+            const double integrityBefore = node.integrity;
+            bloodEngine.applyToxin(poisoned, "torso", "plant", 5.0);
+            bloodEngine.applyToxin(poisoned, "torso", "venom", 5.0);
+            const double removed = bloodEngine.cureToxins(poisoned, {{"plant", 1.0}});
+            const auto& loads = poisoned.bloodState.toxinsByPart.at("torso");
+            checkNear(removed, 1.0, 1.0e-9, "type-specific cure removes its dose");
+            check(loads.contains("venom") && std::abs(loads.at("venom") - 5.0) < 1.0e-9,
+                "wrong-type toxin is untouched by treatment");
+            checkNear(node.integrity, integrityBefore, 1.0e-9,
+                "toxin treatment does not directly restore blood");
+            // Multi-type diminished: dose / (1 + 0.25*(n-1)).
+            const double removedMulti = bloodEngine.cureToxins(
+                poisoned, {{"plant", 1.0}, {"venom", 1.0}});
+            checkNear(removedMulti, 2.0 / 1.25, 1.0e-6,
+                "multi-toxin cure applies diminished per-type dose");
+        }
+        {
+            // Death threshold: below 20% blood the tick is lethal.
+            auto dying = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 782);
+            bloodEngine.ensureBloodNode(dying);
+            auto& node = dying.anatomy.nodes.at("blood");
+            node.integrity = node.maximumIntegrity * 0.19;
+            const auto outcome = bloodEngine.tickCharacter(dying, 1.0);
+            check(outcome.lethal && outcome.cause == "blood loss",
+                "blood below 20% is lethal with cause blood loss");
+        }
+    }
+
+
+    // ---- Blood extras: fractional ticks + explicit blood training ----
+    {
+        terra::systems::BloodEngine bloodEngine(data, fixture.balance);
+        auto base = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 5150);
+        bloodEngine.ensureBloodNode(base);
+        bloodEngine.applyBleed(base, "right_arm", 2.0);
+        auto halfTicks = base;
+        bloodEngine.tickCharacter(halfTicks, 0.5);
+        bloodEngine.tickCharacter(halfTicks, 0.5);
+        auto fullTick = base;
+        bloodEngine.tickCharacter(fullTick, 1.0);
+        check(halfTicks.anatomy.nodes.at("blood").integrity >=
+                  fullTick.anatomy.nodes.at("blood").integrity - 1.0e-9 &&
+              fullTick.anatomy.nodes.at("blood").integrity <
+                  base.anatomy.nodes.at("blood").integrity,
+            "fractional (5-minute) blood ticks scale damage and clotting monotonically");
+        const double bloodBefore = base.anatomy.nodes.at("blood").maximumIntegrity;
+        const double bloodTrainingBefore = base.anatomy.nodes.at("blood").healthTraining;
+        terra::systems::awardPhysicalXp(base, "constitution", 100.0, {{"blood", 1.0}}, data);
+        check(base.anatomy.nodes.at("blood").healthTraining > bloodTrainingBefore &&
+                  base.anatomy.nodes.at("blood").maximumIntegrity > bloodBefore,
+            "explicit blood body-XP shares train the blood pool");
     }
 
     return finishSuite("core");

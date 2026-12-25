@@ -109,6 +109,24 @@ struct ItemDefinition {
     std::string templateId;
     bool unique{false};
     bool shopEligible{true};
+    // Blood/toxin v56: typed toxin loads applied on consumption (torso for
+    // ingestion), type-specific cures, and generic pill/consumable effects.
+    std::unordered_map<std::string, double> toxins;
+    std::unordered_map<std::string, double> toxinCures;
+    bool organic{false};
+    double qiRestorePercent{0.0};
+    double qiRestoreFlat{0.0};
+    double cultivationBuffMultiplier{1.0};
+    double cultivationBuffHours{0.0};
+    double baseMaximumQiGain{0.0};
+    double bloodRestorePercent{0.0};
+    double bloodRestoreFlat{0.0};
+    double bodyTemperingGain{0.0};
+    double bloodTemperingGain{0.0};
+    std::unordered_map<std::string, double> attributeGain;
+    double bleedChance{0.0};
+    double bleedAmount{0.0};
+    double bloodSpellPower{0.0};
 };
 
 // Character-local technique created or derived through the creation system.

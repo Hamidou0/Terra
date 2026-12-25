@@ -677,6 +677,25 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
         result.error = "Unknown schematic: " + request.schematicId;
         return result;
     }
+    // Signature-lineage gate (selected schematic): every required lineage
+    // must be present as at least one lot in the batch.
+    const auto hasLineage = [this, &request](const std::string& lineage) {
+        for (const auto& lot : request.lots) {
+            if (const auto* material = registry_.material(lot.materialId))
+                if (material->signatureLineage == lineage) return true;
+        }
+        return false;
+    };
+    if (!request.freeCraft && selectedSchematic) {
+        for (const auto& lineage : selectedSchematic->requiredSignatureLineages) {
+            if (!hasLineage(lineage)) {
+                result.error = "Missing signature ingredient (" + lineage +
+                    ") for " + selectedSchematic->name + ".";
+                result.failureReason = result.error;
+                return result;
+            }
+        }
+    }
     for (std::size_t index = startOperation; index < request.plan.operations.size(); ++index) {
         const auto& operationId = request.plan.operations[index];
         const auto* process = registry_.process(operationId);
@@ -730,6 +749,10 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
         double bestAmount = 1.0;
         for (const auto& candidate : registry_.schematics()) {
             if (candidate.requiredSkill != request.domain) continue;
+            bool lineageMissing = false;
+            for (const auto& lineage : candidate.requiredSignatureLineages)
+                if (!hasLineage(lineage)) { lineageMissing = true; break; }
+            if (lineageMissing) continue;
             // Free craft matches the recipe's material/trait profile first.
             // Absolute property totals depend heavily on batch size, so they
             // refine the generated item rather than deciding whether a known

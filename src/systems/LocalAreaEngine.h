@@ -1,6 +1,7 @@
 #pragma once
 
 #include "registry/GameDataRegistry.h"
+#include "systems/CellEnvironment.h"
 #include "systems/TownMapEngine.h"
 
 #include <cstdint>
@@ -41,8 +42,11 @@ struct LocalCell {
     LocalCellKind kind{LocalCellKind::Grass};
     bool walkable{true};
     double qi{0.2};
-    std::string element;
-    double elementWeight{0.0};
+    std::unordered_map<std::string, double> elements;
+    std::vector<HazardInstance> hazards;
+
+    std::string dominantElementId() const { return dominantElement(elements); }
+    std::string primaryHazard() const { return primaryHazardId(hazards); }
 };
 
 struct LocalProp {
@@ -103,7 +107,8 @@ public:
                               const ItemCatalog* catalog = nullptr,
                               const config::BalanceConfig* balance = nullptr);
     static bool path(const LocalArea& area, GridPoint from, GridPoint to,
-                     std::vector<GridPoint>& path);
+                     std::vector<GridPoint>& path, bool avoidHazards = false,
+                     double hazardPathPenalty = 0.0);
 };
 
 } // namespace terra::systems

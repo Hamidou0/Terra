@@ -16,7 +16,14 @@ class InjuryEngine {
 public:
     InjuryEngine(const registry::GameDataRegistry& data, const config::BalanceConfig& balance);
 
-    void syncFromCombat(core::Character& character, const core::Combatant& combatant) const;
+    void syncFromCombat(core::Character& character, core::Combatant& combatant) const;
+    // Applies environmental burn to one non-blood anatomy node without the
+    // combat scratch reset. Creates/refreshes at most one persistent Injury
+    // per node (type "environmental_burn"); no burn Ailment is created.
+    // Returns true when a Critical burn injury is newly created or upgraded.
+    bool applyEnvironmentalBurn(core::Character& character,
+                                const std::string& hazardId,
+                                const std::string& nodeId, double amount) const;
     // Returns the number of injuries that finished healing.
     int advanceHours(core::Character& character, double hours) const;
     bool treat(core::Character& character, const std::string& injuryId) const;

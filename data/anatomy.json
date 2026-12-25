@@ -262,6 +262,21 @@
             },
             "specialSoulDefenseBonus": 2,
             "defenseAllocation": 0.5
+        },
+        {
+            "id": "blood",
+            "name": "Blood",
+            "category": "blood",
+            "weight": 0.0,
+            "baseHealth": 100.0,
+            "healthGrowthRate": 0.004,
+            "vitality": 0.0,
+            "bloodNode": true,
+            "healthPool": true,
+            "targetable": false,
+            "secondary": true,
+            "effects": {},
+            "defenseAllocation": 0.0
         }
     ]
 }

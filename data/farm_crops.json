@@ -8,9 +8,14 @@
       "baseGrowDays": 12.0,
       "minAmbientQi": 0.0,
       "baseYield": 8.0,
-      "seedReturnChance": 0.30,
+      "seedReturnChance": 0.3,
       "harvestFertilityCost": 12.0,
-      "seasonGrowth": [1.10, 0.85, 1.10, 0.45]
+      "seasonGrowth": [
+        1.1,
+        0.85,
+        1.1,
+        0.45
+      ]
     },
     {
       "id": "rice_grain",
@@ -19,9 +24,14 @@
       "baseGrowDays": 18.0,
       "minAmbientQi": 0.0,
       "baseYield": 10.0,
-      "seedReturnChance": 0.30,
+      "seedReturnChance": 0.3,
       "harvestFertilityCost": 15.0,
-      "seasonGrowth": [0.80, 1.15, 0.95, 0.40]
+      "seasonGrowth": [
+        0.8,
+        1.15,
+        0.95,
+        0.4
+      ]
     },
     {
       "id": "spirit_rice",
@@ -30,9 +40,974 @@
       "baseGrowDays": 30.0,
       "minAmbientQi": 1.0,
       "baseYield": 12.0,
-      "seedReturnChance": 0.20,
+      "seedReturnChance": 0.2,
       "harvestFertilityCost": 20.0,
-      "seasonGrowth": [0.70, 1.20, 0.85, 0.30]
+      "seasonGrowth": [
+        0.7,
+        1.2,
+        0.85,
+        0.3
+      ]
+    },
+    {
+      "id": "sig_windwhisper_grass_t0",
+      "name": "Windwhisper Grass",
+      "seedItemId": "sig_windwhisper_grass_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t0",
+      "name": "Crimson Bloodvine Heart",
+      "seedItemId": "sig_crimson_bloodvine_heart_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t0",
+      "name": "Nine-Petal Spirit Lotus",
+      "seedItemId": "sig_nine_petal_spirit_lotus_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t0",
+      "name": "Soul Lantern Fungus",
+      "seedItemId": "sig_soul_lantern_fungus_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_golden_tonic_root_t0",
+      "name": "Golden Tonic Root",
+      "seedItemId": "sig_golden_tonic_root_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_yangfire_root_t0",
+      "name": "Yangfire Root",
+      "seedItemId": "sig_yangfire_root_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t0",
+      "name": "Lucid Mind Fungus",
+      "seedItemId": "sig_lucid_mind_fungus_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_tri_body_root_t0",
+      "name": "Tri-Essence Body Root",
+      "seedItemId": "sig_tri_body_root_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "codex_plant_golden_root_t0",
+      "name": "Golden Root",
+      "seedItemId": "codex_plant_golden_root_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "codex_plant_venom_thorn_t0",
+      "name": "Venom Thorn",
+      "seedItemId": "codex_plant_venom_thorn_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "codex_plant_blood_petal_t0",
+      "name": "Blood Petal",
+      "seedItemId": "codex_plant_blood_petal_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "codex_plant_starfall_flower_t0",
+      "name": "Starfall Flower",
+      "seedItemId": "codex_plant_starfall_flower_t0_seeds",
+      "baseGrowDays": 20.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_windwhisper_grass_t1",
+      "name": "Windwhisper Grass Major",
+      "seedItemId": "sig_windwhisper_grass_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t1",
+      "name": "Crimson Bloodvine Heart Major",
+      "seedItemId": "sig_crimson_bloodvine_heart_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t1",
+      "name": "Nine-Petal Spirit Lotus Major",
+      "seedItemId": "sig_nine_petal_spirit_lotus_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t1",
+      "name": "Soul Lantern Fungus Major",
+      "seedItemId": "sig_soul_lantern_fungus_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "sig_golden_tonic_root_t1",
+      "name": "Golden Tonic Root Major",
+      "seedItemId": "sig_golden_tonic_root_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "sig_yangfire_root_t1",
+      "name": "Yangfire Root Major",
+      "seedItemId": "sig_yangfire_root_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t1",
+      "name": "Lucid Mind Fungus Major",
+      "seedItemId": "sig_lucid_mind_fungus_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "sig_tri_body_root_t1",
+      "name": "Tri-Essence Body Root Major",
+      "seedItemId": "sig_tri_body_root_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "codex_plant_silver_leaf_t1",
+      "name": "Silver Leaf",
+      "seedItemId": "codex_plant_silver_leaf_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "codex_plant_grave_thorn_t1",
+      "name": "Grave Thorn",
+      "seedItemId": "codex_plant_grave_thorn_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "codex_plant_crimson_flower_t1",
+      "name": "Crimson Flower",
+      "seedItemId": "codex_plant_crimson_flower_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "codex_plant_celestial_vine_t1",
+      "name": "Celestial Vine",
+      "seedItemId": "codex_plant_celestial_vine_t1_seeds",
+      "baseGrowDays": 28.0,
+      "minAmbientQi": 0.7,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [
+        0.9,
+        1.0,
+        0.5,
+        1.1
+      ]
+    },
+    {
+      "id": "sig_windwhisper_grass_t2",
+      "name": "Windwhisper Grass Elder",
+      "seedItemId": "sig_windwhisper_grass_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t2",
+      "name": "Crimson Bloodvine Heart Elder",
+      "seedItemId": "sig_crimson_bloodvine_heart_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t2",
+      "name": "Nine-Petal Spirit Lotus Elder",
+      "seedItemId": "sig_nine_petal_spirit_lotus_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t2",
+      "name": "Soul Lantern Fungus Elder",
+      "seedItemId": "sig_soul_lantern_fungus_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "sig_golden_tonic_root_t2",
+      "name": "Golden Tonic Root Elder",
+      "seedItemId": "sig_golden_tonic_root_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "sig_yangfire_root_t2",
+      "name": "Yangfire Root Elder",
+      "seedItemId": "sig_yangfire_root_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t2",
+      "name": "Lucid Mind Fungus Elder",
+      "seedItemId": "sig_lucid_mind_fungus_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "sig_tri_body_root_t2",
+      "name": "Tri-Essence Body Root Elder",
+      "seedItemId": "sig_tri_body_root_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "codex_plant_amber_petal_t2",
+      "name": "Amber Petal",
+      "seedItemId": "codex_plant_amber_petal_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "codex_plant_mandrake_thorn_t2",
+      "name": "Mandrake Thorn",
+      "seedItemId": "codex_plant_mandrake_thorn_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "codex_plant_iron_vine_t2",
+      "name": "Iron Vine",
+      "seedItemId": "codex_plant_iron_vine_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "codex_plant_aurora_bloom_t2",
+      "name": "Aurora Bloom",
+      "seedItemId": "codex_plant_aurora_bloom_t2_seeds",
+      "baseGrowDays": 36.0,
+      "minAmbientQi": 1.4,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 25.0,
+      "seasonGrowth": [
+        1.0,
+        0.5,
+        1.1,
+        0.9
+      ]
+    },
+    {
+      "id": "sig_windwhisper_grass_t3",
+      "name": "Windwhisper Grass King",
+      "seedItemId": "sig_windwhisper_grass_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t3",
+      "name": "Crimson Bloodvine Heart King",
+      "seedItemId": "sig_crimson_bloodvine_heart_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t3",
+      "name": "Nine-Petal Spirit Lotus King",
+      "seedItemId": "sig_nine_petal_spirit_lotus_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t3",
+      "name": "Soul Lantern Fungus King",
+      "seedItemId": "sig_soul_lantern_fungus_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "sig_golden_tonic_root_t3",
+      "name": "Golden Tonic Root King",
+      "seedItemId": "sig_golden_tonic_root_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "sig_yangfire_root_t3",
+      "name": "Yangfire Root King",
+      "seedItemId": "sig_yangfire_root_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t3",
+      "name": "Lucid Mind Fungus King",
+      "seedItemId": "sig_lucid_mind_fungus_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "sig_tri_body_root_t3",
+      "name": "Tri-Essence Body Root King",
+      "seedItemId": "sig_tri_body_root_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "codex_plant_cloud_flower_t3",
+      "name": "Cloud Flower",
+      "seedItemId": "codex_plant_cloud_flower_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "codex_plant_widow_thorn_t3",
+      "name": "Widow Thorn",
+      "seedItemId": "codex_plant_widow_thorn_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "codex_plant_vermilion_bloom_t3",
+      "name": "Vermilion Bloom",
+      "seedItemId": "codex_plant_vermilion_bloom_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "codex_plant_heavenly_herb_t3",
+      "name": "Heavenly Herb",
+      "seedItemId": "codex_plant_heavenly_herb_t3_seeds",
+      "baseGrowDays": 44.0,
+      "minAmbientQi": 2.1,
+      "baseYield": 14.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 30.0,
+      "seasonGrowth": [
+        0.5,
+        1.1,
+        0.9,
+        1.0
+      ]
+    },
+    {
+      "id": "sig_windwhisper_grass_t4",
+      "name": "Windwhisper Grass Ancestor",
+      "seedItemId": "sig_windwhisper_grass_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t4",
+      "name": "Crimson Bloodvine Heart Ancestor",
+      "seedItemId": "sig_crimson_bloodvine_heart_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t4",
+      "name": "Nine-Petal Spirit Lotus Ancestor",
+      "seedItemId": "sig_nine_petal_spirit_lotus_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t4",
+      "name": "Soul Lantern Fungus Ancestor",
+      "seedItemId": "sig_soul_lantern_fungus_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_golden_tonic_root_t4",
+      "name": "Golden Tonic Root Ancestor",
+      "seedItemId": "sig_golden_tonic_root_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_yangfire_root_t4",
+      "name": "Yangfire Root Ancestor",
+      "seedItemId": "sig_yangfire_root_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t4",
+      "name": "Lucid Mind Fungus Ancestor",
+      "seedItemId": "sig_lucid_mind_fungus_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "sig_tri_body_root_t4",
+      "name": "Tri-Essence Body Root Ancestor",
+      "seedItemId": "sig_tri_body_root_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "codex_plant_golden_vine_t4",
+      "name": "Golden Vine",
+      "seedItemId": "codex_plant_golden_vine_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "codex_plant_venom_thorn_t4",
+      "name": "Venom Thorn",
+      "seedItemId": "codex_plant_venom_thorn_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "codex_plant_blood_herb_t4",
+      "name": "Blood Herb",
+      "seedItemId": "codex_plant_blood_herb_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "id": "codex_plant_starfall_stalk_t4",
+      "name": "Starfall Stalk",
+      "seedItemId": "codex_plant_starfall_stalk_t4_seeds",
+      "baseGrowDays": 52.0,
+      "minAmbientQi": 2.8,
+      "baseYield": 16.0,
+      "seedReturnChance": 0.25,
+      "harvestFertilityCost": 35.0,
+      "seasonGrowth": [
+        1.1,
+        0.9,
+        1.0,
+        0.5
+      ]
     }
   ]
 }

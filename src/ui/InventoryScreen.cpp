@@ -409,7 +409,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
             if (!selected->instanceId.empty())
                 ImGui::TextDisabled("Instance: %s", selected->instanceId.c_str());
             if ((selectedCrafted && selectedCrafted->unidentified) || selectedMaterialUnknown)
-                ImGui::TextColored(tokens::Gold500, "Unidentified - appraisal reveals its name.");
+                ImGui::TextColored(tokens::Gold500,
+                    "Unidentified - study a sample or pay for appraisal to identify it.");
             ImGui::Separator();
 
             if (ImGui::BeginTabBar("##inspector-tabs")) {
@@ -502,6 +503,19 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                         if (actionButton(selectedItem->hungerReduction > 0.0 || rawFood.organic
                                 ? "Eat" : "Use", ActionVariant::Primary))
                             toRemove = "eat:" + selected->itemId;
+                        ImGui::SameLine();
+                    }
+                    if (selectedItem->category == "pill" ||
+                        !selectedItem->attributeGain.empty() ||
+                        selectedItem->qiRestorePercent > 0.0 ||
+                        selectedItem->bloodRestorePercent > 0.0 ||
+                        selectedItem->baseMaximumQiGain > 0.0 ||
+                        selectedItem->bodyTemperingGain > 0.0 ||
+                        selectedItem->bloodTemperingGain > 0.0 ||
+                        !selectedItem->toxinCures.empty() ||
+                        selectedItem->cultivationBuffHours > 0.0) {
+                        if (actionButton("Use pill", ActionVariant::Primary))
+                            toRemove = "use:" + selected->itemId;
                         ImGui::SameLine();
                     }
                     if (!selectedItem->grantedSkillId.empty()) {
@@ -601,7 +615,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                     if (selected->quantity > 1 && selected->instanceId.empty()) {
                         ImGui::TextDisabled("Amount");
                         ImGui::SameLine();
-                        amountInput("drop-amount", dropAmount_, selected->quantity);
+                        amountInput("drop-amount", dropAmount_, selected->quantity, true, 130.0f);
                         ImGui::SameLine();
                     } else {
                         dropAmount_ = 1;
@@ -609,7 +623,6 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                     if (actionButton("Drop", ActionVariant::Danger))
                         toRemove = "drop:" + selectedIdentifier;
                     if (selected->quantity > 1 && selected->instanceId.empty()) {
-                        ImGui::SameLine();
                         if (actionButton("Drop all", ActionVariant::Danger)) {
                             dropAmount_ = selected->quantity;
                             toRemove = "drop:" + selectedIdentifier;
@@ -683,8 +696,57 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                                 domain.c_str());
                         ImGui::PopID();
                     }
+                    // Raw materials: expert appraisal fully identifies a sample.
+                    {
+                        std::vector<std::string> seenMaterials;
+                        for (const auto& stack : character.inventory.stacks) {
+                            if (stack.quantity <= 0) continue;
+                            if (std::find(seenMaterials.begin(), seenMaterials.end(),
+                                    stack.itemId) != seenMaterials.end())
+                                continue;
+                            seenMaterials.push_back(stack.itemId);
+                            const auto* material =
+                                session.data().crafting().material(stack.itemId);
+                            if (!material) continue;
+                            if (session.isMaterialFullyIdentified(material->id)) continue;
+                            anyUnknown = true;
+                            ImGui::PushID(("mat-appraise-" + material->id).c_str());
+                            ImGui::Text("%s - fee %d spirit stones",
+                                session.materialDisplayName(material->id).c_str(),
+                                session.appraisalFeeForMaterial(material->id));
+                            const std::string domain =
+                                session.craftingDomainForMaterial(material->category);
+                            bool offered = false;
+                            for (const auto& npc : session.state().world.npcs) {
+                                if (!npc.alive ||
+                                    npc.settlementId != session.state().currentTownId) continue;
+                                if (npc.currentLocationId != npc.workplaceId) continue;
+                                if (std::find(npc.craftingDomains.begin(),
+                                        npc.craftingDomains.end(), domain) ==
+                                    npc.craftingDomains.end()) continue;
+                                offered = true;
+                                const std::string label = "Appraise at " +
+                                    npc.character.name + " (" + npc.occupation + ")";
+                                if (ImGui::SmallButton(label.c_str())) {
+                                    core::Command command;
+                                    command.type = core::CommandType::AppraiseItem;
+                                    command.targetId = material->id;
+                                    command.actorId = npc.persistentId;
+                                    const auto result = session.execute(command);
+                                    session.setStatus(result.message);
+                                }
+                                ImGui::SameLine();
+                            }
+                            if (offered) ImGui::NewLine();
+                            else
+                                ImGui::TextDisabled(
+                                    "No %s crafter is at their workshop in this town.",
+                                    domain.c_str());
+                            ImGui::PopID();
+                        }
+                    }
                     if (!anyUnknown)
-                        ImGui::TextDisabled("No unidentified crafted items need appraisal.");
+                        ImGui::TextDisabled("No unidentified items need appraisal.");
                     ImGui::EndTabItem();
                 }
 
@@ -866,6 +928,12 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
             core::Command command;
             command.type = core::CommandType::StudyManual;
             command.targetId = toRemove.substr(12);
+            const auto result = session.execute(command);
+            message = result.message;
+        } else if (toRemove.rfind("use:", 0) == 0) {
+            core::Command command;
+            command.type = core::CommandType::UseConsumable;
+            command.targetId = toRemove.substr(4);
             const auto result = session.execute(command);
             message = result.message;
         } else if (toRemove.rfind("eat:", 0) == 0) {

@@ -60,6 +60,10 @@ add_library(TerraDomain STATIC
     src/systems/PlaceLayout.cpp
     src/systems/PlacePopulation.cpp
     src/systems/AnatomyOutput.cpp
+    src/systems/CharacterModifiers.cpp
+    src/systems/BloodEngine.cpp
+    src/systems/TerrainHazardEngine.cpp
+    src/systems/ConsumableEngine.cpp
     src/systems/PopulaceEngine.cpp
     src/systems/WildlifeEngine.cpp
     src/systems/TownLayoutEngine.cpp

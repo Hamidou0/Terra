@@ -112,6 +112,35 @@ terra::core::ItemDefinition parseItem(const json& entry) {
         }
     }
     item.meridianQualityGain = entry.value("meridianQuality", 0.0);
+    item.organic = entry.value("organic", false);
+    const auto readAmountMap = [&entry, &item](const char* key,
+        std::unordered_map<std::string, double>& out) {
+        if (!entry.contains(key) || !entry.at(key).is_object()) return;
+        for (const auto& [name, value] : entry.at(key).items()) {
+            const double amount = value.get<double>();
+            if (!std::isfinite(amount) || amount < 0.0)
+                throw std::runtime_error(std::string{"Invalid "} + key + " amount: " + item.id);
+            out[name] = amount;
+        }
+    };
+    readAmountMap("toxins", item.toxins);
+    readAmountMap("toxinCures", item.toxinCures);
+    readAmountMap("attributeGain", item.attributeGain);
+    if (entry.contains("pillEffects") && entry.at("pillEffects").is_object()) {
+        const auto& pill = entry.at("pillEffects");
+        item.qiRestorePercent = std::max(0.0, pill.value("qiRestorePercent", 0.0));
+        item.qiRestoreFlat = std::max(0.0, pill.value("qiRestoreFlat", 0.0));
+        item.cultivationBuffMultiplier = pill.value("cultivationBuffMultiplier", 1.0);
+        item.cultivationBuffHours = std::max(0.0, pill.value("cultivationBuffHours", 0.0));
+        item.baseMaximumQiGain = std::max(0.0, pill.value("baseMaximumQiGain", 0.0));
+        item.bloodRestorePercent = std::max(0.0, pill.value("bloodRestorePercent", 0.0));
+        item.bloodRestoreFlat = std::max(0.0, pill.value("bloodRestoreFlat", 0.0));
+        item.bodyTemperingGain = std::max(0.0, pill.value("bodyTemperingGain", 0.0));
+        item.bloodTemperingGain = std::max(0.0, pill.value("bloodTemperingGain", 0.0));
+    }
+    item.bleedChance = entry.value("bleedChance", 0.0);
+    item.bleedAmount = entry.value("bleedAmount", 0.0);
+    item.bloodSpellPower = entry.value("bloodSpellPower", 0.0);
     item.elementId = entry.value("elementId", std::string{});
     item.combatStyleId = entry.value("combatStyleId", std::string{});
     item.weaponProfileId = entry.value("weaponProfileId", std::string{});
@@ -288,6 +317,16 @@ void expandTemplates(const json& root,
                         item.attachedSkillId = tmpl.value("attachedSkillId", std::string{});
                     if (!tmpl.contains("fire") || !tmpl.at("fire").is_object())
                         applyDefaultFireProfile(item);
+                    // Organic template items derive a typed toxin profile
+                    // (v56): every organic item resolves to a type+amount.
+                    if (item.toxins.empty() &&
+                        (item.category == "food" || item.category == "material" ||
+                         item.category == "ingredient" || item.category == "pill")) {
+                        item.organic = true;
+                        const std::string& toxinType =
+                            item.category == "food" ? "rot" : "plant";
+                        item.toxins[toxinType] = 0.05 + 0.02 * std::max(0, tier);
+                    }
                     catalog.emplace(item.id, std::move(item));
                 }
             }

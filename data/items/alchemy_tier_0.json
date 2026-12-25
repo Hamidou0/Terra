@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "pill_focused_strength_t0",
+      "name": "Mortal Strength Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused strength pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "strength": 0.7
+      }
+    },
+    {
+      "id": "pill_focused_dexterity_t0",
+      "name": "Mortal Dexterity Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused dexterity pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "venom": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "dexterity": 0.7
+      }
+    },
+    {
+      "id": "pill_focused_constitution_t0",
+      "name": "Mortal Constitution Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused constitution pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "constitution": 0.7
+      }
+    },
+    {
+      "id": "pill_focused_spiritual_essence_t0",
+      "name": "Mortal Spiritual Essence Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused spiritual_essence pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "spiritual_essence": 0.7
+      }
+    },
+    {
+      "id": "pill_focused_divine_sense_t0",
+      "name": "Mortal Divine Sense Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused divine_sense pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "divine_sense": 0.7
+      }
+    },
+    {
+      "id": "pill_focused_qi_control_t0",
+      "name": "Mortal Qi Control Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused qi_control pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "qi_control": 0.7
+      }
+    },
+    {
+      "id": "pill_focused_physical_stamina_t0",
+      "name": "Mortal Physical Stamina Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused physical_stamina pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "physical_stamina": 0.7
+      }
+    },
+    {
+      "id": "pill_focused_qi_stamina_t0",
+      "name": "Mortal Qi Stamina Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused qi_stamina pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "qi_stamina": 0.7
+      }
+    },
+    {
+      "id": "pill_focused_insight_t0",
+      "name": "Mortal Insight Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Focused insight pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 40,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true,
+      "attributeGain": {
+        "insight": 0.7
+      }
+    },
+    {
+      "id": "pill_grouped_body_t0",
+      "name": "Mortal Body Group Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Grouped strength/dexterity/constitution/physical_stamina pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 90,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "strength": 0.5,
+        "dexterity": 0.5,
+        "constitution": 0.5,
+        "physical_stamina": 0.5
+      }
+    },
+    {
+      "id": "pill_grouped_qi_t0",
+      "name": "Mortal Qi Group Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Grouped spiritual_essence/qi_control/qi_stamina pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 90,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "spiritual_essence": 0.5,
+        "qi_control": 0.5,
+        "qi_stamina": 0.5
+      }
+    },
+    {
+      "id": "pill_grouped_mind_t0",
+      "name": "Mortal Mind Group Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Grouped insight/divine_sense pill (tier 0).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 90,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "insight": 0.5,
+        "divine_sense": 0.5
+      }
+    },
+    {
+      "id": "pill_qi_recovery_t0",
+      "name": "Mortal Qi Recovery Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Restores current Qi.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 60,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true,
+      "pillEffects": {
+        "qiRestorePercent": 15
+      }
+    },
+    {
+      "id": "pill_qi_buff_t0",
+      "name": "Mortal Qi Gathering Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Quickens cultivation for a time.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 70,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true,
+      "pillEffects": {
+        "cultivationBuffMultiplier": 1.5,
+        "cultivationBuffHours": 4
+      }
+    },
+    {
+      "id": "pill_max_qi_t0",
+      "name": "Mortal Max Qi Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Permanently raises base maximum Qi (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true,
+      "pillEffects": {
+        "baseMaximumQiGain": 1.25
+      }
+    },
+    {
+      "id": "pill_body_tempering_t0",
+      "name": "Mortal Body Tempering Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Tempers the physical body (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 110,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true,
+      "pillEffects": {
+        "bodyTemperingGain": 2.5
+      }
+    },
+    {
+      "id": "pill_blood_recovery_t0",
+      "name": "Mortal Blood Recovery Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Restores blood health.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true,
+      "pillEffects": {
+        "bloodRestorePercent": 20
+      }
+    },
+    {
+      "id": "pill_blood_tempering_t0",
+      "name": "Mortal Blood Tempering Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Tempers the blood pool (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 110,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.12
+      },
+      "organic": true,
+      "pillEffects": {
+        "bloodTemperingGain": 2.5
+      }
+    },
+    {
+      "id": "pill_meridian_t0",
+      "name": "Mortal Meridian Pill",
+      "category": "pill",
+      "tier": 0,
+      "description": "Improves meridian quality (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 100,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true,
+      "meridianQuality": 0.1
+    },
+    {
+      "id": "antidote_plant_t0",
+      "name": "Mortal Plant Antidote",
+      "category": "pill",
+      "tier": 0,
+      "description": "Purges plant toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 50,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "plant": 0.5
+      }
+    },
+    {
+      "id": "antidote_venom_t0",
+      "name": "Mortal Venom Antidote",
+      "category": "pill",
+      "tier": 0,
+      "description": "Purges venom toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 50,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "venom": 0.5
+      }
+    },
+    {
+      "id": "antidote_rot_t0",
+      "name": "Mortal Rot Antidote",
+      "category": "pill",
+      "tier": 0,
+      "description": "Purges rot toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 50,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "rot": 0.5
+      }
+    },
+    {
+      "id": "antidote_mineral_t0",
+      "name": "Mortal Mineral Antidote",
+      "category": "pill",
+      "tier": 0,
+      "description": "Purges mineral toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 50,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "mineral": 0.5
+      }
+    },
+    {
+      "id": "antidote_demonic_t0",
+      "name": "Mortal Demonic Antidote",
+      "category": "pill",
+      "tier": 0,
+      "description": "Purges demonic toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 50,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "demonic": 0.5
+      }
+    },
+    {
+      "id": "antidote_multi_t0",
+      "name": "Mortal Broad Antidote",
+      "category": "pill",
+      "tier": 0,
+      "description": "Purges all toxin types with diminished effect.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 90,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true,
+      "toxinCures": {
+        "plant": 0.4,
+        "venom": 0.4,
+        "rot": 0.4,
+        "mineral": 0.4,
+        "demonic": 0.4
+      }
+    }
+  ]
+}

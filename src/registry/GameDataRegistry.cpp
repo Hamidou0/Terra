@@ -39,12 +39,8 @@ void requireSchema(const json& root, const std::string& file) {
         throw std::runtime_error("Unsupported or missing schemaVersion in " + file + " (expected 1)");
 }
 
-json mergeTierCatalog(const std::string& dataDirectory, const std::string& baseFile,
-                      const std::string& partPrefix, const std::string& rootKey) {
-    json merged = readJson(dataDirectory + "/" + baseFile);
-    requireSchema(merged, baseFile);
-    if (!merged.contains(rootKey) || !merged.at(rootKey).is_array())
-        throw std::runtime_error("Missing array '" + rootKey + "' in " + baseFile);
+void appendTierEntries(const std::string& dataDirectory, const std::string& partPrefix,
+                       const std::string& rootKey, json& merged) {
     for (int tier = 0; tier <= 12; ++tier) {
         const std::string fileName = partPrefix + std::to_string(tier) + ".json";
         json part;
@@ -54,6 +50,18 @@ json mergeTierCatalog(const std::string& dataDirectory, const std::string& baseF
             throw std::runtime_error("Missing array '" + rootKey + "' in " + fileName);
         for (const auto& entry : part.at(rootKey)) merged[rootKey].push_back(entry);
     }
+}
+
+json mergeTierCatalog(const std::string& dataDirectory, const std::string& baseFile,
+                      const std::string& partPrefix, const std::string& rootKey,
+                      const std::string& extraPrefix = "") {
+    json merged = readJson(dataDirectory + "/" + baseFile);
+    requireSchema(merged, baseFile);
+    if (!merged.contains(rootKey) || !merged.at(rootKey).is_array())
+        throw std::runtime_error("Missing array '" + rootKey + "' in " + baseFile);
+    appendTierEntries(dataDirectory, partPrefix, rootKey, merged);
+    if (!extraPrefix.empty())
+        appendTierEntries(dataDirectory, extraPrefix, rootKey, merged);
     return merged;
 }
 
@@ -112,14 +120,16 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto backgroundsJson = readJson(dataDirectory + "/backgrounds.json");
         const auto rootJson = readJson(dataDirectory + "/spiritual_root.json");
         const auto realmsJson = readJson(dataDirectory + "/realms.json");
-        const auto methodsJson = mergeTierCatalog(dataDirectory, "methods.json", "methods_tier_", "methods");
+        const auto methodsJson = mergeTierCatalog(dataDirectory, "methods.json", "methods_tier_", "methods", "methods_blood_tier_");
         const auto combatStylesJson = readJson(dataDirectory + "/combat_styles.json");
         const auto techniquesJson =
-            mergeTierCatalog(dataDirectory, "techniques.json", "techniques_tier_", "techniques");
+            mergeTierCatalog(dataDirectory, "techniques.json", "techniques_tier_", "techniques", "techniques_blood_tier_");
         json weaponProfilesJson;
         const bool hasWeaponProfiles =
             readOptionalJson(dataDirectory + "/weapon_profiles.json", weaponProfilesJson);
         const auto utilityJson = readJson(dataDirectory + "/utility_skills.json");
+        json toxinTypesJson;
+        const bool hasToxinTypes = readOptionalJson(dataDirectory + "/toxin_types.json", toxinTypesJson);
         const auto organizationsJson = readJson(dataDirectory + "/organizations.json");
         const auto activitiesJson = readJson(dataDirectory + "/activities.json");
         const auto farmCropsJson = readJson(dataDirectory + "/farm_crops.json");
@@ -130,6 +140,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto townsJson = readJson(dataDirectory + "/towns.json");
         const auto locationsJson = readJson(dataDirectory + "/locations.json");
         const auto biomesJson = readJson(dataDirectory + "/biomes.json");
+        const auto hazardsJson = readJson(dataDirectory + "/terrain_hazards.json");
         const auto questsJson = readJson(dataDirectory + "/quests.json");
         const auto propertiesJson = readJson(dataDirectory + "/properties.json");
         const auto enemiesJson = readJson(dataDirectory + "/enemies.json");
@@ -153,6 +164,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(techniquesJson, "techniques.json");
         if (hasWeaponProfiles) requireSchema(weaponProfilesJson, "weapon_profiles.json");
         requireSchema(utilityJson, "utility_skills.json");
+        if (hasToxinTypes) requireSchema(toxinTypesJson, "toxin_types.json");
         requireSchema(organizationsJson, "organizations.json");
         requireSchema(activitiesJson, "activities.json");
         requireSchema(farmCropsJson, "farm_crops.json");
@@ -163,6 +175,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(townsJson, "towns.json");
         requireSchema(locationsJson, "locations.json");
         requireSchema(biomesJson, "biomes.json");
+        requireSchema(hazardsJson, "terrain_hazards.json");
         requireSchema(questsJson, "quests.json");
         requireSchema(propertiesJson, "properties.json");
         requireSchema(enemiesJson, "enemies.json");
@@ -295,8 +308,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             style.name = item.at("name").get<std::string>();
             style.category = item.at("category").get<std::string>();
             if (style.category != "weapon" && style.category != "unarmed" &&
-                style.category != "elemental")
-                throw std::runtime_error("Combat style category must be weapon, unarmed, or elemental: " + style.id);
+                style.category != "elemental" && style.category != "blood")
+                throw std::runtime_error("Combat style category must be weapon, unarmed, elemental, or blood: " + style.id);
             style.description = item.value("description", std::string{});
             style.elementId = optionalString(item, "elementId");
             if (style.category == "elemental") {
@@ -369,6 +382,17 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 requireKnown(combatStyleIds, profile.combatStyleId, "weapon profile combat style");
                 profile.damageFactor = item.value("damageFactor", 1.0);
                 profile.speedFactor = item.value("speedFactor", 1.0);
+                profile.bleedChance = item.value("bleedChance", 0.0);
+                profile.bleedAmount = item.value("bleedAmount", 0.0);
+                profile.toxinType = item.value("toxinType", std::string{});
+                profile.toxinChance = item.value("toxinChance", 0.0);
+                profile.toxinAmount = item.value("toxinAmount", 0.0);
+                profile.bloodSpellPower = item.value("bloodSpellPower", 0.0);
+                if (profile.bleedChance < 0.0 || profile.bleedChance > 1.0 ||
+                    profile.bleedAmount < 0.0 || profile.toxinChance < 0.0 ||
+                    profile.toxinChance > 1.0 || profile.toxinAmount < 0.0 ||
+                    profile.bloodSpellPower < 0.0)
+                    throw std::runtime_error("Invalid weapon profile blood fields: " + profile.id);
                 if (!std::isfinite(profile.damageFactor) || profile.damageFactor <= 0.0 ||
                     !std::isfinite(profile.speedFactor) || profile.speedFactor <= 0.0)
                     throw std::runtime_error("Weapon profile factors must be positive: " + profile.id);
@@ -397,6 +421,13 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             node.healthPool = item.value("healthPool", node.id != "meridians");
             node.targetable = item.value("targetable", node.id != "meridians");
             node.meridianChannel = item.value("meridian", node.id == "meridians");
+            node.bloodNode = item.value("bloodNode", node.id == "blood");
+            if (item.contains("vitality")) {
+                node.vitality = item.at("vitality").get<double>();
+                node.vitalityDefined = true;
+            }
+            if (node.vitalityDefined && node.vitality < 0.0)
+                throw std::runtime_error("Invalid anatomy vitality: " + node.id);
             node.baseMeridianQuality = item.value("baseQuality", 1.0);
             if (node.baseMeridianQuality <= 0.0)
                 throw std::runtime_error("Invalid anatomy baseQuality: " + node.id);
@@ -427,7 +458,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 throw std::runtime_error("Invalid anatomy targeting values: " + node.id);
             if (node.soulNode && node.critical)
                 throw std::runtime_error("Soul anatomy node cannot be a physical critical organ: " + node.id);
-            if (node.weight <= 0.0) throw std::runtime_error("Anatomy node weight must be positive: " + node.id);
+            if (node.weight < 0.0 || (node.weight <= 0.0 && !node.bloodNode)) throw std::runtime_error("Anatomy node weight must be positive: " + node.id);
             if (item.contains("effects")) {
                 for (const auto& [stat, value] : item.at("effects").items())
                     node.effects.emplace(stat, value.get<double>());
@@ -722,8 +753,26 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
                 if (environment.contains("hazardPenalty")) {
                     for (const auto& [hazardId, value] :
-                        environment.at("hazardPenalty").items())
-                        method.hazardPenalties[hazardId] = value.get<double>();
+                        environment.at("hazardPenalty").items()) {
+                        const double multiplier = value.get<double>();
+                        if (!std::isfinite(multiplier) || multiplier <= 0.0)
+                            throw std::runtime_error(
+                                "Invalid method hazard affinity: " + method.id + "/" +
+                                hazardId);
+                        method.hazardPenalties[hazardId] = multiplier;
+                    }
+                }
+                if (environment.contains("hazardResistance")) {
+                    for (const auto& [hazardId, value] :
+                        environment.at("hazardResistance").items()) {
+                        const double resistance = value.get<double>();
+                        if (!std::isfinite(resistance))
+                            throw std::runtime_error(
+                                "Invalid method hazard resistance: " + method.id + "/" +
+                                hazardId);
+                        method.hazardResistances[hazardId] =
+                            std::clamp(resistance, 0.0, 0.8);
+                    }
                 }
                 method.moonlightRequired =
                     environment.value("moonlightRequired", false);
@@ -731,6 +780,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     std::max(0.0, environment.value("qiSensitivity", 1.0));
                 method.elementSensitivity =
                     std::max(0.0, environment.value("elementSensitivity", 1.0));
+                if (!std::isfinite(method.qiSensitivity) ||
+                    !std::isfinite(method.elementSensitivity))
+                    throw std::runtime_error(
+                        "Method sensitivities must be finite: " + method.id);
                 method.sunlightAffinity =
                     std::clamp(environment.value("sunlightAffinity", 0.0),
                         -1.0, 1.0);
@@ -860,6 +913,21 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 technique.visualShare = optionalDouble(item, "visualShare", 0.0);
                 technique.auditoryShare = optionalDouble(item, "auditoryShare", 0.0);
                 technique.travelCapable = item.value("travelCapable", false);
+                technique.bleedChance = optionalDouble(item, "bleedChance", 0.0);
+                technique.bleedAmount = optionalDouble(item, "bleedAmount", 0.0);
+                technique.toxinType = optionalString(item, "toxinType");
+                technique.toxinChance = optionalDouble(item, "toxinChance", 0.0);
+                technique.toxinAmount = optionalDouble(item, "toxinAmount", 0.0);
+                technique.bloodCostPercent = optionalDouble(item, "bloodCostPercent", 0.0);
+                technique.bloodRestorePercent = optionalDouble(item, "bloodRestorePercent", 0.0);
+                technique.bloodDrainPercent = optionalDouble(item, "bloodDrainPercent", 0.0);
+                if (technique.bleedChance < 0.0 || technique.bleedChance > 1.0 ||
+                    technique.toxinChance < 0.0 || technique.toxinChance > 1.0 ||
+                    technique.bleedAmount < 0.0 || technique.toxinAmount < 0.0 ||
+                    technique.bloodCostPercent < 0.0 || technique.bloodCostPercent > 95.0 ||
+                    technique.bloodRestorePercent < 0.0 || technique.bloodRestorePercent > 100.0 ||
+                    technique.bloodDrainPercent < 0.0 || technique.bloodDrainPercent > 100.0)
+                    throw std::runtime_error("Invalid technique blood fields: " + technique.id);
                 if (technique.strengthShare < 0.0 || technique.dexterityShare < 0.0 ||
                     technique.visualShare < 0.0 || technique.auditoryShare < 0.0 ||
                     technique.strengthShare + technique.dexterityShare +
@@ -924,6 +992,50 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
             techniques.push_back(std::move(technique));
         }
+
+        std::vector<ToxinTypeDefinition> toxinTypes;
+        {
+            std::set<std::string> toxinIds;
+            const auto addDefault = [&toxinTypes](const char* id, const char* name,
+                double rate, double clear, const char* tag) {
+                ToxinTypeDefinition def; def.id = id; def.name = name;
+                def.bloodDamageRate = rate; def.naturalClearPerTick = clear;
+                def.treatmentTag = tag; toxinTypes.push_back(std::move(def));
+            };
+            if (!hasToxinTypes || !toxinTypesJson.contains("toxins")) {
+                addDefault("plant", "Plant Toxin", 0.4, 0.03, "plant_antidote");
+                addDefault("venom", "Venom", 0.8, 0.02, "antivenom");
+                addDefault("rot", "Rot Toxin", 0.3, 0.05, "rot_purge");
+                addDefault("mineral", "Mineral Toxin", 0.5, 0.015, "mineral_binder");
+                addDefault("demonic", "Demonic Toxin", 1.0, 0.01, "demonic_purge");
+            } else {
+                for (const auto& item : toxinTypesJson.at("toxins")) {
+                    ToxinTypeDefinition def;
+                    def.id = item.at("id").get<std::string>();
+                    requireUnique(toxinIds, def.id, "toxin type");
+                    def.name = item.at("name").get<std::string>();
+                    def.description = item.value("description", std::string{});
+                    def.bloodDamageRate = item.value("bloodDamageRate", 0.0);
+                    def.naturalClearPerTick = item.value("naturalClearPerTick", 0.0);
+                    def.treatmentTag = item.value("treatmentTag", std::string{});
+                    if (!std::isfinite(def.bloodDamageRate) || def.bloodDamageRate < 0.0 ||
+                        !std::isfinite(def.naturalClearPerTick) || def.naturalClearPerTick < 0.0)
+                        throw std::runtime_error("Invalid toxin type rates: " + def.id);
+                    toxinTypes.push_back(std::move(def));
+                }
+            }
+            if (toxinTypes.empty()) throw std::runtime_error("Toxin registry is empty");
+        }
+        const auto toxinKnown = [&toxinTypes](const std::string& id) {
+            return std::any_of(toxinTypes.begin(), toxinTypes.end(),
+                [&id](const ToxinTypeDefinition& def) { return def.id == id; });
+        };
+        for (const auto& profile : weaponProfiles)
+            if (!profile.toxinType.empty() && !toxinKnown(profile.toxinType))
+                throw std::runtime_error("Weapon profile references unknown toxin type: " + profile.id);
+        for (const auto& technique : techniques)
+            if (!technique.toxinType.empty() && !toxinKnown(technique.toxinType))
+                throw std::runtime_error("Technique references unknown toxin type: " + technique.id);
 
         std::vector<UtilitySkillDefinition> utilitySkills;
         std::set<std::string> utilityIds;
@@ -1356,6 +1468,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 npc.occupation = npcJson.at("occupation").get<std::string>();
                 npc.craftingDomains = stringArray(npcJson, "craftingDomains");
                 npc.teachingKnowledgeLists = stringArray(npcJson, "teachingKnowledgeLists");
+                npc.demonicBlood = npcJson.value("demonicBlood", false);
                 if (npcJson.contains("combatStyleLevels")) {
                     if (!npcJson.at("combatStyleLevels").is_object())
                         throw std::runtime_error("NPC combatStyleLevels must be an object: " + npc.id);
@@ -1588,6 +1701,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 enemy.tierMin = std::max(0, item.value("tierMin", 0));
                 enemy.tierMax = std::max(enemy.tierMin, item.value("tierMax", enemy.tierMin));
                 enemy.attributeScale = std::max(0.1, item.value("attributeScale", 1.0));
+                enemy.demonicBlood = item.value("demonicBlood", false);
                 enemy.techniqueIds = stringArray(item, "techniqueIds");
                 for (const auto& techniqueId : enemy.techniqueIds)
                     requireKnown(techniqueIds, techniqueId, "enemy technique");
@@ -1775,6 +1889,66 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
         }
 
+        std::vector<HazardDefinition> hazards;
+        std::set<std::string> hazardIds;
+        static const std::set<std::string> hazardCategories = {
+            "burn", "toxin", "mixed", "environmental"};
+        for (const auto& item : hazardsJson.at("hazards")) {
+            HazardDefinition hazard;
+            hazard.id = item.at("id").get<std::string>();
+            requireUnique(hazardIds, hazard.id, "terrain hazard");
+            hazard.name = item.value("name", hazard.id);
+            hazard.category = item.value("category", std::string{"environmental"});
+            if (!hazardCategories.contains(hazard.category))
+                throw std::runtime_error("Unknown terrain hazard category: " +
+                    hazard.id + "/" + hazard.category);
+            if (item.contains("exposure")) {
+                const auto& exposure = item.at("exposure");
+                if (exposure.contains("effects")) {
+                    for (const auto& effectJson : exposure.at("effects")) {
+                        HazardEffectDefinition effect;
+                        effect.kind = effectJson.at("kind").get<std::string>();
+                        if (effect.kind != "burn" && effect.kind != "toxin")
+                            throw std::runtime_error("Unknown terrain hazard effect kind: " +
+                                hazard.id + "/" + effect.kind);
+                        effect.target = effectJson.value("target",
+                            std::string{"all_anatomy"});
+                        effect.injuryType = effectJson.value("injuryType",
+                            std::string{"environmental_burn"});
+                        effect.toxinType = effectJson.value("toxinType", std::string{});
+                        effect.basePerTick = std::max(0.0,
+                            effectJson.value("basePerTick", 0.0));
+                        effect.baseLoadPerTick = std::max(0.0,
+                            effectJson.value("baseLoadPerTick", 0.0));
+                        if (effect.kind == "toxin" &&
+                            (effect.toxinType.empty() || effect.baseLoadPerTick < 0.0))
+                            throw std::runtime_error("Terrain toxin effect needs a toxinType: " +
+                                hazard.id);
+                        hazard.effects.push_back(std::move(effect));
+                    }
+                }
+                if (exposure.contains("qiScaling")) {
+                    const auto& scaling = exposure.at("qiScaling");
+                    hazard.referenceQi = scaling.value("referenceQi", hazard.referenceQi);
+                    hazard.qiExponent = scaling.value("exponent", hazard.qiExponent);
+                    hazard.minQiMultiplier = scaling.value("minMultiplier",
+                        hazard.minQiMultiplier);
+                    hazard.maxQiMultiplier = scaling.value("maxMultiplier",
+                        hazard.maxQiMultiplier);
+                }
+                hazard.minEntryTickFraction = exposure.value("minEntryTickFraction",
+                    hazard.minEntryTickFraction);
+                hazard.appliesWhileStanding = exposure.value("appliesWhileStanding", true);
+                hazard.appliesOnTraversal = exposure.value("appliesOnTraversal", true);
+            }
+            if (hazard.referenceQi <= 0.0 || hazard.minQiMultiplier < 0.0 ||
+                hazard.maxQiMultiplier < hazard.minQiMultiplier ||
+                hazard.minEntryTickFraction < 0.0)
+                throw std::runtime_error("Invalid terrain hazard exposure tuning: " +
+                    hazard.id);
+            hazards.push_back(std::move(hazard));
+        }
+
         std::vector<BiomeDefinition> biomes;
         {
             std::set<std::string> knownTownIds;
@@ -1808,6 +1982,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 biome.resources = stringArray(item, "resources");
                 biome.gatherPoolIds = stringArray(item, "gatherPoolIds");
                 biome.hazards = stringArray(item, "hazards");
+                for (const auto& hazardId : biome.hazards)
+                    requireKnown(hazardIds, hazardId, "biome hazard");
                 biome.caveBiome = item.value("caveBiome", std::string{});
                 biome.peakBiome = item.value("peakBiome", std::string{});
                 biome.caveAccess = item.value("caveAccess", false);
@@ -1846,11 +2022,54 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
                 biomes.push_back(std::move(biome));
             }
-            for (const auto& biome : biomes) {
-                if (!biome.caveBiome.empty())
+            for (auto& biome : biomes) {
+                if (!biome.caveBiome.empty()) {
                     requireKnown(biomeIds, biome.caveBiome, "biome cave link");
+                    const auto target = std::find_if(biomes.begin(), biomes.end(),
+                        [&biome](const BiomeDefinition& entry) {
+                            return entry.id == biome.caveBiome;
+                        });
+                    if (target == biomes.end() || target->layer != "cave")
+                        throw std::runtime_error("Cave link must target a cave-layer biome: " +
+                            biome.id + " -> " + biome.caveBiome);
+                }
                 if (!biome.peakBiome.empty())
                     requireKnown(biomeIds, biome.peakBiome, "biome peak link");
+                if (biome.layer == "surface") {
+                    const bool anyWeight = std::any_of(biome.regionWeights.begin(),
+                        biome.regionWeights.end(),
+                        [](const auto& entry) { return entry.second > 0.0; });
+                    if (!anyWeight)
+                        throw std::runtime_error("Surface biome has no positive region weight: " +
+                            biome.id);
+                    if (biome.caveAccess && biome.caveBiome.empty())
+                        throw std::runtime_error("Cave access requires an explicit caveBiome: " +
+                            biome.id);
+                    if (biome.peakAccess && biome.peakBiome.empty())
+                        throw std::runtime_error("Peak access requires an explicit peakBiome: " +
+                            biome.id);
+                }
+                if (!biome.caveAccess) biome.caveBiome.clear();
+                if (!biome.peakAccess) biome.peakBiome.clear();
+            }
+            // Coverage invariants (plan §5.6): every cave and peak-layer biome
+            // must be reachable through at least one weighted surface parent.
+            for (const auto& biome : biomes) {
+                if (biome.layer != "cave" && biome.layer != "peak") continue;
+                const bool linked = std::any_of(biomes.begin(), biomes.end(),
+                    [&biome](const BiomeDefinition& parent) {
+                        if (parent.layer != "surface") return false;
+                        const bool anyWeight = std::any_of(parent.regionWeights.begin(),
+                            parent.regionWeights.end(),
+                            [](const auto& entry) { return entry.second > 0.0; });
+                        if (!anyWeight) return false;
+                        return biome.layer == "cave"
+                            ? (parent.caveAccess && parent.caveBiome == biome.id)
+                            : (parent.peakAccess && parent.peakBiome == biome.id);
+                    });
+                if (!linked)
+                    throw std::runtime_error("Unlinked " + biome.layer + " biome: " +
+                        biome.id + " has no weighted surface parent link");
             }
         }
 
@@ -1885,6 +2104,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
             }
         }
+        std::set<std::string> methodBiomeIds;
+        for (const auto& biome : biomes) methodBiomeIds.insert(biome.id);
+        static const std::set<std::string> validLayers = {"surface", "cave", "peak"};
+        static const std::set<std::string> validTimes = {"dawn", "day", "dusk", "night"};
         for (const auto& method : methods) {
             requireKnown(gradeIds, method.grade, "method grade");
             for (const auto& [attributeId, value] : method.requirements.attributes) {
@@ -1898,6 +2121,140 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             for (const auto& complementaryId : method.complementaryMethodIds)
                 requireKnown(methodIds, complementaryId, "method complementary");
             requireKnown(realmIds, method.requirements.minimumRealmId, "method minimum realm");
+
+            // Unified preferred/opposed sets (plan §3.2): no element id may
+            // appear on both sides; preferred wins only after validation.
+            std::set<std::string> preferredSet(method.requirements.elements.begin(),
+                method.requirements.elements.end());
+            preferredSet.insert(method.preferredElements.begin(),
+                method.preferredElements.end());
+            for (const auto& tag : method.preferredTags)
+                if (elementIds.contains(tag)) preferredSet.insert(tag);
+            for (const auto& tag : method.tags)
+                if (elementIds.contains(tag)) preferredSet.insert(tag);
+            std::set<std::string> opposedSet(method.opposedElements.begin(),
+                method.opposedElements.end());
+            for (const auto& tag : method.opposedTags)
+                if (elementIds.contains(tag)) opposedSet.insert(tag);
+            for (const auto& elementId : preferredSet) {
+                if (opposedSet.contains(elementId))
+                    throw std::runtime_error(
+                        "Method element cannot be both preferred and opposed: " +
+                        method.id + "/" + elementId);
+            }
+            if (method.qiSensitivity < 0.0 || method.elementSensitivity < 0.0 ||
+                !std::isfinite(method.qiSensitivity) ||
+                !std::isfinite(method.elementSensitivity))
+                throw std::runtime_error("Method sensitivities must be non-negative: " +
+                    method.id);
+            for (const auto& [biomeId, multiplier] : method.biomeMultipliers) {
+                if (!methodBiomeIds.contains(biomeId))
+                    throw std::runtime_error("Unknown method terrain biome: " +
+                        method.id + "/" + biomeId);
+                if (!std::isfinite(multiplier) || multiplier <= 0.0)
+                    throw std::runtime_error("Invalid method terrain multiplier: " +
+                        method.id + "/" + biomeId);
+            }
+            for (const auto& [layerId, multiplier] : method.layerMultipliers) {
+                if (!validLayers.contains(layerId))
+                    throw std::runtime_error("Unknown method environment layer: " +
+                        method.id + "/" + layerId);
+                if (!std::isfinite(multiplier) || multiplier <= 0.0)
+                    throw std::runtime_error("Invalid method layer multiplier: " +
+                        method.id + "/" + layerId);
+            }
+            for (const auto& [timeId, multiplier] : method.timeMultipliers) {
+                if (!validTimes.contains(timeId))
+                    throw std::runtime_error("Unknown method environment time: " +
+                        method.id + "/" + timeId);
+                if (!std::isfinite(multiplier) || multiplier <= 0.0)
+                    throw std::runtime_error("Invalid method time multiplier: " +
+                        method.id + "/" + timeId);
+            }
+            for (const auto& [hazardId, multiplier] : method.hazardPenalties) {
+                if (!hazardIds.contains(hazardId))
+                    throw std::runtime_error("Unknown method hazard affinity: " +
+                        method.id + "/" + hazardId);
+                if (!std::isfinite(multiplier) || multiplier <= 0.0)
+                    throw std::runtime_error("Invalid method hazard affinity: " +
+                        method.id + "/" + hazardId);
+            }
+            for (const auto& [hazardId, resistance] : method.hazardResistances) {
+                if (!hazardIds.contains(hazardId))
+                    throw std::runtime_error("Unknown method hazard resistance: " +
+                        method.id + "/" + hazardId);
+                if (!std::isfinite(resistance) || resistance < 0.0 || resistance > 0.8)
+                    throw std::runtime_error("Invalid method hazard resistance: " +
+                        method.id + "/" + hazardId);
+            }
+
+            // Blood methods use locked option B: fire+life preferred,
+            // water+ice opposed, no element-gated requirements, cave/surface
+            // favoured over peak, dawn/day over night, fire/life hazard shape.
+            const bool isBlood = method.id.rfind("blood_", 0) == 0 ||
+                std::find(method.tags.begin(), method.tags.end(), "blood") !=
+                    method.tags.end();
+            if (isBlood) {
+                const std::set<std::string> fireLife = {"fire", "life"};
+                const std::set<std::string> waterIce = {"water", "ice"};
+                std::set<std::string> preferredElements(method.preferredElements.begin(),
+                    method.preferredElements.end());
+                std::set<std::string> opposedElements(method.opposedElements.begin(),
+                    method.opposedElements.end());
+                std::set<std::string> preferredTagSet(method.preferredTags.begin(),
+                    method.preferredTags.end());
+                std::set<std::string> opposedTagSet(method.opposedTags.begin(),
+                    method.opposedTags.end());
+                const auto hasTag = [&method](const std::string& tag) {
+                    return std::find(method.tags.begin(), method.tags.end(), tag) !=
+                        method.tags.end();
+                };
+                if (!method.requirements.elements.empty() ||
+                    preferredSet != fireLife || preferredElements != fireLife ||
+                    preferredTagSet != fireLife ||
+                    opposedSet != waterIce || opposedElements != waterIce ||
+                    opposedTagSet != waterIce ||
+                    !hasTag("fire") || !hasTag("life") || !hasTag("blood"))
+                    throw std::runtime_error(
+                        "Blood method does not satisfy locked option B: " + method.id);
+                const auto layerValue = [&method](const std::string& layer) {
+                    const auto found = method.layerMultipliers.find(layer);
+                    return found != method.layerMultipliers.end()
+                        ? found->second : 1.0;
+                };
+                const auto timeValue = [&method](const std::string& time) {
+                    const auto found = method.timeMultipliers.find(time);
+                    return found != method.timeMultipliers.end()
+                        ? found->second : 1.0;
+                };
+                const auto penaltyAt = [&method](const char* id) {
+                    const auto found = method.hazardPenalties.find(id);
+                    return found == method.hazardPenalties.end() ? 0.0 : found->second;
+                };
+                const auto resistanceAt = [&method](const char* id) {
+                    const auto found = method.hazardResistances.find(id);
+                    return found == method.hazardResistances.end() ? 0.0 : found->second;
+                };
+                const bool lifeHazardShape =
+                    penaltyAt("spore") > 1.0 || penaltyAt("poison_mist") > 1.0 ||
+                    penaltyAt("disease") > 1.0 || penaltyAt("blight_mold") > 1.0;
+                const bool lifeResistanceShape =
+                    resistanceAt("spore") > 0.0 || resistanceAt("poison_mist") > 0.0 ||
+                    resistanceAt("disease") > 0.0 || resistanceAt("blight_mold") > 0.0;
+                if (layerValue("cave") < 1.0 || layerValue("surface") < 1.0 ||
+                    layerValue("peak") >= 1.0 ||
+                    timeValue("dawn") <= timeValue("night") ||
+                    timeValue("day") <= timeValue("night") ||
+                    method.sunlightAffinity <= 0.0 || method.yangAffinity <= 0.0 ||
+                    method.yinAffinity >= 0.0 ||
+                    penaltyAt("heat") <= 1.0 || penaltyAt("lava") <= 1.0 ||
+                    !lifeHazardShape ||
+                    resistanceAt("heat") <= 0.0 || resistanceAt("lava") <= 0.0 ||
+                    !lifeResistanceShape)
+                    throw std::runtime_error(
+                        "Blood method environment does not satisfy option B: " +
+                        method.id);
+            }
         }
         for (const auto& technique : techniques) {
             requireKnown(elementIds, technique.elementId, "technique element");
@@ -2075,6 +2432,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         backgrounds_ = std::move(backgrounds);
         elements_ = std::move(elements);
         anatomyNodes_ = std::move(anatomyNodes);
+        toxinTypes_ = std::move(toxinTypes);
         methods_ = std::move(methods);
         techniques_ = std::move(techniques);
         combatStyles_ = std::move(combatStyles);
@@ -2412,6 +2770,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         townInteriors_ = std::move(townInteriors);
         locations_ = std::move(locations);
         biomes_ = std::move(biomes);
+        hazards_ = std::move(hazards);
         quests_ = std::move(quests);
         properties_ = std::move(properties);
         facilities_ = std::move(facilities);
@@ -3099,6 +3458,12 @@ const FarmCropDefinition* GameDataRegistry::farmCrop(const std::string& id) cons
     return nullptr;
 }
 
+const ToxinTypeDefinition* GameDataRegistry::toxinType(const std::string& id) const {
+    const auto found = std::find_if(toxinTypes_.begin(), toxinTypes_.end(),
+        [&id](const ToxinTypeDefinition& def) { return def.id == id; });
+    return found == toxinTypes_.end() ? nullptr : &*found;
+}
+
 const AnatomyNodeDefinition* GameDataRegistry::anatomyNode(const std::string& id) const {
     const auto found = std::find_if(anatomyNodes_.begin(), anatomyNodes_.end(),
         [&id](const auto& node) { return node.id == id; });
@@ -3115,6 +3480,12 @@ const BiomeDefinition* GameDataRegistry::biome(const std::string& id) const {
     const auto found = std::find_if(biomes_.begin(), biomes_.end(),
         [&id](const BiomeDefinition& entry) { return entry.id == id; });
     return found == biomes_.end() ? nullptr : &*found;
+}
+
+const HazardDefinition* GameDataRegistry::hazard(const std::string& id) const {
+    const auto found = std::find_if(hazards_.begin(), hazards_.end(),
+        [&id](const HazardDefinition& entry) { return entry.id == id; });
+    return found == hazards_.end() ? nullptr : &*found;
 }
 
 const EnemyProfileDefinition* GameDataRegistry::enemy(const std::string& id) const {

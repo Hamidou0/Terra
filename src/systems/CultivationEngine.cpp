@@ -805,14 +805,16 @@ terra::core::CultivationResult CultivationEngine::completeBreakthrough(
                             continue;
                         }
                         if (!node.healthPool) continue;
-                        if (!node.secondary) {
+                        if (!node.secondary && !node.bloodNode) {
                             if (node.strengthOutput <= 0.0)
                                 node.strengthOutput = attributeState.value;
                             if (node.dexterityOutput <= 0.0)
                                 node.dexterityOutput = attributeState.value;
                         }
-                        node.strengthOutput *= appliedCoreAttributeMultiplier;
-                        node.dexterityOutput *= appliedCoreAttributeMultiplier;
+                        if (!node.bloodNode) {
+                            node.strengthOutput *= appliedCoreAttributeMultiplier;
+                            node.dexterityOutput *= appliedCoreAttributeMultiplier;
+                        }
                         if (node.visualOutput > 0.0)
                             node.visualOutput *= appliedCoreAttributeMultiplier;
                         if (node.auditoryOutput > 0.0)

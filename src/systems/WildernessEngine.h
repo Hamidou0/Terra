@@ -1,6 +1,7 @@
 #pragma once
 
 #include "registry/GameDataRegistry.h"
+#include "systems/CellEnvironment.h"
 #include "systems/TownMapEngine.h"
 
 #include <cstdint>
@@ -31,8 +32,11 @@ struct WildernessCell {
     WildernessCellKind kind{WildernessCellKind::Grass};
     bool walkable{true};
     double qi{0.2};
-    std::string element;
-    double elementWeight{0.0};
+    std::unordered_map<std::string, double> elements;
+    std::vector<HazardInstance> hazards;
+
+    std::string dominantElementId() const { return dominantElement(elements); }
+    std::string primaryHazard() const { return primaryHazardId(hazards); }
 };
 
 struct WildernessResourceNode {
@@ -178,7 +182,8 @@ public:
                                    const WildernessAreaSpec& spec,
                                    std::uint64_t seedOverride = 0);
     static bool path(const WildernessArea& area, GridPoint from, GridPoint to,
-                     std::vector<GridPoint>& path);
+                     std::vector<GridPoint>& path, bool avoidHazards = false,
+                     double hazardPathPenalty = 0.0);
     static bool inBounds(const WildernessArea& area, int x, int y);
 };
 

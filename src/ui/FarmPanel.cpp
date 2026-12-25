@@ -511,12 +511,16 @@ void FarmPanel::drawDetails(app::GameSession& session, core::FarmState& farm) {
     ImGui::Separator();
 
     ImGui::TextDisabled("Seed");
+    ImGui::Checkbox("Show all seeds", &showAllSeeds_);
     std::string seedLabel = "No seed";
     for (const auto& crop : session.data().farmCrops())
         if (crop.id == selectedSeedId_)
             seedLabel = crop.name + " x" + std::to_string(itemCount(session, crop.seedItemId));
     if (ImGui::BeginCombo("##seed", seedLabel.c_str())) {
         for (const auto& crop : session.data().farmCrops()) {
+            if (!showAllSeeds_ && itemCount(session, crop.seedItemId) <= 0 &&
+                crop.id != selectedSeedId_)
+                continue;
             const std::string label = crop.name + " x" +
                 std::to_string(itemCount(session, crop.seedItemId));
             if (ImGui::Selectable(label.c_str(), crop.id == selectedSeedId_))

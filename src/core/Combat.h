@@ -77,6 +77,7 @@ struct Combatant {
     std::unordered_map<std::string, double> anatomySoulDefense;
     std::unordered_map<std::string, bool> anatomyTargetable;
     std::unordered_map<std::string, bool> anatomyHealthPool;
+    std::unordered_map<std::string, bool> anatomyBloodNodes;
     std::unordered_map<std::string, bool> anatomyDismembered;
     std::unordered_map<std::string, bool> anatomyDestroyed;
     std::unordered_map<std::string, double> activeTargetingBonuses;
@@ -108,6 +109,20 @@ struct Combatant {
     std::unordered_map<std::string, int> pendingArmorDurabilityLossBySlot;
     CombatAITier aiTier{CombatAITier::Novice};
     bool alive{true};
+    // Live blood/toxin state (v56): blood pool mirrors anatomyHealth["blood"];
+    // factors snapshot at combatant creation so mid-bout changes apply delta.
+    std::unordered_map<std::string, double> bloodLossByPart;
+    std::unordered_map<std::string, std::unordered_map<std::string, double>> toxinsByPart;
+    double agingFactor{1.0};
+    double bloodFactorAtCreation{1.0};
+    double bloodPercentLive() const {
+        const auto health = anatomyHealth.find("blood");
+        if (health == anatomyHealth.end()) return 1.0;
+        const auto maximum = anatomyMaximumHealth.find("blood");
+        const double maxHealth = maximum == anatomyMaximumHealth.end()
+            ? 0.0 : maximum->second;
+        return maxHealth > 0.0 ? health->second / maxHealth : 1.0;
+    }
 };
 
 struct CombatSkill {
@@ -140,6 +155,15 @@ struct CombatSkill {
     bool anatomyUsable{true};
     double anatomyCondition{1.0};
     std::string anatomyBlockReason;
+    // Blood/toxin strike effects (v56), from technique + weapon profile.
+    double bleedChance{0.0};
+    double bleedAmount{0.0};
+    std::string toxinType;
+    double toxinChance{0.0};
+    double toxinAmount{0.0};
+    double bloodCostPercent{0.0};
+    double bloodRestorePercent{0.0};
+    double bloodDrainPercent{0.0};
 };
 
 struct CombatAIChoice {
@@ -183,6 +207,13 @@ struct CombatResult {
     // Region spillover feedback: child node and amount bled from the parent.
     std::string spillNode;
     double spillAmount{};
+    // Blood/toxin strike feedback (v56).
+    bool armorCoveredBeforeHit{false};
+    double bleedApplied{};
+    std::string toxinAppliedType;
+    double toxinApplied{};
+    double bloodCostSelf{};
+    double bloodRestoredSelf{};
 };
 
 struct CombatTurnState {

@@ -120,8 +120,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     const float textScaleValues[] = {0.85f, 1.0f, 1.15f, 1.30f, 1.50f};
 
     terra::ui::fonts::FontSet fontSet;
-    bool customFonts = terra::ui::fonts::load(fontSet,
-        textScaleValues[uiState.textScaleIndex]);
+    terra::ui::fonts::load(fontSet, 1.0f);
     const ImGuiStyle baseStyle = ImGui::GetStyle();
     ImGui::GetStyle().ScaleAllSizes(textScaleValues[uiState.textScaleIndex]);
 
@@ -243,18 +242,12 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             uiState.appliedTextScaleIndex = uiState.textScaleIndex;
             ImGui::GetStyle() = baseStyle;
             ImGui::GetStyle().ScaleAllSizes(textScaleValues[uiState.textScaleIndex]);
-            if (customFonts) {
-                terra::ui::fonts::unload();
-                fontSet = {};
-                customFonts = terra::ui::fonts::load(fontSet,
-                    textScaleValues[uiState.textScaleIndex]);
-            }
         }
+        ImGui::GetIO().FontGlobalScale =
+            textScaleValues[uiState.textScaleIndex];
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
-        ImGui::GetIO().FontGlobalScale = customFonts
-            ? 1.0f : textScaleValues[uiState.textScaleIndex];
 
         if (session.hasCharacter() && screen != app::AppScreen::MainMenu &&
             screen != app::AppScreen::CharacterCreation &&

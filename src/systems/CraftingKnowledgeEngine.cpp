@@ -108,6 +108,20 @@ void CraftingKnowledgeEngine::observeMaterial(core::CraftingKnowledgeState& know
         addUnique(knowledge.observedMaterialTraits, material.id + ":" + traitId);
 }
 
+void CraftingKnowledgeEngine::observeMaterialFull(core::CraftingKnowledgeState& knowledge,
+        const core::MaterialProfile& material) const {
+    addUnique(knowledge.encounteredMaterials, material.id);
+    addUnique(knowledge.knownMaterials, material.id);
+    std::vector<std::string> ids;
+    for (const auto& [id, value] : material.traits) {
+        (void)value;
+        ids.push_back(id);
+    }
+    std::sort(ids.begin(), ids.end());
+    for (const auto& traitId : ids)
+        addUnique(knowledge.observedMaterialTraits, material.id + ":" + traitId);
+}
+
 void CraftingKnowledgeEngine::encounterMaterial(core::CraftingKnowledgeState& knowledge,
         const core::MaterialProfile& material, double divineSense) const {
     addUnique(knowledge.encounteredMaterials, material.id);

@@ -1,809 +1,1206 @@
-﻿{
-    "schemaVersion":  1,
-    "methods":  [
-                    {
-                        "id":  "azure_breath",
-                        "gainMultipliers":  {"globalAttributes":  {"qi_control": 1.15, "spiritual_essence": 1.1}, "bodyParts":  {"lungs": 1.25, "meridians": 1.15}, "soulParts":  {"soul_sea": 1.1}},
-                        "name":  "Azure Breath Method",
-                        "grade":  "C",
-                        "description":  "A steady breathing method that smooths Qi circulation and recovery.",
-                        "attributeGrowthMultipliers":  {
-                                                           "qi_control":  1.15,
-                                                           "spiritual_essence":  1.10
-                                                       },
-                        "qiCapacityMultiplier":  1.00,
-                        "qiRecoveryMultiplier":  1.10,
-                        "lifespanMultiplier":  1.00,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "spiritual_essence":  3.0
-                                                            },
-                                             "elements":  [
-
-                                                          ],
-                                             "anatomy":  [
-
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "qi",
-                                     "recovery"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  1.0,
-                                        "comprehension":  1.1
-                                    },
-                        "compatibility":  {
-                                              "preferredTags":  [
-                                                                    "recovery"
-                                                                ],
-                                              "opposedTags":  [
-                                                                  "body"
-                                                              ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "mirror_lake":  1.30,
-                                                            "reed_marsh":  1.20,
-                                                            "cloud_terrace":  1.20,
-                                                            "old_forest":  1.10,
-                                                            "moonwell_glade":  1.15,
-                                                            "obsidian_caldera":  0.65,
-                                                            "magma_chamber":  0.55
-                                                        },
-                                            "layers":  {
-                                                           "peak":  1.10,
-                                                           "cave":  0.90
-                                                       },
-                                            "time":  {
-                                                         "dawn":  1.10,
-                                                         "night":  1.05,
-                                                         "day":  1.0
-                                                     },
-                                            "qiSensitivity":  1.2,
-                                            "elementSensitivity":  1.15,
-                                            "sunlightAffinity":  0.15,
-                                            "yangAffinity":  0.1,
-                                            "yinAffinity":  0.15
-                                        }
-                    },
-                    {
-                        "id":  "stone_body",
-                        "gainMultipliers":  {"globalAttributes":  {"constitution": 1.2, "strength": 1.1}, "bodyParts":  {"torso": 1.25, "right_arm": 1.1, "left_arm": 1.1}},
-                        "name":  "Stone Body Refinement",
-                        "grade":  "C",
-                        "description":  "Tempering the flesh and bones without relying on a Spiritual Root.",
-                        "attributeGrowthMultipliers":  {
-                                                           "strength":  1.25,
-                                                           "constitution":  1.25,
-                                                           "dexterity":  1.05
-                                                       },
-                        "qiCapacityMultiplier":  0.90,
-                        "qiRecoveryMultiplier":  0.90,
-                        "lifespanMultiplier":  0.95,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "constitution":  4.0
-                                                            },
-                                             "elements":  [
-
-                                                          ],
-                                             "anatomy":  [
-
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "body",
-                                     "external"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  0.9,
-                                        "comprehension":  0.95
-                                    },
-                        "compatibility":  {
-                                              "preferredTags":  [
-                                                                    "body"
-                                                                ],
-                                              "opposedTags":  [
-                                                                  "mental"
-                                                              ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "mountain_pass":  1.30,
-                                                            "crystal_flats":  1.15,
-                                                            "crystal_cavern":  1.20,
-                                                            "abandoned_mine":  1.20,
-                                                            "petrified_forest":  1.10,
-                                                            "mirror_lake":  0.70,
-                                                            "floating_isles":  0.75
-                                                        },
-                                            "layers":  {
-                                                           "cave":  1.15,
-                                                           "peak":  1.10
-                                                       },
-                                            "time":  {
-                                                         "day":  1.05,
-                                                         "night":  0.95
-                                                     },
-                                            "qiSensitivity":  0.8,
-                                            "elementSensitivity":  1.0,
-                                            "sunlightAffinity":  0.1,
-                                            "yangAffinity":  0.25,
-                                            "yinAffinity":  0.1
-                                        }
-                    },
-                    {
-                        "id":  "ember_cycle",
-                        "gainMultipliers":  {"globalAttributes":  {"spiritual_essence": 1.15}, "bodyParts":  {"lower_dantian": 1.2}},
-                        "name":  "Ember Cycle Art",
-                        "grade":  "B",
-                        "description":  "Draws ambient fire-aspected Qi through the meridians in a slow cycle.",
-                        "attributeGrowthMultipliers":  {
-                                                           "qi_control":  1.20,
-                                                           "spiritual_essence":  1.15
-                                                       },
-                        "qiCapacityMultiplier":  1.05,
-                        "qiRecoveryMultiplier":  1.15,
-                        "lifespanMultiplier":  1.00,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "qi_control":  4.0
-                                                            },
-                                             "elements":  [
-                                                              "fire"
-                                                          ],
-                                             "anatomy":  [
-                                                             "meridians"
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "fire",
-                                     "qi"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  1.25,
-                                        "comprehension":  0.95
-                                    },
-                        "compatibility":  {
-                                              "preferredElements":  [
-                                                                        "fire"
-                                                                    ],
-                                              "opposedElements":  [
-                                                                      "water"
-                                                                  ],
-                                              "complementaryMethods":  [
-                                                                           "azure_breath"
-                                                                       ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "obsidian_caldera":  1.50,
-                                                            "cinder_forest":  1.40,
-                                                            "magma_chamber":  1.50,
-                                                            "demon_forge":  1.45,
-                                                            "geyser_basin":  1.25,
-                                                            "mirror_lake":  0.70,
-                                                            "reed_marsh":  0.80,
-                                                            "root_cavern":  0.85
-                                                        },
-                                            "layers":  {
-                                                           "cave":  1.15,
-                                                           "peak":  1.0
-                                                       },
-                                            "time":  {
-                                                         "day":  1.05,
-                                                         "night":  1.0
-                                                     },
-                                            "hazardPenalty":  {
-                                                                  "heat":  1.0,
-                                                                  "lava":  1.0,
-                                                                  "smoke":  0.9
-                                                              },
-                                            "qiSensitivity":  1.35,
-                                            "elementSensitivity":  1.4,
-                                            "sunlightAffinity":  0.6,
-                                            "yangAffinity":  0.85,
-                                            "yinAffinity":  -0.45
-                                        },
-                        "flawText":  "The cycle overheats if rushed."
-                    },
-                    {
-                        "id":  "moonlit_script",
-                        "gainMultipliers":  {"globalAttributes":  {"insight": 1.15}, "bodyParts":  {"central_dantian": 1.25}, "soulParts":  {"soul_sea": 1.15}},
-                        "name":  "Moonlit Script",
-                        "grade":  "B",
-                        "description":  "A scholarly method that refines Divine Sense through recitation and observation.",
-                        "attributeGrowthMultipliers":  {
-                                                           "insight":  1.30,
-                                                           "divine_sense":  1.20
-                                                       },
-                        "qiCapacityMultiplier":  1.10,
-                        "qiRecoveryMultiplier":  1.00,
-                        "lifespanMultiplier":  1.00,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "insight":  5.0
-                                                            },
-                                             "elements":  [
-
-                                                          ],
-                                             "anatomy":  [
-                                                             "central_dantian"
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "mental",
-                                     "divine-sense"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  0.9,
-                                        "comprehension":  1.35
-                                    },
-                        "compatibility":  {
-                                              "preferredTags":  [
-                                                                    "mental",
-                                                                    "divine-sense"
-                                                                ],
-                                              "opposedTags":  [
-                                                                  "body"
-                                                              ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "moonwell_glade":  1.45,
-                                                            "moonlit_summit":  1.50,
-                                                            "mirror_lake":  1.30,
-                                                            "sky_shrine":  1.45,
-                                                            "dream_mist":  1.20,
-                                                            "bone_catacombs":  0.55,
-                                                            "magma_chamber":  0.45
-                                                        },
-                                            "layers":  {
-                                                           "surface":  1.10,
-                                                           "peak":  1.25,
-                                                           "cave":  0.45
-                                                       },
-                                            "time":  {
-                                                         "night":  1.60,
-                                                         "dusk":  1.15,
-                                                         "dawn":  1.05,
-                                                         "day":  0.55
-                                                     },
-                                            "moonlightRequired":  true,
-                                            "qiSensitivity":  1.25,
-                                            "elementSensitivity":  1.2,
-                                            "sunlightAffinity":  -0.65,
-                                            "yangAffinity":  -0.5,
-                                            "yinAffinity":  0.85
-                                        }
-                    },
-                    {
-                        "id":  "void_step",
-                        "gainMultipliers":  {"globalAttributes":  {"dexterity": 1.2}, "bodyParts":  {"left_leg": 1.25, "right_leg": 1.25, "meridians": 1.1}},
-                        "name":  "Void Step Scripture",
-                        "grade":  "A",
-                        "description":  "A spatial movement method that folds short distances and sharpens reaction speed.",
-                        "attributeGrowthMultipliers":  {
-                                                           "dexterity":  1.30,
-                                                           "qi_control":  1.25,
-                                                           "insight":  1.10
-                                                       },
-                        "qiCapacityMultiplier":  1.20,
-                        "qiRecoveryMultiplier":  1.00,
-                        "lifespanMultiplier":  1.05,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "dexterity":  7.0,
-                                                                "qi_control":  6.0
-                                                            },
-                                             "elements":  [
-                                                              "space"
-                                                          ],
-                                             "anatomy":  [
-                                                             "meridians"
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "space",
-                                     "movement"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  0.9,
-                                        "comprehension":  1.2
-                                    },
-                        "compatibility":  {
-                                              "preferredElements":  [
-                                                                        "space"
-                                                                    ],
-                                              "opposedElements":  [
-                                                                      "light"
-                                                                  ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "floating_isles":  1.35,
-                                                            "time_lost_ruins":  1.30,
-                                                            "crystal_cavern":  1.10,
-                                                            "mountain_pass":  1.15,
-                                                            "sealed_vault":  1.20
-                                                        },
-                                            "layers":  {
-                                                           "peak":  1.20,
-                                                           "cave":  1.05
-                                                       },
-                                            "time":  {
-                                                         "night":  1.15,
-                                                         "day":  1.0
-                                                     },
-                                            "qiSensitivity":  1.1,
-                                            "elementSensitivity":  1.25,
-                                            "sunlightAffinity":  -0.25,
-                                            "yangAffinity":  -0.1,
-                                            "yinAffinity":  0.3
-                                        }
-                    },
-                    {
-                        "id":  "astral_light",
-                        "gainMultipliers":  {"globalAttributes":  {"divine_sense": 1.15}, "bodyParts":  {"central_dantian": 1.15}, "soulParts":  {"soul_sea": 1.1}},
-                        "name":  "Astral Light Canon",
-                        "grade":  "A",
-                        "description":  "Condenses starlight into a luminous foundation that strengthens the soul.",
-                        "attributeGrowthMultipliers":  {
-                                                           "spiritual_essence":  1.35,
-                                                           "divine_sense":  1.30
-                                                       },
-                        "qiCapacityMultiplier":  1.15,
-                        "qiRecoveryMultiplier":  1.05,
-                        "lifespanMultiplier":  1.10,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "spiritual_essence":  7.0
-                                                            },
-                                             "elements":  [
-                                                              "light"
-                                                          ],
-                                             "anatomy":  [
-                                                             "soul_sea"
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "light",
-                                     "soul"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  1.1,
-                                        "comprehension":  1.25
-                                    },
-                        "compatibility":  {
-                                              "preferredElements":  [
-                                                                        "light"
-                                                                    ],
-                                              "opposedElements":  [
-                                                                      "space"
-                                                                  ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "meteor_scar":  1.45,
-                                                            "aurora_ridge":  1.40,
-                                                            "sky_shrine":  1.35,
-                                                            "moonlit_summit":  1.30,
-                                                            "crystal_flats":  1.15,
-                                                            "bone_catacombs":  0.55,
-                                                            "sealed_vault":  0.65
-                                                        },
-                                            "layers":  {
-                                                           "peak":  1.25,
-                                                           "cave":  0.65,
-                                                           "surface":  1.0
-                                                       },
-                                            "time":  {
-                                                         "night":  1.35,
-                                                         "dawn":  1.15,
-                                                         "day":  1.0,
-                                                         "dusk":  1.10
-                                                     },
-                                            "qiSensitivity":  1.2,
-                                            "elementSensitivity":  1.3,
-                                            "sunlightAffinity":  0.7,
-                                            "yangAffinity":  0.55,
-                                            "yinAffinity":  -0.25
-                                        }
-                    },
-                    {
-                        "id":  "world_root",
-                        "gainMultipliers":  {"globalAttributes":  {"constitution": 1.15}, "bodyParts":  {"torso": 1.15, "left_leg": 1.1, "right_leg": 1.1}},
-                        "name":  "World-Root Eternal Method",
-                        "grade":  "S",
-                        "description":  "A legendary method said to root the cultivator in the world itself.",
-                        "attributeGrowthMultipliers":  {
-                                                           "spiritual_essence":  1.50,
-                                                           "qi_control":  1.40,
-                                                           "insight":  1.25
-                                                       },
-                        "qiCapacityMultiplier":  1.30,
-                        "qiRecoveryMultiplier":  1.20,
-                        "lifespanMultiplier":  1.25,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "spiritual_essence":  8.0,
-                                                                "insight":  8.0
-                                                            },
-                                             "elements":  [
-                                                              "wood",
-                                                              "life"
-                                                          ],
-                                             "anatomy":  [
-                                                             "central_dantian",
-                                                             "soul_sea"
-                                                         ],
-                                             "minimumRootGrade":  "B",
-                                             "minimumRootValue":  6.0,
-                                             "minimumRealmId":  "qi_condensation"
-                                         },
-                        "tags":  [
-                                     "legendary",
-                                     "wood",
-                                     "life"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  1.3,
-                                        "comprehension":  1.3
-                                    },
-                        "compatibility":  {
-                                              "preferredElements":  [
-                                                                        "wood",
-                                                                        "life"
-                                                                    ],
-                                              "opposedElements":  [
-                                                                      "fire"
-                                                                  ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "worldroot_hollow":  1.50,
-                                                            "old_forest":  1.30,
-                                                            "spirit_bamboo":  1.30,
-                                                            "blossom_grove":  1.25,
-                                                            "root_cavern":  1.40,
-                                                            "obsidian_caldera":  0.45,
-                                                            "demon_forge":  0.50
-                                                        },
-                                            "layers":  {
-                                                           "surface":  1.10,
-                                                           "cave":  1.05,
-                                                           "peak":  0.90
-                                                       },
-                                            "time":  {
-                                                         "day":  1.10,
-                                                         "dawn":  1.15,
-                                                         "night":  0.95
-                                                     },
-                                            "qiSensitivity":  1.2,
-                                            "elementSensitivity":  1.35,
-                                            "sunlightAffinity":  0.2,
-                                            "yangAffinity":  0.35,
-                                            "yinAffinity":  0.3
-                                        },
-                        "flawText":  "Roots intrude on the meridians when the cycle falters."
-                    },
-                    {
-                        "id":  "crimson_caldera",
-                        "gainMultipliers":  {"globalAttributes":  {"strength": 1.15}, "bodyParts":  {"right_arm": 1.15, "torso": 1.1}},
-                        "name":  "Crimson Caldera Scripture",
-                        "grade":  "B",
-                        "description":  "Draws molten earth-Qi up through the legs and refines it in the lower dantian. Best practised on volcanic ground, dangerous anywhere else.",
-                        "attributeGrowthMultipliers":  {
-                                                           "constitution":  1.20,
-                                                           "qi_control":  1.15,
-                                                           "strength":  1.10
-                                                       },
-                        "qiCapacityMultiplier":  1.10,
-                        "qiRecoveryMultiplier":  0.95,
-                        "lifespanMultiplier":  0.98,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "constitution":  5.0
-                                                            },
-                                             "elements":  [
-                                                              "fire",
-                                                              "earth"
-                                                          ],
-                                             "anatomy":  [
-                                                             "meridians",
-                                                             "lower_dantian"
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "fire",
-                                     "earth",
-                                     "body"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  1.2,
-                                        "comprehension":  0.9
-                                    },
-                        "compatibility":  {
-                                              "preferredElements":  [
-                                                                        "fire",
-                                                                        "earth"
-                                                                    ],
-                                              "opposedElements":  [
-                                                                      "water"
-                                                                  ],
-                                              "complementaryMethods":  [
-                                                                           "stone_body"
-                                                                       ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "obsidian_caldera":  1.60,
-                                                            "magma_chamber":  1.55,
-                                                            "cinder_forest":  1.35,
-                                                            "geyser_basin":  1.30,
-                                                            "demon_forge":  1.45,
-                                                            "mirror_lake":  0.55,
-                                                            "reed_marsh":  0.60,
-                                                            "moonwell_glade":  0.65
-                                                        },
-                                            "layers":  {
-                                                           "cave":  1.20,
-                                                           "surface":  1.0,
-                                                           "peak":  0.95
-                                                       },
-                                            "time":  {
-                                                         "day":  1.10,
-                                                         "night":  1.0
-                                                     },
-                                            "hazardPenalty":  {
-                                                                  "heat":  1.0,
-                                                                  "lava":  1.0,
-                                                                  "smoke":  0.9
-                                                              },
-                                            "qiSensitivity":  1.3,
-                                            "elementSensitivity":  1.35,
-                                            "sunlightAffinity":  0.5,
-                                            "yangAffinity":  0.9,
-                                            "yinAffinity":  -0.5
-                                        },
-                        "flawText":  "The scripture needs a vent; sealed rooms turn its heat inward."
-                    },
-                    {
-                        "id":  "tidal_mirror",
-                        "gainMultipliers":  {"globalAttributes":  {"dexterity": 1.1}, "bodyParts":  {"left_arm": 1.15, "right_arm": 1.15}},
-                        "name":  "Tidal Mirror Scripture",
-                        "grade":  "B",
-                        "description":  "Still-water meditation that mirrors the sky in the dantian. Powerful beside lakes and in reed marsh, feeble in volcanic wastes.",
-                        "attributeGrowthMultipliers":  {
-                                                           "spiritual_essence":  1.25,
-                                                           "qi_control":  1.20,
-                                                           "insight":  1.10
-                                                       },
-                        "qiCapacityMultiplier":  1.15,
-                        "qiRecoveryMultiplier":  1.25,
-                        "lifespanMultiplier":  1.02,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "spiritual_essence":  5.0
-                                                            },
-                                             "elements":  [
-                                                              "water"
-                                                          ],
-                                             "anatomy":  [
-                                                             "meridians"
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "water",
-                                     "recovery",
-                                     "mental"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  1.15,
-                                        "comprehension":  1.15
-                                    },
-                        "compatibility":  {
-                                              "preferredElements":  [
-                                                                        "water"
-                                                                    ],
-                                              "opposedElements":  [
-                                                                      "fire"
-                                                                  ],
-                                              "complementaryMethods":  [
-                                                                           "azure_breath"
-                                                                       ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "mirror_lake":  1.55,
-                                                            "reed_marsh":  1.40,
-                                                            "underground_river":  1.45,
-                                                            "moonwell_glade":  1.30,
-                                                            "geyser_basin":  1.15,
-                                                            "obsidian_caldera":  0.45,
-                                                            "magma_chamber":  0.40,
-                                                            "demon_forge":  0.45
-                                                        },
-                                            "layers":  {
-                                                           "surface":  1.10,
-                                                           "cave":  1.05,
-                                                           "peak":  0.85
-                                                       },
-                                            "time":  {
-                                                         "dawn":  1.20,
-                                                         "dusk":  1.15,
-                                                         "night":  1.10,
-                                                         "day":  0.95
-                                                     },
-                                            "qiSensitivity":  1.25,
-                                            "elementSensitivity":  1.3,
-                                            "sunlightAffinity":  0.1,
-                                            "yangAffinity":  -0.1,
-                                            "yinAffinity":  0.6
-                                        },
-                        "flawText":  "A rippled mind cannot hold the reflection."
-                    },
-                    {
-                        "id":  "storm_sutra",
-                        "name":  "Storm Sutra",
-                        "grade":  "A",
-                        "description":  "Chants lightning into the meridians. Thunder Crest and high peaks make it sing; calm lowland merely hums.",
-                        "attributeGrowthMultipliers":  {
-                                                           "dexterity":  1.25,
-                                                           "qi_control":  1.25,
-                                                           "insight":  1.15
-                                                       },
-                        "qiCapacityMultiplier":  1.20,
-                        "qiRecoveryMultiplier":  1.10,
-                        "lifespanMultiplier":  1.00,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "qi_control":  6.0,
-                                                                "insight":  5.0
-                                                            },
-                                             "elements":  [
-                                                              "lightning"
-                                                          ],
-                                             "anatomy":  [
-                                                             "meridians",
-                                                             "soul_sea"
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "lightning",
-                                     "wind",
-                                     "celestial"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  1.3,
-                                        "comprehension":  1.05
-                                    },
-                        "compatibility":  {
-                                              "preferredElements":  [
-                                                                        "lightning",
-                                                                        "wind"
-                                                                    ],
-                                              "opposedElements":  [
-                                                                      "earth"
-                                                                  ],
-                                              "complementaryMethods":  [
-                                                                           "astral_light"
-                                                                       ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "thunder_crest":  1.65,
-                                                            "floating_isles":  1.35,
-                                                            "cloud_terrace":  1.30,
-                                                            "mountain_pass":  1.20,
-                                                            "sky_shrine":  1.35,
-                                                            "crystal_cavern":  0.55,
-                                                            "bone_catacombs":  0.60
-                                                        },
-                                            "layers":  {
-                                                           "peak":  1.35,
-                                                           "surface":  1.05,
-                                                           "cave":  0.55
-                                                       },
-                                            "time":  {
-                                                         "night":  1.15,
-                                                         "dusk":  1.10,
-                                                         "day":  1.0,
-                                                         "dawn":  0.95
-                                                     },
-                                            "hazardPenalty":  {
-                                                                  "lightning":  1.0,
-                                                                  "thin_air":  0.95
-                                                              },
-                                            "qiSensitivity":  1.4,
-                                            "elementSensitivity":  1.4,
-                                            "sunlightAffinity":  0.5,
-                                            "yangAffinity":  0.65,
-                                            "yinAffinity":  -0.25
-                                        },
-                        "flawText":  "The sutra grounds out if the cultivator loses rhythm."
-                    },
-                    {
-                        "id":  "bone_lotus",
-                        "gainMultipliers":  {"globalAttributes":  {"constitution": 1.1}, "bodyParts":  {"heart": 1.15, "torso": 1.1}},
-                        "name":  "Bone Lotus Art",
-                        "grade":  "A",
-                        "description":  "A forbidden funerary art that flowers death-Qi into a pale lotus in the soul sea. Strong in catacombs, battlefields, and blood marsh.",
-                        "attributeGrowthMultipliers":  {
-                                                           "spiritual_essence":  1.30,
-                                                           "insight":  1.25,
-                                                           "constitution":  1.10
-                                                       },
-                        "qiCapacityMultiplier":  1.15,
-                        "qiRecoveryMultiplier":  0.90,
-                        "lifespanMultiplier":  0.95,
-                        "requirements":  {
-                                             "attributes":  {
-                                                                "insight":  6.0
-                                                            },
-                                             "elements":  [
-                                                              "death"
-                                                          ],
-                                             "anatomy":  [
-                                                             "soul_sea",
-                                                             "central_dantian"
-                                                         ]
-                                         },
-                        "tags":  [
-                                     "death",
-                                     "umbral",
-                                     "mental"
-                                 ],
-                        "effects":  {
-                                        "affinity_training":  1.35,
-                                        "comprehension":  1.20
-                                    },
-                        "compatibility":  {
-                                              "preferredElements":  [
-                                                                        "death",
-                                                                        "darkness"
-                                                                    ],
-                                              "opposedElements":  [
-                                                                      "life"
-                                                                  ],
-                                              "complementaryMethods":  [
-                                                                           "moonlit_script"
-                                                                       ]
-                                          },
-                        "environment":  {
-                                            "terrain":  {
-                                                            "bone_catacombs":  1.60,
-                                                            "bone_fields":  1.50,
-                                                            "ashen_battlefield":  1.45,
-                                                            "blood_marsh":  1.40,
-                                                            "sealed_vault":  1.35,
-                                                            "blossom_grove":  0.50,
-                                                            "worldroot_hollow":  0.45,
-                                                            "moonwell_glade":  0.65
-                                                        },
-                                            "layers":  {
-                                                           "cave":  1.30,
-                                                           "surface":  1.0,
-                                                           "peak":  0.8
-                                                       },
-                                            "time":  {
-                                                         "night":  1.25,
-                                                         "dusk":  1.15,
-                                                         "day":  0.85,
-                                                         "dawn":  0.9
-                                                     },
-                                            "hazardPenalty":  {
-                                                                  "ghost":  1.0,
-                                                                  "curse":  0.95
-                                                              },
-                                            "qiSensitivity":  1.3,
-                                            "elementSensitivity":  1.35,
-                                            "sunlightAffinity":  -0.55,
-                                            "yangAffinity":  -0.55,
-                                            "yinAffinity":  0.9
-                                        },
-                        "flawText":  "The lotus blooms faster than the body can nourish it."
-                    }
-                ]
+{
+  "schemaVersion": 1,
+  "methods": [
+    {
+      "id": "azure_breath",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.15,
+          "spiritual_essence": 1.1
+        },
+        "bodyParts": {
+          "lungs": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.1
+        }
+      },
+      "name": "Azure Breath Method",
+      "grade": "C",
+      "description": "A steady breathing method that smooths Qi circulation and recovery.",
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.15,
+        "spiritual_essence": 1.1
+      },
+      "qiCapacityMultiplier": 1.0,
+      "qiRecoveryMultiplier": 1.1,
+      "lifespanMultiplier": 1.0,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 3.0
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "tags": [
+        "qi",
+        "recovery"
+      ],
+      "effects": {
+        "affinity_training": 1.0,
+        "comprehension": 1.1
+      },
+      "compatibility": {
+        "preferredTags": [
+          "recovery"
+        ],
+        "opposedTags": [
+          "body"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.3,
+          "reed_marsh": 1.2,
+          "cloud_terrace": 1.2,
+          "old_forest": 1.1,
+          "moonwell_glade": 1.15,
+          "obsidian_caldera": 0.65,
+          "magma_chamber": 0.55
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 0.9
+        },
+        "time": {
+          "dawn": 1.1,
+          "night": 1.05,
+          "day": 1.0
+        },
+        "qiSensitivity": 0.72,
+        "elementSensitivity": 0.55,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.1,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "stone_body",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.2,
+          "strength": 1.1
+        },
+        "bodyParts": {
+          "torso": 1.25,
+          "right_arm": 1.1,
+          "left_arm": 1.1
+        }
+      },
+      "name": "Stone Body Refinement",
+      "grade": "C",
+      "description": "Tempering the flesh and bones without relying on a Spiritual Root.",
+      "attributeGrowthMultipliers": {
+        "strength": 1.25,
+        "constitution": 1.25,
+        "dexterity": 1.05
+      },
+      "qiCapacityMultiplier": 0.9,
+      "qiRecoveryMultiplier": 0.9,
+      "lifespanMultiplier": 0.95,
+      "requirements": {
+        "attributes": {
+          "constitution": 4.0
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "tags": [
+        "body",
+        "external"
+      ],
+      "effects": {
+        "affinity_training": 0.9,
+        "comprehension": 0.95
+      },
+      "compatibility": {
+        "preferredTags": [
+          "body"
+        ],
+        "opposedTags": [
+          "mental"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mountain_pass": 1.3,
+          "crystal_flats": 1.15,
+          "crystal_cavern": 1.2,
+          "abandoned_mine": 1.2,
+          "petrified_forest": 1.1,
+          "mirror_lake": 0.7,
+          "floating_isles": 0.75
+        },
+        "layers": {
+          "cave": 1.15,
+          "peak": 1.1
+        },
+        "time": {
+          "day": 1.05,
+          "night": 0.95
+        },
+        "qiSensitivity": 0.72,
+        "elementSensitivity": 0.55,
+        "sunlightAffinity": 0.1,
+        "yangAffinity": 0.25,
+        "yinAffinity": 0.1
+      }
+    },
+    {
+      "id": "ember_cycle",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "spiritual_essence": 1.15
+        },
+        "bodyParts": {
+          "lower_dantian": 1.2
+        }
+      },
+      "name": "Ember Cycle Art",
+      "grade": "B",
+      "description": "Draws ambient fire-aspected Qi through the meridians in a slow cycle.",
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.2,
+        "spiritual_essence": 1.15
+      },
+      "qiCapacityMultiplier": 1.05,
+      "qiRecoveryMultiplier": 1.15,
+      "lifespanMultiplier": 1.0,
+      "requirements": {
+        "attributes": {
+          "qi_control": 4.0
+        },
+        "elements": [
+          "fire"
+        ],
+        "anatomy": [
+          "meridians"
+        ]
+      },
+      "tags": [
+        "fire",
+        "qi"
+      ],
+      "effects": {
+        "affinity_training": 1.25,
+        "comprehension": 0.95
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fire"
+        ],
+        "opposedElements": [
+          "water"
+        ],
+        "complementaryMethods": [
+          "azure_breath"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "obsidian_caldera": 1.5,
+          "cinder_forest": 1.4,
+          "magma_chamber": 1.5,
+          "demon_forge": 1.45,
+          "geyser_basin": 1.25,
+          "mirror_lake": 0.7,
+          "reed_marsh": 0.8,
+          "root_cavern": 0.85,
+          "river_meadow": 0.92,
+          "moonwell_glade": 0.88,
+          "blood_marsh": 0.87,
+          "salt_flats": 0.92,
+          "meteor_scar": 1.162,
+          "underground_river": 0.82,
+          "poison_fen": 0.84,
+          "ashfall_waste": 1.176,
+          "glacial_fissure": 0.85,
+          "lava_tubes": 1.218,
+          "sulfur_springs": 1.148,
+          "sunken_aquifer": 0.83,
+          "frost_undercrypt": 0.88,
+          "buried_forge": 1.176,
+          "miasma_hollow": 0.87,
+          "dream_grotto": 0.88,
+          "ember_hive": 1.176,
+          "storm_spire": 0.9,
+          "starfall_crater": 1.12
+        },
+        "layers": {
+          "cave": 1.15,
+          "peak": 1.0
+        },
+        "time": {
+          "day": 1.05,
+          "night": 1.0
+        },
+        "hazardPenalty": {
+          "cold": 0.9,
+          "disease": 0.9,
+          "drown": 0.9,
+          "freezing_mist": 0.9,
+          "heat": 1.14,
+          "lava": 1.14,
+          "lightning": 1.14,
+          "mirage": 1.14,
+          "mud": 0.9,
+          "poison_mist": 0.9,
+          "smoke": 1.14,
+          "steam": 1.14,
+          "blight_mold": 0.9
+        },
+        "qiSensitivity": 0.98,
+        "elementSensitivity": 1.25,
+        "sunlightAffinity": 0.6,
+        "yangAffinity": 0.85,
+        "yinAffinity": -0.45,
+        "hazardResistance": {
+          "heat": 0.3,
+          "lava": 0.3,
+          "lightning": 0.3,
+          "mirage": 0.3,
+          "smoke": 0.3,
+          "steam": 0.3
+        }
+      },
+      "flawText": "The cycle overheats if rushed."
+    },
+    {
+      "id": "moonlit_script",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.15
+        },
+        "bodyParts": {
+          "central_dantian": 1.25
+        },
+        "soulParts": {
+          "soul_sea": 1.15
+        }
+      },
+      "name": "Moonlit Script",
+      "grade": "B",
+      "description": "A scholarly method that refines Divine Sense through recitation and observation.",
+      "attributeGrowthMultipliers": {
+        "insight": 1.3,
+        "divine_sense": 1.2
+      },
+      "qiCapacityMultiplier": 1.1,
+      "qiRecoveryMultiplier": 1.0,
+      "lifespanMultiplier": 1.0,
+      "requirements": {
+        "attributes": {
+          "insight": 5.0
+        },
+        "elements": [],
+        "anatomy": [
+          "central_dantian"
+        ]
+      },
+      "tags": [
+        "mental",
+        "divine-sense"
+      ],
+      "effects": {
+        "affinity_training": 0.9,
+        "comprehension": 1.35
+      },
+      "compatibility": {
+        "preferredTags": [
+          "mental",
+          "divine-sense"
+        ],
+        "opposedTags": [
+          "body"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "moonwell_glade": 1.45,
+          "moonlit_summit": 1.5,
+          "mirror_lake": 1.3,
+          "sky_shrine": 1.45,
+          "dream_mist": 1.2,
+          "bone_catacombs": 0.55,
+          "magma_chamber": 0.45
+        },
+        "layers": {
+          "surface": 1.1,
+          "peak": 1.25,
+          "cave": 0.45
+        },
+        "time": {
+          "night": 1.6,
+          "dusk": 1.15,
+          "dawn": 1.05,
+          "day": 0.55
+        },
+        "moonlightRequired": true,
+        "qiSensitivity": 0.72,
+        "elementSensitivity": 0.55,
+        "sunlightAffinity": -0.65,
+        "yangAffinity": -0.5,
+        "yinAffinity": 0.85
+      }
+    },
+    {
+      "id": "void_step",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "dexterity": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.25,
+          "meridians": 1.1
+        }
+      },
+      "name": "Void Step Scripture",
+      "grade": "A",
+      "description": "A spatial movement method that folds short distances and sharpens reaction speed.",
+      "attributeGrowthMultipliers": {
+        "dexterity": 1.3,
+        "qi_control": 1.25,
+        "insight": 1.1
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.0,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "dexterity": 7.0,
+          "qi_control": 6.0
+        },
+        "elements": [
+          "space"
+        ],
+        "anatomy": [
+          "meridians"
+        ]
+      },
+      "tags": [
+        "space",
+        "movement"
+      ],
+      "effects": {
+        "affinity_training": 0.9,
+        "comprehension": 1.2
+      },
+      "compatibility": {
+        "preferredElements": [
+          "space"
+        ],
+        "opposedElements": [
+          "light"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "floating_isles": 1.35,
+          "time_lost_ruins": 1.3,
+          "crystal_cavern": 1.1,
+          "mountain_pass": 1.15,
+          "sealed_vault": 1.2,
+          "blossom_grove": 0.9,
+          "moonwell_glade": 0.87,
+          "mirror_lake": 0.91,
+          "salt_flats": 0.88,
+          "cloud_terrace": 0.9,
+          "moonlit_summit": 0.84,
+          "meteor_scar": 1.176,
+          "dream_mist": 1.148,
+          "crystal_flats": 0.85,
+          "sky_shrine": 0.82,
+          "aurora_ridge": 0.83,
+          "geode_valley": 0.9,
+          "glowcap_grotto": 0.87,
+          "crystal_vein": 0.88,
+          "dream_grotto": 0.86,
+          "deep_leyline": 1.134,
+          "silent_archive": 1.162,
+          "starfall_crater": 1.19
+        },
+        "layers": {
+          "peak": 1.2,
+          "cave": 1.05
+        },
+        "time": {
+          "night": 1.15,
+          "day": 1.0
+        },
+        "qiSensitivity": 0.98,
+        "elementSensitivity": 1.25,
+        "sunlightAffinity": -0.25,
+        "yangAffinity": -0.1,
+        "yinAffinity": 0.3,
+        "hazardPenalty": {
+          "glare": 0.9,
+          "illusion": 1.14,
+          "mirage": 0.9,
+          "sleep": 0.9,
+          "time_warp": 1.14,
+          "void": 1.14
+        },
+        "hazardResistance": {
+          "illusion": 0.3,
+          "time_warp": 0.3,
+          "void": 0.3
+        }
+      }
+    },
+    {
+      "id": "astral_light",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.15
+        },
+        "bodyParts": {
+          "central_dantian": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.1
+        }
+      },
+      "name": "Astral Light Canon",
+      "grade": "A",
+      "description": "Condenses starlight into a luminous foundation that strengthens the soul.",
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.35,
+        "divine_sense": 1.3
+      },
+      "qiCapacityMultiplier": 1.15,
+      "qiRecoveryMultiplier": 1.05,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 7.0
+        },
+        "elements": [
+          "light"
+        ],
+        "anatomy": [
+          "soul_sea"
+        ]
+      },
+      "tags": [
+        "light",
+        "soul"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.25
+      },
+      "compatibility": {
+        "preferredElements": [
+          "light"
+        ],
+        "opposedElements": [
+          "space"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "meteor_scar": 1.45,
+          "aurora_ridge": 1.4,
+          "sky_shrine": 1.35,
+          "moonlit_summit": 1.3,
+          "crystal_flats": 1.15,
+          "bone_catacombs": 0.55,
+          "sealed_vault": 0.65,
+          "blossom_grove": 1.106,
+          "moonwell_glade": 1.148,
+          "mirror_lake": 1.092,
+          "salt_flats": 1.134,
+          "cloud_terrace": 1.106,
+          "floating_isles": 1.134,
+          "dream_mist": 0.87,
+          "time_lost_ruins": 0.86,
+          "crystal_cavern": 1.148,
+          "geode_valley": 1.106,
+          "glowcap_grotto": 1.148,
+          "crystal_vein": 1.134,
+          "dream_grotto": 1.162,
+          "deep_leyline": 0.88,
+          "silent_archive": 0.86,
+          "starfall_crater": 0.84
+        },
+        "layers": {
+          "peak": 1.25,
+          "cave": 0.65,
+          "surface": 1.0
+        },
+        "time": {
+          "night": 1.35,
+          "dawn": 1.15,
+          "day": 1.0,
+          "dusk": 1.1
+        },
+        "qiSensitivity": 0.98,
+        "elementSensitivity": 1.25,
+        "sunlightAffinity": 0.7,
+        "yangAffinity": 0.55,
+        "yinAffinity": -0.25,
+        "hazardPenalty": {
+          "glare": 1.14,
+          "illusion": 1.14,
+          "mirage": 1.14,
+          "sleep": 1.14,
+          "time_warp": 0.9,
+          "void": 0.9
+        },
+        "hazardResistance": {
+          "glare": 0.3,
+          "illusion": 0.3,
+          "mirage": 0.3,
+          "sleep": 0.3
+        }
+      }
+    },
+    {
+      "id": "world_root",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.15
+        },
+        "bodyParts": {
+          "torso": 1.15,
+          "left_leg": 1.1,
+          "right_leg": 1.1
+        }
+      },
+      "name": "World-Root Eternal Method",
+      "grade": "S",
+      "description": "A legendary method said to root the cultivator in the world itself.",
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.5,
+        "qi_control": 1.4,
+        "insight": 1.25
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.25,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 8.0,
+          "insight": 8.0
+        },
+        "elements": [
+          "wood",
+          "life"
+        ],
+        "anatomy": [
+          "central_dantian",
+          "soul_sea"
+        ],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 6.0,
+        "minimumRealmId": "qi_condensation"
+      },
+      "tags": [
+        "legendary",
+        "wood",
+        "life"
+      ],
+      "effects": {
+        "affinity_training": 1.3,
+        "comprehension": 1.3
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wood",
+          "life"
+        ],
+        "opposedElements": [
+          "fire"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "worldroot_hollow": 1.5,
+          "old_forest": 1.3,
+          "spirit_bamboo": 1.3,
+          "blossom_grove": 1.25,
+          "root_cavern": 1.4,
+          "obsidian_caldera": 0.45,
+          "demon_forge": 0.5,
+          "river_meadow": 1.106,
+          "fungal_hollow": 1.218,
+          "petrified_forest": 1.092,
+          "reed_marsh": 1.092,
+          "geyser_basin": 0.86,
+          "meteor_scar": 0.86,
+          "cinder_forest": 0.85,
+          "magma_chamber": 0.81,
+          "fungal_cavern": 1.218,
+          "poison_fen": 1.12,
+          "ashfall_waste": 0.85,
+          "cursed_orchard": 1.27,
+          "lava_tubes": 0.82,
+          "sulfur_springs": 0.87,
+          "glowcap_grotto": 1.246,
+          "root_tunnel": 1.27,
+          "buried_forge": 0.85,
+          "miasma_hollow": 1.134,
+          "ember_hive": 1.232,
+          "starfall_crater": 0.89
+        },
+        "layers": {
+          "surface": 1.1,
+          "cave": 1.05,
+          "peak": 0.9
+        },
+        "time": {
+          "day": 1.1,
+          "dawn": 1.15,
+          "night": 0.95
+        },
+        "qiSensitivity": 0.92,
+        "elementSensitivity": 1.05,
+        "sunlightAffinity": 0.2,
+        "yangAffinity": 0.35,
+        "yinAffinity": 0.3,
+        "hazardPenalty": {
+          "beast": 1.2,
+          "disease": 1.14,
+          "guardian": 1.2,
+          "heat": 0.9,
+          "lava": 0.9,
+          "lightning": 0.9,
+          "mirage": 0.9,
+          "poison_mist": 1.14,
+          "smoke": 1.14,
+          "spore": 1.2,
+          "steam": 0.9,
+          "blight_mold": 1.14
+        },
+        "hazardResistance": {
+          "beast": 0.38,
+          "disease": 0.3,
+          "guardian": 0.38,
+          "poison_mist": 0.3,
+          "smoke": 0.3,
+          "spore": 0.38,
+          "blight_mold": 0.3
+        }
+      },
+      "flawText": "Roots intrude on the meridians when the cycle falters."
+    },
+    {
+      "id": "crimson_caldera",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "strength": 1.15
+        },
+        "bodyParts": {
+          "right_arm": 1.15,
+          "torso": 1.1
+        }
+      },
+      "name": "Crimson Caldera Scripture",
+      "grade": "B",
+      "description": "Draws molten earth-Qi up through the legs and refines it in the lower dantian. Best practised on volcanic ground, dangerous anywhere else.",
+      "attributeGrowthMultipliers": {
+        "constitution": 1.2,
+        "qi_control": 1.15,
+        "strength": 1.1
+      },
+      "qiCapacityMultiplier": 1.1,
+      "qiRecoveryMultiplier": 0.95,
+      "lifespanMultiplier": 0.98,
+      "requirements": {
+        "attributes": {
+          "constitution": 5.0
+        },
+        "elements": [
+          "fire",
+          "earth"
+        ],
+        "anatomy": [
+          "meridians",
+          "lower_dantian"
+        ]
+      },
+      "tags": [
+        "fire",
+        "earth",
+        "body"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 0.9
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fire",
+          "earth"
+        ],
+        "opposedElements": [
+          "water"
+        ],
+        "complementaryMethods": [
+          "stone_body"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "obsidian_caldera": 1.6,
+          "magma_chamber": 1.55,
+          "cinder_forest": 1.35,
+          "geyser_basin": 1.3,
+          "demon_forge": 1.45,
+          "mirror_lake": 0.55,
+          "reed_marsh": 0.6,
+          "moonwell_glade": 0.65,
+          "river_meadow": 0.92,
+          "petrified_forest": 1.176,
+          "blood_marsh": 0.87,
+          "salt_flats": 1.12,
+          "mountain_pass": 1.19,
+          "singing_dunes": 1.162,
+          "meteor_scar": 1.162,
+          "bone_fields": 1.106,
+          "crystal_flats": 1.148,
+          "crystal_cavern": 1.162,
+          "abandoned_mine": 1.176,
+          "bone_catacombs": 1.106,
+          "underground_river": 0.82,
+          "poison_fen": 0.84,
+          "lightning_ridge": 1.134,
+          "ashfall_waste": 1.27,
+          "glacial_fissure": 0.85,
+          "geode_valley": 1.176,
+          "lava_tubes": 1.27,
+          "sulfur_springs": 1.218,
+          "sunken_aquifer": 0.83,
+          "crystal_vein": 1.162,
+          "root_tunnel": 1.106,
+          "frost_undercrypt": 0.88,
+          "buried_forge": 1.176,
+          "bone_ossuary": 1.12,
+          "miasma_hollow": 0.87,
+          "dream_grotto": 0.88,
+          "deep_leyline": 1.162,
+          "ember_hive": 1.176,
+          "storm_spire": 0.9,
+          "starfall_crater": 1.12
+        },
+        "layers": {
+          "cave": 1.2,
+          "surface": 1.0,
+          "peak": 0.95
+        },
+        "time": {
+          "day": 1.1,
+          "night": 1.0
+        },
+        "hazardPenalty": {
+          "cave_in": 1.14,
+          "cold": 0.9,
+          "crystal_shards": 1.14,
+          "disease": 0.9,
+          "drown": 0.9,
+          "freezing_mist": 0.9,
+          "glass_storm": 1.14,
+          "heat": 1.14,
+          "lava": 1.2,
+          "lightning": 1.14,
+          "mirage": 1.14,
+          "mud": 1.14,
+          "poison_mist": 0.9,
+          "rockfall": 1.14,
+          "smoke": 1.14,
+          "steam": 1.14,
+          "blight_mold": 0.9
+        },
+        "qiSensitivity": 0.92,
+        "elementSensitivity": 1.05,
+        "sunlightAffinity": 0.5,
+        "yangAffinity": 0.9,
+        "yinAffinity": -0.5,
+        "hazardResistance": {
+          "cave_in": 0.3,
+          "crystal_shards": 0.3,
+          "glass_storm": 0.3,
+          "heat": 0.3,
+          "lava": 0.38,
+          "lightning": 0.3,
+          "mirage": 0.3,
+          "mud": 0.3,
+          "rockfall": 0.3,
+          "smoke": 0.3,
+          "steam": 0.3
+        }
+      },
+      "flawText": "The scripture needs a vent; sealed rooms turn its heat inward."
+    },
+    {
+      "id": "tidal_mirror",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "dexterity": 1.1
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.15
+        }
+      },
+      "name": "Tidal Mirror Scripture",
+      "grade": "B",
+      "description": "Still-water meditation that mirrors the sky in the dantian. Powerful beside lakes and in reed marsh, feeble in volcanic wastes.",
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.25,
+        "qi_control": 1.2,
+        "insight": 1.1
+      },
+      "qiCapacityMultiplier": 1.15,
+      "qiRecoveryMultiplier": 1.25,
+      "lifespanMultiplier": 1.02,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 5.0
+        },
+        "elements": [
+          "water"
+        ],
+        "anatomy": [
+          "meridians"
+        ]
+      },
+      "tags": [
+        "water",
+        "recovery",
+        "mental"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.15
+      },
+      "compatibility": {
+        "preferredElements": [
+          "water"
+        ],
+        "opposedElements": [
+          "fire"
+        ],
+        "complementaryMethods": [
+          "azure_breath"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.55,
+          "reed_marsh": 1.4,
+          "underground_river": 1.45,
+          "moonwell_glade": 1.3,
+          "geyser_basin": 1.15,
+          "obsidian_caldera": 0.45,
+          "magma_chamber": 0.4,
+          "demon_forge": 0.45,
+          "river_meadow": 1.078,
+          "blood_marsh": 1.148,
+          "salt_flats": 1.078,
+          "meteor_scar": 0.86,
+          "cinder_forest": 0.85,
+          "poison_fen": 1.19,
+          "ashfall_waste": 0.85,
+          "glacial_fissure": 1.176,
+          "lava_tubes": 0.82,
+          "sulfur_springs": 1.148,
+          "sunken_aquifer": 1.204,
+          "frost_undercrypt": 1.134,
+          "buried_forge": 0.85,
+          "miasma_hollow": 1.148,
+          "dream_grotto": 1.134,
+          "ember_hive": 0.85,
+          "storm_spire": 1.106,
+          "starfall_crater": 0.89
+        },
+        "layers": {
+          "surface": 1.1,
+          "cave": 1.05,
+          "peak": 0.85
+        },
+        "time": {
+          "dawn": 1.2,
+          "dusk": 1.15,
+          "night": 1.1,
+          "day": 0.95
+        },
+        "qiSensitivity": 0.98,
+        "elementSensitivity": 1.25,
+        "sunlightAffinity": 0.1,
+        "yangAffinity": -0.1,
+        "yinAffinity": 0.6,
+        "hazardPenalty": {
+          "cold": 1.14,
+          "disease": 1.14,
+          "drown": 1.14,
+          "freezing_mist": 1.14,
+          "heat": 0.9,
+          "lava": 0.9,
+          "lightning": 0.9,
+          "mirage": 0.9,
+          "mud": 1.14,
+          "poison_mist": 1.14,
+          "smoke": 0.9,
+          "steam": 1.14,
+          "blight_mold": 1.14
+        },
+        "hazardResistance": {
+          "cold": 0.3,
+          "disease": 0.3,
+          "drown": 0.3,
+          "freezing_mist": 0.3,
+          "mud": 0.3,
+          "poison_mist": 0.3,
+          "steam": 0.3,
+          "blight_mold": 0.3
+        }
+      },
+      "flawText": "A rippled mind cannot hold the reflection."
+    },
+    {
+      "id": "storm_sutra",
+      "name": "Storm Sutra",
+      "grade": "A",
+      "description": "Chants lightning into the meridians. Thunder Crest and high peaks make it sing; calm lowland merely hums.",
+      "attributeGrowthMultipliers": {
+        "dexterity": 1.25,
+        "qi_control": 1.25,
+        "insight": 1.15
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.1,
+      "lifespanMultiplier": 1.0,
+      "requirements": {
+        "attributes": {
+          "qi_control": 6.0,
+          "insight": 5.0
+        },
+        "elements": [
+          "lightning"
+        ],
+        "anatomy": [
+          "meridians",
+          "soul_sea"
+        ]
+      },
+      "tags": [
+        "lightning",
+        "wind",
+        "celestial"
+      ],
+      "effects": {
+        "affinity_training": 1.3,
+        "comprehension": 1.05
+      },
+      "compatibility": {
+        "preferredElements": [
+          "lightning",
+          "wind"
+        ],
+        "opposedElements": [
+          "earth"
+        ],
+        "complementaryMethods": [
+          "astral_light"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "thunder_crest": 1.65,
+          "floating_isles": 1.35,
+          "cloud_terrace": 1.3,
+          "mountain_pass": 1.2,
+          "sky_shrine": 1.35,
+          "crystal_cavern": 0.55,
+          "bone_catacombs": 0.6,
+          "petrified_forest": 0.85,
+          "salt_flats": 0.89,
+          "moonlit_summit": 1.12,
+          "singing_dunes": 1.162,
+          "obsidian_caldera": 0.87,
+          "bone_fields": 0.9,
+          "crystal_flats": 0.87,
+          "magma_chamber": 0.86,
+          "abandoned_mine": 0.85,
+          "lightning_ridge": 1.27,
+          "ashfall_waste": 0.87,
+          "glacial_fissure": 1.106,
+          "geode_valley": 0.85,
+          "lava_tubes": 0.86,
+          "sulfur_springs": 0.89,
+          "crystal_vein": 0.86,
+          "root_tunnel": 0.9,
+          "bone_ossuary": 0.89,
+          "deep_leyline": 1.162,
+          "storm_spire": 1.27
+        },
+        "layers": {
+          "peak": 1.35,
+          "surface": 1.05,
+          "cave": 0.55
+        },
+        "time": {
+          "night": 1.15,
+          "dusk": 1.1,
+          "day": 1.0,
+          "dawn": 0.95
+        },
+        "hazardPenalty": {
+          "cave_in": 0.9,
+          "crystal_shards": 0.9,
+          "fall": 1.14,
+          "glass_storm": 1.14,
+          "lava": 0.9,
+          "lightning": 1.14,
+          "mud": 0.9,
+          "rockfall": 0.9,
+          "thin_air": 1.14
+        },
+        "qiSensitivity": 0.92,
+        "elementSensitivity": 1.05,
+        "sunlightAffinity": 0.5,
+        "yangAffinity": 0.65,
+        "yinAffinity": -0.25,
+        "hazardResistance": {
+          "fall": 0.3,
+          "glass_storm": 0.3,
+          "lightning": 0.3,
+          "thin_air": 0.3
+        }
+      },
+      "flawText": "The sutra grounds out if the cultivator loses rhythm."
+    },
+    {
+      "id": "bone_lotus",
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.1
+        },
+        "bodyParts": {
+          "heart": 1.15,
+          "torso": 1.1
+        }
+      },
+      "name": "Bone Lotus Art",
+      "grade": "A",
+      "description": "A forbidden funerary art that flowers death-Qi into a pale lotus in the soul sea. Strong in catacombs, battlefields, and blood marsh.",
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.3,
+        "insight": 1.25,
+        "constitution": 1.1
+      },
+      "qiCapacityMultiplier": 1.15,
+      "qiRecoveryMultiplier": 0.9,
+      "lifespanMultiplier": 0.95,
+      "requirements": {
+        "attributes": {
+          "insight": 6.0
+        },
+        "elements": [
+          "death"
+        ],
+        "anatomy": [
+          "soul_sea",
+          "central_dantian"
+        ]
+      },
+      "tags": [
+        "death",
+        "umbral",
+        "mental"
+      ],
+      "effects": {
+        "affinity_training": 1.35,
+        "comprehension": 1.2
+      },
+      "compatibility": {
+        "preferredElements": [
+          "death",
+          "darkness"
+        ],
+        "opposedElements": [
+          "life"
+        ],
+        "complementaryMethods": [
+          "moonlit_script"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "bone_catacombs": 1.6,
+          "bone_fields": 1.5,
+          "ashen_battlefield": 1.45,
+          "blood_marsh": 1.4,
+          "sealed_vault": 1.35,
+          "blossom_grove": 0.5,
+          "worldroot_hollow": 0.45,
+          "moonwell_glade": 0.65,
+          "old_forest": 0.9,
+          "spirit_bamboo": 0.89,
+          "fungal_hollow": 0.86,
+          "dream_mist": 1.092,
+          "fungal_cavern": 0.86,
+          "underground_river": 1.12,
+          "root_cavern": 0.83,
+          "poison_fen": 1.12,
+          "cursed_orchard": 0.86,
+          "glowcap_grotto": 0.85,
+          "root_tunnel": 0.85,
+          "frost_undercrypt": 1.134,
+          "bone_ossuary": 1.19,
+          "miasma_hollow": 1.134,
+          "ember_hive": 0.86
+        },
+        "layers": {
+          "cave": 1.3,
+          "surface": 1.0,
+          "peak": 0.8
+        },
+        "time": {
+          "night": 1.25,
+          "dusk": 1.15,
+          "day": 0.85,
+          "dawn": 0.9
+        },
+        "hazardPenalty": {
+          "beast": 0.9,
+          "corruption": 1.14,
+          "curse": 1.2,
+          "darkness": 1.14,
+          "demon": 1.14,
+          "demonic_miasma": 1.14,
+          "disease": 1.14,
+          "ghost": 1.2,
+          "guardian": 0.9,
+          "poison_mist": 1.14,
+          "sleep": 1.14,
+          "spore": 0.9,
+          "void": 1.14,
+          "blight_mold": 1.14
+        },
+        "qiSensitivity": 0.92,
+        "elementSensitivity": 1.05,
+        "sunlightAffinity": -0.55,
+        "yangAffinity": -0.55,
+        "yinAffinity": 0.9,
+        "hazardResistance": {
+          "corruption": 0.3,
+          "curse": 0.38,
+          "darkness": 0.3,
+          "demon": 0.3,
+          "demonic_miasma": 0.3,
+          "disease": 0.3,
+          "ghost": 0.38,
+          "poison_mist": 0.3,
+          "sleep": 0.3,
+          "void": 0.3,
+          "blight_mold": 0.3
+        }
+      },
+      "flawText": "The lotus blooms faster than the body can nourish it."
+    }
+  ]
 }

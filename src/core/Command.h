@@ -145,7 +145,9 @@ enum class CommandType {
     HideInRoom,
     SurrenderToGuards,
     Save,
-    Load
+    Load,
+    UseConsumable,
+    HarvestBlood
 };
 
 enum class FarmActionType {
@@ -169,6 +171,10 @@ struct Command {
     // Town-map destination cell (WalkInTown).
     int gridX{-1};
     int gridY{-1};
+    // Hazard-aware auto-path toggle (WalkWorld / WalkLocal). True weighs
+    // hazardous cells so safe detours are preferred; false uses unweighted
+    // shortest path. Hazard destinations remain reachable either way.
+    bool avoidHazards{true};
     // Farm action payload. Cell indices are linear (y * width + x).
     FarmActionType farmAction{FarmActionType::None};
     std::vector<int> farmCellIndices;

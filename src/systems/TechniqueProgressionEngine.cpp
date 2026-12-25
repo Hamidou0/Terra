@@ -253,6 +253,55 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
     skill.staminaCost = technique.staminaCost;
     skill.divineSenseCost = technique.divineSenseCost;
     skill.speed = technique.speed * speedMultiplier + technique.combatSpeedBonus;
+    // Blood/toxin strike fields (v56): technique values, augmented by the
+    // equipped weapon's profile (bleed) and item blood metadata.
+    skill.bleedChance = technique.bleedChance;
+    skill.bleedAmount = technique.bleedAmount;
+    skill.toxinType = technique.toxinType;
+    skill.toxinChance = technique.toxinChance;
+    skill.toxinAmount = technique.toxinAmount;
+    skill.bloodCostPercent = technique.bloodCostPercent;
+    skill.bloodRestorePercent = technique.bloodRestorePercent;
+    skill.bloodDrainPercent = technique.bloodDrainPercent;
+    if (items_ != nullptr) {
+        const auto slot = character.inventory.equipmentSlots.find("main_hand");
+        if (slot != character.inventory.equipmentSlots.end() && !slot->second.empty()) {
+            const core::ItemDefinition* mainHand = nullptr;
+            if (const auto direct = items_->items().find(slot->second);
+                direct != items_->items().end())
+                mainHand = &direct->second;
+            else {
+                for (const auto& stack : character.inventory.stacks) {
+                    if (stack.instanceId != slot->second && stack.itemId != slot->second) continue;
+                    if (const auto found = items_->items().find(stack.itemId);
+                        found != items_->items().end()) { mainHand = &found->second; break; }
+                }
+            }
+            if (mainHand != nullptr) {
+                if (mainHand->bleedChance > skill.bleedChance) {
+                    skill.bleedChance = mainHand->bleedChance;
+                    skill.bleedAmount = std::max(skill.bleedAmount, mainHand->bleedAmount);
+                }
+                if (!mainHand->weaponProfileId.empty()) {
+                    if (const auto* profile = data_.weaponProfile(mainHand->weaponProfileId)) {
+                        if (profile->bleedChance > skill.bleedChance) {
+                            skill.bleedChance = profile->bleedChance;
+                            skill.bleedAmount = std::max(skill.bleedAmount, profile->bleedAmount);
+                        }
+                        if (skill.toxinType.empty() && !profile->toxinType.empty()) {
+                            skill.toxinType = profile->toxinType;
+                            skill.toxinChance = profile->toxinChance;
+                            skill.toxinAmount = profile->toxinAmount;
+                        }
+                    }
+                }
+                if (mainHand->bloodSpellPower > 0.0) {
+                    skill.physicalDamage *= 1.0 + mainHand->bloodSpellPower;
+                    skill.soulDamage *= 1.0 + mainHand->bloodSpellPower;
+                }
+            }
+        }
+    }
     skill.anatomyUsable = anatomyUsable;
     skill.anatomyCondition = anatomyCondition;
     if (!anatomyUsable) {

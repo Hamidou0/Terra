@@ -126,7 +126,10 @@
       "depletionSensitivity": 0.8,
       "regrowDays": 2,
       "rareFindChance": 0.08,
-      "minDivineSense": 4
+      "minDivineSense": 4,
+      "featuredIds": [
+        "spirit_pearl"
+      ]
     },
     {
       "id": "verdant_surface_gather",
@@ -452,6 +455,712 @@
       },
       "featuredIds": [
         "heavenly_breakthrough_talisman"
+      ]
+    },
+    {
+      "id": "codex_plants_t0",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 0,
+      "tierMax": 0,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_windwhisper_grass_t0",
+        "sig_crimson_bloodvine_heart_t0",
+        "sig_nine_petal_spirit_lotus_t0",
+        "sig_soul_lantern_fungus_t0",
+        "sig_golden_tonic_root_t0",
+        "sig_yangfire_root_t0",
+        "sig_lucid_mind_fungus_t0",
+        "sig_tri_body_root_t0"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_minerals_t0",
+      "tags": [
+        "layer:cave"
+      ],
+      "categories": [
+        "material"
+      ],
+      "tierMin": 0,
+      "tierMax": 0,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "constitution",
+      "toolCategory": "mining",
+      "danger": 0.15,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_dragonbone_marrow_t0",
+        "sig_qi_stabilizing_jade_t0",
+        "sig_tri_qi_crystal_t0",
+        "sig_tri_mind_crystal_t0"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_primary_t0",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 0,
+      "tierMax": 0,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "codex_prim_ember_ox_meat_t0",
+        "codex_prim_grave_rot_fungus_t0",
+        "codex_prim_storm_stag_meat_t0",
+        "codex_prim_rotheart_cap_t0"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_plants_t1",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 1,
+      "tierMax": 1,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_windwhisper_grass_t1",
+        "sig_crimson_bloodvine_heart_t1",
+        "sig_nine_petal_spirit_lotus_t1",
+        "sig_soul_lantern_fungus_t1",
+        "sig_golden_tonic_root_t1",
+        "sig_yangfire_root_t1",
+        "sig_lucid_mind_fungus_t1",
+        "sig_tri_body_root_t1"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_minerals_t1",
+      "tags": [
+        "layer:cave"
+      ],
+      "categories": [
+        "material"
+      ],
+      "tierMin": 1,
+      "tierMax": 1,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "constitution",
+      "toolCategory": "mining",
+      "danger": 0.15,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_dragonbone_marrow_t1",
+        "sig_qi_stabilizing_jade_t1",
+        "sig_tri_qi_crystal_t1",
+        "sig_tri_mind_crystal_t1"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_primary_t1",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 1,
+      "tierMax": 1,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "codex_prim_moon_carp_meat_t1",
+        "codex_prim_soul_lantern_fungus_t1",
+        "codex_prim_ember_ox_meat_t1",
+        "codex_prim_grave_rot_cap_t1"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_plants_t2",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 2,
+      "tierMax": 2,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_windwhisper_grass_t2",
+        "sig_crimson_bloodvine_heart_t2",
+        "sig_nine_petal_spirit_lotus_t2",
+        "sig_soul_lantern_fungus_t2",
+        "sig_golden_tonic_root_t2",
+        "sig_yangfire_root_t2",
+        "sig_lucid_mind_fungus_t2",
+        "sig_tri_body_root_t2"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_minerals_t2",
+      "tags": [
+        "layer:cave"
+      ],
+      "categories": [
+        "material"
+      ],
+      "tierMin": 2,
+      "tierMax": 2,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "constitution",
+      "toolCategory": "mining",
+      "danger": 0.15,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_dragonbone_marrow_t2",
+        "sig_qi_stabilizing_jade_t2",
+        "sig_tri_qi_crystal_t2",
+        "sig_tri_mind_crystal_t2"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_primary_t2",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 2,
+      "tierMax": 2,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "codex_prim_jade_deer_meat_t2",
+        "codex_prim_pale_witch_fungus_t2",
+        "codex_prim_moon_carp_meat_t2",
+        "codex_prim_soul_lantern_cap_t2"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_plants_t3",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 3,
+      "tierMax": 3,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_windwhisper_grass_t3",
+        "sig_crimson_bloodvine_heart_t3",
+        "sig_nine_petal_spirit_lotus_t3",
+        "sig_soul_lantern_fungus_t3",
+        "sig_golden_tonic_root_t3",
+        "sig_yangfire_root_t3",
+        "sig_lucid_mind_fungus_t3",
+        "sig_tri_body_root_t3"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_minerals_t3",
+      "tags": [
+        "layer:cave"
+      ],
+      "categories": [
+        "material"
+      ],
+      "tierMin": 3,
+      "tierMax": 3,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "constitution",
+      "toolCategory": "mining",
+      "danger": 0.15,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_dragonbone_marrow_t3",
+        "sig_qi_stabilizing_jade_t3",
+        "sig_tri_qi_crystal_t3",
+        "sig_tri_mind_crystal_t3"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_primary_t3",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 3,
+      "tierMax": 3,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "codex_prim_cinder_ram_meat_t3",
+        "codex_prim_corpse_fungus_t3",
+        "codex_prim_jade_deer_meat_t3",
+        "codex_prim_pale_witch_cap_t3",
+        "codex_prim_pale_witch_cap_t3_2"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_plants_t4",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 4,
+      "tierMax": 4,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_windwhisper_grass_t4",
+        "sig_crimson_bloodvine_heart_t4",
+        "sig_nine_petal_spirit_lotus_t4",
+        "sig_soul_lantern_fungus_t4",
+        "sig_golden_tonic_root_t4",
+        "sig_yangfire_root_t4",
+        "sig_lucid_mind_fungus_t4",
+        "sig_tri_body_root_t4"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_minerals_t4",
+      "tags": [
+        "layer:cave"
+      ],
+      "categories": [
+        "material"
+      ],
+      "tierMin": 4,
+      "tierMax": 4,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "constitution",
+      "toolCategory": "mining",
+      "danger": 0.15,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "sig_dragonbone_marrow_t4",
+        "sig_qi_stabilizing_jade_t4",
+        "sig_tri_qi_crystal_t4",
+        "sig_tri_mind_crystal_t4"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
+      ]
+    },
+    {
+      "id": "codex_primary_t4",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient"
+      ],
+      "tierMin": 4,
+      "tierMax": 4,
+      "bandWeights": {
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 2,
+      "featuredIds": [
+        "codex_prim_mist_elk_meat_t4",
+        "codex_prim_duskcap_fungus_t4",
+        "codex_prim_cinder_ram_meat_t4",
+        "codex_prim_corpse_cap_t4"
+      ],
+      "excludedIds": [
+        "blood_tier_0",
+        "blood_tier_1",
+        "blood_tier_2",
+        "blood_tier_3",
+        "blood_tier_4",
+        "demonic_blood_tier_0",
+        "demonic_blood_tier_1",
+        "demonic_blood_tier_2",
+        "demonic_blood_tier_3",
+        "demonic_blood_tier_4"
       ]
     }
   ]

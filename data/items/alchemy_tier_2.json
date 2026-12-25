@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "pill_focused_strength_t2",
+      "name": "Foundation Strength Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused strength pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "strength": 6.3
+      }
+    },
+    {
+      "id": "pill_focused_dexterity_t2",
+      "name": "Foundation Dexterity Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused dexterity pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "venom": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "dexterity": 6.3
+      }
+    },
+    {
+      "id": "pill_focused_constitution_t2",
+      "name": "Foundation Constitution Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused constitution pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "constitution": 6.3
+      }
+    },
+    {
+      "id": "pill_focused_spiritual_essence_t2",
+      "name": "Foundation Spiritual Essence Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused spiritual_essence pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "spiritual_essence": 6.3
+      }
+    },
+    {
+      "id": "pill_focused_divine_sense_t2",
+      "name": "Foundation Divine Sense Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused divine_sense pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "divine_sense": 6.3
+      }
+    },
+    {
+      "id": "pill_focused_qi_control_t2",
+      "name": "Foundation Qi Control Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused qi_control pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "qi_control": 6.3
+      }
+    },
+    {
+      "id": "pill_focused_physical_stamina_t2",
+      "name": "Foundation Physical Stamina Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused physical_stamina pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "physical_stamina": 6.3
+      }
+    },
+    {
+      "id": "pill_focused_qi_stamina_t2",
+      "name": "Foundation Qi Stamina Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused qi_stamina pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "qi_stamina": 6.3
+      }
+    },
+    {
+      "id": "pill_focused_insight_t2",
+      "name": "Foundation Insight Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Focused insight pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "insight": 6.3
+      }
+    },
+    {
+      "id": "pill_grouped_body_t2",
+      "name": "Foundation Body Group Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Grouped strength/dexterity/constitution/physical_stamina pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 270,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.25
+      },
+      "organic": true,
+      "attributeGain": {
+        "strength": 4.5,
+        "dexterity": 4.5,
+        "constitution": 4.5,
+        "physical_stamina": 4.5
+      }
+    },
+    {
+      "id": "pill_grouped_qi_t2",
+      "name": "Foundation Qi Group Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Grouped spiritual_essence/qi_control/qi_stamina pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 270,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.25
+      },
+      "organic": true,
+      "attributeGain": {
+        "spiritual_essence": 4.5,
+        "qi_control": 4.5,
+        "qi_stamina": 4.5
+      }
+    },
+    {
+      "id": "pill_grouped_mind_t2",
+      "name": "Foundation Mind Group Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Grouped insight/divine_sense pill (tier 2).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 270,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.25
+      },
+      "organic": true,
+      "attributeGain": {
+        "insight": 4.5,
+        "divine_sense": 4.5
+      }
+    },
+    {
+      "id": "pill_qi_recovery_t2",
+      "name": "Foundation Qi Recovery Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Restores current Qi.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 180,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.18
+      },
+      "organic": true,
+      "pillEffects": {
+        "qiRestorePercent": 35
+      }
+    },
+    {
+      "id": "pill_qi_buff_t2",
+      "name": "Foundation Qi Gathering Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Quickens cultivation for a time.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 210,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.18
+      },
+      "organic": true,
+      "pillEffects": {
+        "cultivationBuffMultiplier": 1.5,
+        "cultivationBuffHours": 8
+      }
+    },
+    {
+      "id": "pill_max_qi_t2",
+      "name": "Foundation Max Qi Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Permanently raises base maximum Qi (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 360,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.2
+      },
+      "organic": true,
+      "pillEffects": {
+        "baseMaximumQiGain": 20.0
+      }
+    },
+    {
+      "id": "pill_body_tempering_t2",
+      "name": "Foundation Body Tempering Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Tempers the physical body (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 330,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.2
+      },
+      "organic": true,
+      "pillEffects": {
+        "bodyTemperingGain": 40.0
+      }
+    },
+    {
+      "id": "pill_blood_recovery_t2",
+      "name": "Foundation Blood Recovery Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Restores blood health.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 240,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.18
+      },
+      "organic": true,
+      "pillEffects": {
+        "bloodRestorePercent": 40
+      }
+    },
+    {
+      "id": "pill_blood_tempering_t2",
+      "name": "Foundation Blood Tempering Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Tempers the blood pool (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 330,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.2
+      },
+      "organic": true,
+      "pillEffects": {
+        "bloodTemperingGain": 40.0
+      }
+    },
+    {
+      "id": "pill_meridian_t2",
+      "name": "Foundation Meridian Pill",
+      "category": "pill",
+      "tier": 2,
+      "description": "Improves meridian quality (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 300,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.18
+      },
+      "organic": true,
+      "meridianQuality": 1.6
+    },
+    {
+      "id": "antidote_plant_t2",
+      "name": "Foundation Plant Antidote",
+      "category": "pill",
+      "tier": 2,
+      "description": "Purges plant toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 150,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "plant": 1.0
+      }
+    },
+    {
+      "id": "antidote_venom_t2",
+      "name": "Foundation Venom Antidote",
+      "category": "pill",
+      "tier": 2,
+      "description": "Purges venom toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 150,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "venom": 1.0
+      }
+    },
+    {
+      "id": "antidote_rot_t2",
+      "name": "Foundation Rot Antidote",
+      "category": "pill",
+      "tier": 2,
+      "description": "Purges rot toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 150,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "rot": 1.0
+      }
+    },
+    {
+      "id": "antidote_mineral_t2",
+      "name": "Foundation Mineral Antidote",
+      "category": "pill",
+      "tier": 2,
+      "description": "Purges mineral toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 150,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "mineral": 1.0
+      }
+    },
+    {
+      "id": "antidote_demonic_t2",
+      "name": "Foundation Demonic Antidote",
+      "category": "pill",
+      "tier": 2,
+      "description": "Purges demonic toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 150,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "demonic": 1.0
+      }
+    },
+    {
+      "id": "antidote_multi_t2",
+      "name": "Foundation Broad Antidote",
+      "category": "pill",
+      "tier": 2,
+      "description": "Purges all toxin types with diminished effect.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 270,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true,
+      "toxinCures": {
+        "plant": 0.8,
+        "venom": 0.8,
+        "rot": 0.8,
+        "mineral": 0.8,
+        "demonic": 0.8
+      }
+    }
+  ]
+}

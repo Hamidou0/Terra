@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "blood_tier_2",
+      "name": "Tier 2 Blood Essence",
+      "category": "material",
+      "tier": 2,
+      "description": "Harvested, preserved blood.",
+      "stackLimit": 50,
+      "weight": 0.05,
+      "value": 240,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.3
+      },
+      "organic": true
+    },
+    {
+      "id": "blood_blade_t2",
+      "name": "Foundation Crimson Bleeding Blade",
+      "category": "weapon",
+      "tier": 2,
+      "description": "A blood-aspected weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 1080,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.18
+      },
+      "organic": true,
+      "combatStyleId": "blood",
+      "weaponProfileId": "blood",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "physicalDamage": 36.8,
+      "maximumDurability": 150,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.02,
+      "runeSlots": 1,
+      "bleedChance": 0.5,
+      "bleedAmount": 2.0
+    },
+    {
+      "id": "blood_thorn_t2",
+      "name": "Foundation Thornblood Piercer",
+      "category": "weapon",
+      "tier": 2,
+      "description": "A blood-aspected weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 1080,
+      "rarity": "common",
+      "toxins": {
+        "venom": 0.5
+      },
+      "organic": true,
+      "combatStyleId": "blood",
+      "weaponProfileId": "blood",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "physicalDamage": 36.8,
+      "maximumDurability": 150,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.02,
+      "runeSlots": 1,
+      "bleedChance": 0.4,
+      "bleedAmount": 1.6,
+      "toxinChance": 0.35,
+      "toxinAmount": 1.0
+    },
+    {
+      "id": "blood_focus_t2",
+      "name": "Foundation Blood Focus Relic",
+      "category": "weapon",
+      "tier": 2,
+      "description": "A blood-aspected weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 1080,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.18
+      },
+      "organic": true,
+      "combatStyleId": "blood",
+      "weaponProfileId": "blood",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "physicalDamage": 36.8,
+      "maximumDurability": 150,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.02,
+      "runeSlots": 1,
+      "bloodSpellPower": 0.25,
+      "bleedChance": 0.2,
+      "bleedAmount": 1.0
+    }
+  ]
+}

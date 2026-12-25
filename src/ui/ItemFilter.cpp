@@ -59,6 +59,24 @@ void drawItemFilterBar(ItemFilterState& state,
                        const std::unordered_map<std::string, core::ItemDefinition>& catalog,
                        const char* idSuffix) {
     const std::string suffix = idSuffix == nullptr ? "" : idSuffix;
+    bool firstControl = true;
+    const auto placeControl = [&firstControl](float controlWidth) {
+        if (firstControl) {
+            firstControl = false;
+            return;
+        }
+        const float left = ImGui::GetWindowPos().x +
+            ImGui::GetWindowContentRegionMin().x;
+        const float right = ImGui::GetWindowPos().x +
+            ImGui::GetWindowContentRegionMax().x;
+        const float previousRight = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x;
+        const float cursor = ImGui::GetCursorScreenPos().x;
+       // if (cursor <= left + 1.0f) return;
+        if (cursor + controlWidth + ImGui::GetStyle().ItemSpacing.x < right - previousRight)
+            ImGui::SameLine();
+        else
+            ImGui::NewLine();
+    };
     std::set<std::string> categories{"All"};
     std::set<std::string> elements{"All"};
     for (const auto& [id, definition] : catalog) {
@@ -66,38 +84,40 @@ void drawItemFilterBar(ItemFilterState& state,
         categories.insert(definition.category);
         if (!definition.elementId.empty()) elements.insert(definition.elementId);
     }
+    placeControl(180.0f);
     ImGui::SetNextItemWidth(180.0f);
     ImGui::InputTextWithHint(("Search##filter" + suffix).c_str(), "Name or id...",
         state.search, sizeof(state.search));
-    ImGui::SameLine();
+    placeControl(150.0f);
     comboSelect(("Category##filter" + suffix).c_str(), state.category,
         std::vector<std::string>(categories.begin(), categories.end()));
-    ImGui::SameLine();
+    placeControl(150.0f);
     comboSelect(("Rarity##filter" + suffix).c_str(), state.rarity,
         {"All", "common", "uncommon", "rare", "epic", "legendary"});
-    ImGui::SameLine();
+    placeControl(150.0f);
     comboSelect(("Band##filter" + suffix).c_str(), state.powerBand,
         {"All", "bad", "common", "rare", "legendary"});
-    ImGui::SameLine();
+    placeControl(150.0f);
     comboSelect(("Element##filter" + suffix).c_str(), state.element,
         std::vector<std::string>(elements.begin(), elements.end()));
-    ImGui::SameLine();
+    placeControl(130.0f);
     const char* sourceModes[] = {"All items", "Authored", "Generated"};
     ImGui::SetNextItemWidth(130.0f);
     ImGui::Combo(("Source##filter" + suffix).c_str(), &state.source, sourceModes,
         IM_ARRAYSIZE(sourceModes));
-    ImGui::SameLine();
+    placeControl(150.0f);
     const char* sortModes[] = {"Name", "Category", "Tier", "Value", "Weight", "Quantity",
         "Norm. value", "Power band"};
     ImGui::SetNextItemWidth(150.0f);
     state.sort = std::clamp(state.sort, 0, 7);
     ImGui::Combo(("Sort##filter" + suffix).c_str(), &state.sort, sortModes,
         IM_ARRAYSIZE(sortModes));
-    ImGui::SameLine();
+    placeControl(130.0f);
     ImGui::Checkbox(("Ascending##filter" + suffix).c_str(), &state.ascending);
+    placeControl(110.0f);
     ImGui::SetNextItemWidth(110.0f);
     ImGui::SliderInt(("Tier min##filter" + suffix).c_str(), &state.tierMin, 0, 4);
-    ImGui::SameLine();
+    placeControl(110.0f);
     ImGui::SetNextItemWidth(110.0f);
     ImGui::SliderInt(("Tier max##filter" + suffix).c_str(), &state.tierMax, 0, 4);
     if (state.tierMax < state.tierMin) state.tierMax = state.tierMin;

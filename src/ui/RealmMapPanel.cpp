@@ -145,7 +145,7 @@ void RealmMapPanel::ensureTextureCache(const systems::WorldRegion& region,
             entry.mirrorU = visuals::hash01(entry.name, 3u) > 0.5f;
             entry.mirrorV = visuals::hash01(entry.name, 5u) > 0.5f;
             entry.diamond = assets_ != nullptr && assets_->diamond(entry.name.c_str());
-            if (const char* overlayId = hazardOverlayId(cell->hazard);
+            if (const char* overlayId = hazardOverlayId(cell->primaryHazard());
                 overlayId[0] != '\0') {
                 const std::string overlayName = visuals::overlayTextureName(
                     overlayId, static_cast<unsigned>(x * 131 + y * 17));
@@ -340,7 +340,7 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
                     toIm(quad[3]), IM_COL32(40, 46, 40, 120), 1.0f);
                 continue;
             }
-            if (cell->hazard.empty()) {
+            if (cell->hazards.empty()) {
                 if (((x + y) & 1) == 0)
                     draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                         toIm(quad[3]), IM_COL32(0, 0, 0, 14));
@@ -436,6 +436,39 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
         }
     }
 
+    // Auto-path preview: highlight hazardous cells along the chosen route.
+    if (selectedX_ >= 0 && selectedY_ >= 0 &&
+        (session.state().worldGridX != selectedX_ ||
+         session.state().worldGridY != selectedY_)) {
+        const systems::GridPoint from{session.state().worldGridX,
+            session.state().worldGridY};
+        const systems::GridPoint to{selectedX_, selectedY_};
+        const auto* fromCell = region.cell(from.x, from.y);
+        const bool crossRegion = fromCell == nullptr || !fromCell->inRegion ||
+            fromCell->townId != region.townId;
+        std::vector<systems::GridPoint> previewPath;
+        const bool ok = crossRegion
+            ? systems::WorldRegionEngine::pathAcross(region, from, to,
+                previewPath, avoidHazards_,
+                session.balance().hazard.hazardPathPenalty)
+            : systems::WorldRegionEngine::path(region, from, to, previewPath,
+                avoidHazards_, session.balance().hazard.hazardPathPenalty);
+        if (ok) {
+            for (std::size_t i = 1; i < previewPath.size(); ++i) {
+                const auto* step = region.cell(previewPath[i].x,
+                    previewPath[i].y);
+                if (step == nullptr || step->hazards.empty()) continue;
+                TownPoint quad[4];
+                projection_.cellQuadScreen(previewPath[i].x,
+                    previewPath[i].y, quad);
+                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]),
+                    toIm(quad[2]), toIm(quad[3]), IM_COL32(214, 72, 48, 96));
+                draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), IM_COL32(255, 138, 96, 235), 1.8f);
+            }
+        }
+    }
+
     // Selected cell ring.
     if (selectedX_ >= 0 && selectedY_ >= 0) {
         TownPoint quad[4];
@@ -469,8 +502,16 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             ImGui::TextDisabled("Qi %.2f | %dm on foot", cell->qi,
                 static_cast<int>(std::lround(cell->travelMinutes)));
             if (!cell->walkable) ImGui::TextDisabled("Impassable");
-            if (!cell->hazard.empty()) ImGui::TextDisabled("Hazard: %s",
-                cell->hazard.c_str());
+            if (!cell->hazards.empty()) {
+                std::string hazardNames;
+                for (const auto& hazard : cell->hazards) {
+                    if (!hazardNames.empty()) hazardNames += ", ";
+                    hazardNames += hazard.id + " (" + std::to_string(
+                        static_cast<int>(std::lround(hazard.intensity * 10.0)) / 10.0) + ")"
+                        ;
+                }
+                ImGui::TextDisabled("Hazard: %s", hazardNames.c_str());
+            }
             ImGui::EndTooltip();
         }
     }
@@ -492,6 +533,10 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
     ImGui::Checkbox("Qi overlay##realm", &qiOverlay_);
     ImGui::SameLine();
     ImGui::Checkbox("Textures##realm", &textures_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Avoid hazards##realm-map", &avoidHazards_);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Auto-path weighs hazardous cells and prefers safe detours.");
     ImGui::EndChild();
 }
 
@@ -540,8 +585,30 @@ void RealmMapPanel::drawInspector(app::GameSession& session) {
     }
     ImGui::TextDisabled("Travel: %dm on foot", cell->travelMinutes);
     if (!cell->walkable) ImGui::TextColored(tokens::Cinnabar, "Impassable terrain");
-    if (!cell->hazard.empty())
-        ImGui::TextColored(tokens::Cinnabar, "Hazard: %s", cell->hazard.c_str());
+    if (!cell->hazards.empty()) {
+        std::string hazardNames;
+        for (const auto& hazard : cell->hazards) {
+            if (!hazardNames.empty()) hazardNames += ", ";
+            hazardNames += hazard.id + " (" + std::to_string(
+                static_cast<int>(std::lround(hazard.intensity * 10.0)) / 10.0) + ")"
+                ;
+        }
+        ImGui::TextColored(tokens::Cinnabar, "Hazards: %s", hazardNames.c_str());
+        const auto* method = session.activeMethodDefinition();
+        const auto estimates = session.estimateHazards(cell->hazards, cell->qi);
+        for (const auto& estimate : estimates) {
+            if (estimate.burnPerTick > 0.0 || estimate.toxinPerTick > 0.0)
+                ImGui::TextDisabled(
+                    "  %s /10m (est. total): burn %.2f, toxin %.2f%s",
+                    estimate.id.c_str(), estimate.burnPerTick,
+                    estimate.toxinPerTick,
+                    estimate.resistance > 0.0 ? " (resisted)" : "");
+            if (method != nullptr && estimate.affinity != 1.0)
+                ImGui::TextDisabled("  %s affinity x%.2f%s", method->name.c_str(),
+                    estimate.affinity,
+                    estimate.affinity > 1.0 ? " (favoured training)" : " (disliked)");
+        }
+    }
     if (cell->caveAccess) ImGui::TextDisabled("A cave mouth opens here.");
     if (cell->peakAccess) ImGui::TextDisabled("A peak trail climbs from here.");
     if (!cell->locationId.empty()) {
@@ -553,6 +620,36 @@ void RealmMapPanel::drawInspector(app::GameSession& session) {
         !state.inLocalArea && state.currentLocationId.empty();
     const bool atCell = state.worldGridX == selectedX_ &&
         state.worldGridY == selectedY_;
+    ImGui::Checkbox("Avoid hazards on auto-path##realm-avoid", &avoidHazards_);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Auto-path weighs hazardous cells and prefers safe detours; hazardous destinations stay reachable.");
+    {
+        const systems::GridPoint from{state.worldGridX, state.worldGridY};
+        const systems::GridPoint to{selectedX_, selectedY_};
+        const auto* fromCell = region.cell(from.x, from.y);
+        const bool crossRegion = fromCell == nullptr || !fromCell->inRegion ||
+            fromCell->townId != region.townId;
+        std::vector<systems::GridPoint> previewPath;
+        const bool previewOk = crossRegion
+            ? systems::WorldRegionEngine::pathAcross(region, from, to, previewPath,
+                avoidHazards_, session.balance().hazard.hazardPathPenalty)
+            : systems::WorldRegionEngine::path(region, from, to, previewPath,
+                avoidHazards_, session.balance().hazard.hazardPathPenalty);
+        if (previewOk && !atCell) {
+            int hazardCells = 0;
+            for (std::size_t i = 1; i < previewPath.size(); ++i) {
+                const auto* step = region.cell(previewPath[i].x, previewPath[i].y);
+                if (step != nullptr && !step->hazards.empty()) ++hazardCells;
+            }
+            if (hazardCells > 0)
+                ImGui::TextColored(tokens::Cinnabar,
+                    "Route preview: %d hazard cell%s (auto-path %s).",
+                    hazardCells, hazardCells == 1 ? "" : "s",
+                    avoidHazards_ ? "on" : "off");
+            else
+                ImGui::TextDisabled("Route preview: avoids hazardous cells.");
+        }
+    }
     const bool canWalk = cell->walkable && !state.activity.active &&
         !state.transit.active;
     ImGui::BeginDisabled(!canWalk || atCell);
@@ -561,6 +658,7 @@ void RealmMapPanel::drawInspector(app::GameSession& session) {
         command.type = core::CommandType::WalkWorld;
         command.gridX = selectedX_;
         command.gridY = selectedY_;
+        command.avoidHazards = avoidHazards_;
         session.setStatus(session.execute(command).message);
     }
     ImGui::EndDisabled();

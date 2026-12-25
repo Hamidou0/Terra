@@ -11,7 +11,13 @@
       "value": 2,
       "currency": "gold",
       "tier": 0,
-      "stats": { "fertility": 20 }
+      "stats": {
+        "fertility": 20
+      },
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
     },
     {
       "id": "ash_fertilizer",
@@ -23,7 +29,13 @@
       "value": 6,
       "currency": "gold",
       "tier": 0,
-      "stats": { "fertility": 35 }
+      "stats": {
+        "fertility": 35
+      },
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
     },
     {
       "id": "spirit_soil",
@@ -35,7 +47,13 @@
       "value": 4,
       "currency": "spirit_stones",
       "tier": 2,
-      "stats": { "fertility": 60 }
+      "stats": {
+        "fertility": 60
+      },
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
     }
   ]
 }

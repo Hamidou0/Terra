@@ -2,6 +2,7 @@
 
 #include "CombatSpeedRules.h"
 #include "systems/CombatEngine.h"
+#include "systems/BloodEngine.h"
 #include "systems/DerivedStatsEngine.h"
 
 #include <algorithm>
@@ -316,8 +317,43 @@ EncounterOutcome EncounterEngine::resolve(core::Character& player,
                 if (target == nullptr || !unitActive(*target)) target = pickTarget(actor);
                 if (target == nullptr) break;
                 const double before = target->combatant.physicalHp;
+                // Weapon-profile bleed/toxin (v56) via a synthetic strike skill.
+                core::CombatSkill strikeSkill;
+                strikeSkill.id = "group_strike";
+                {
+                    const auto slot = actor.character.inventory.equipmentSlots.find("main_hand");
+                    if (slot != actor.character.inventory.equipmentSlots.end()) {
+                        const core::ItemDefinition* mainHand = nullptr;
+                        if (const auto direct = items_.items().find(slot->second);
+                            direct != items_.items().end())
+                            mainHand = &direct->second;
+                        else {
+                            for (const auto& stack : actor.character.inventory.stacks) {
+                                if (stack.instanceId != slot->second &&
+                                    stack.itemId != slot->second) continue;
+                                if (const auto found = items_.items().find(stack.itemId);
+                                    found != items_.items().end()) { mainHand = &found->second; break; }
+                            }
+                        }
+                        if (mainHand != nullptr) {
+                            strikeSkill.bleedChance = mainHand->bleedChance;
+                            strikeSkill.bleedAmount = mainHand->bleedAmount;
+                            if (!mainHand->weaponProfileId.empty()) {
+                                if (const auto* profile = data_.weaponProfile(mainHand->weaponProfileId)) {
+                                    if (profile->bleedChance > strikeSkill.bleedChance) {
+                                        strikeSkill.bleedChance = profile->bleedChance;
+                                        strikeSkill.bleedAmount = profile->bleedAmount;
+                                    }
+                                    strikeSkill.toxinType = profile->toxinType;
+                                    strikeSkill.toxinChance = profile->toxinChance;
+                                    strikeSkill.toxinAmount = profile->toxinAmount;
+                                }
+                            }
+                        }
+                    }
+                }
                 const auto result = combat.resolveAttack(actor.combatant, target->combatant,
-                    core::CombatAction::Endure, base, 0.0, 1.0, "");
+                    core::CombatAction::Endure, base, 0.0, 1.0, "", &strikeSkill);
                 const double dealt = std::max(0.0, before - target->combatant.physicalHp);
                 if (target->player) outcome.totalPlayerDamage += dealt;
                 outcome.log.push_back(actor.character.name + " strikes " +
@@ -344,6 +380,41 @@ EncounterOutcome EncounterEngine::resolve(core::Character& player,
             if (!unitActive(unit)) continue;
             combat.restoreQiAfterRound(unit.combatant, unit.character.cultivation.maximumQi);
             combat.restoreStaminaAfterRound(unit.combatant, false);
+        }
+        // Per-round blood tick (v56): once per unit per round after all acted.
+        {
+            BloodEngine bloodEngine(data_, balance_);
+            for (auto& unit : units) {
+                if (unit.dead || unit.fled || unit.surrendered) continue;
+                const double creationBefore = unit.combatant.bloodFactorAtCreation;
+                auto outcome = bloodEngine.tickCombatant(unit.combatant);
+                if (sparring && outcome.lethal) {
+                    // Practice floor: blood death becomes yield/incapacitated,
+                    // never permanent world death.
+                    const auto maximum = unit.combatant.anatomyMaximumHealth.find("blood");
+                    if (maximum != unit.combatant.anatomyMaximumHealth.end())
+                        unit.combatant.anatomyHealth["blood"] =
+                            (balance_.blood.deathThreshold + 0.05) * maximum->second;
+                    unit.combatant.alive = true;
+                    outcome.lethal = false;
+                    outcome.bloodPercent = bloodEngine.combatantBloodPercent(unit.combatant);
+                }
+                bloodEngine.syncToCharacter(unit.combatant, unit.character);
+                const double liveFactor = bloodEngine.combatantBloodFactor(unit.combatant);
+                const double ratio = creationBefore > 1.0e-9
+                    ? liveFactor / creationBefore : 1.0;
+                if (std::abs(ratio - 1.0) > 1.0e-9) {
+                    unit.combatant.strength *= ratio;
+                    unit.combatant.dexterity *= ratio;
+                }
+                unit.combatant.bloodFactorAtCreation = liveFactor;
+                if (outcome.lethal) {
+                    unit.combatant.physicalHp = 0.0;
+                    applyDeath(unit, unit.ally);
+                }
+            }
+            if (!units.empty() && units.front().dead) outcome.playerDied = true;
+            if (aliveCount(false) == 0) outcome.playerWon = true;
         }
     }
 

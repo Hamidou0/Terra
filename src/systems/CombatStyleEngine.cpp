@@ -200,6 +200,9 @@ core::CombatSkill CombatStyleEngine::apply(const core::Character& character,
     } else if (definition->category == "elemental") {
         applicable = !definition->elementId.empty() &&
             technique.elementId == definition->elementId;
+    } else if (definition->category == "blood") {
+        const auto* item = equippedMainHand(character);
+        applicable = item == nullptr || item->combatStyleId == definition->id;
     }
     if (!applicable) return skill;
 

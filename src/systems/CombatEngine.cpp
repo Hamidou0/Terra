@@ -1,8 +1,11 @@
 #include "CombatEngine.h"
 
+#include "systems/CharacterModifiers.h"
+
 #include "systems/AnatomyOutput.h"
 
 #include <algorithm>
+#include <optional>
 #include <cmath>
 #include <random>
 #include <sstream>
@@ -172,6 +175,65 @@ void appendMomentumPoiseLine(std::ostringstream& out,
 }
 }
 
+double CombatEngine::bloodDelta(const terra::core::Combatant& combatant) const {
+    const double live = bloodFactorForPercent(
+        std::clamp(combatant.bloodPercentLive(), 0.0, 1.0), balance_);
+    return std::clamp(live / std::max(1.0e-9, combatant.bloodFactorAtCreation), 0.0, 2.0);
+}
+
+void CombatEngine::applyPendingBloodStrike(terra::core::Combatant& target,
+                                           DamageApplication& result) {
+    PendingBloodStrike& pending = pendingBlood_;
+    pending.bleedApplied = 0.0;
+    pending.toxinApplied = 0.0;
+    pending.toxinAppliedType.clear();
+    pending.bloodCostSelf = 0.0;
+    pending.bloodRestoredSelf = 0.0;
+    const core::CombatSkill* skill = pending.skill;
+    core::Combatant* attacker = pending.attacker;
+    if (skill == nullptr) return;
+    // Self blood cost/restore/drain (blood spells), floored at the death
+    // threshold so a self-cost never kills outright.
+    if (attacker != nullptr && attacker->anatomyHealth.contains("blood")) {
+        const double maxBlood = attacker->anatomyMaximumHealth.contains("blood")
+            ? attacker->anatomyMaximumHealth.at("blood") : 0.0;
+        double& blood = attacker->anatomyHealth.at("blood");
+        if (maxBlood > 0.0) {
+            const double floorBlood = balance_.blood.deathThreshold * maxBlood;
+            if (skill->bloodCostPercent > 0.0) {
+                const double before = blood;
+                blood = std::max(floorBlood, blood - skill->bloodCostPercent / 100.0 * maxBlood);
+                pending.bloodCostSelf = before - blood;
+            }
+            double restore = skill->bloodRestorePercent / 100.0 * maxBlood;
+            if (skill->bloodDrainPercent > 0.0)
+                restore += skill->bloodDrainPercent / 100.0 * result.physicalApplied;
+            if (restore > 0.0) {
+                const double before = blood;
+                blood = std::min(maxBlood, blood + restore);
+                pending.bloodRestoredSelf = blood - before;
+            }
+        }
+    }
+    if (result.physicalApplied <= 0.0 || result.node.empty()) return;
+    if (result.armorCoveredBeforeHit) return;
+    if (result.preHitCondition >= balance_.blood.bleedProcConditionBelow) return;
+    if (skill->bleedChance > 0.0 && skill->bleedAmount > 0.0 &&
+        check(rngRef(), std::clamp(skill->bleedChance, 0.0, 1.0))) {
+        target.bloodLossByPart[result.node] += skill->bleedAmount;
+        pending.bleedApplied = skill->bleedAmount;
+        result.bleedApplied = skill->bleedAmount;
+    }
+    if (!skill->toxinType.empty() && skill->toxinChance > 0.0 && skill->toxinAmount > 0.0 &&
+        check(rngRef(), std::clamp(skill->toxinChance, 0.0, 1.0))) {
+        target.toxinsByPart[result.node][skill->toxinType] += skill->toxinAmount;
+        pending.toxinApplied = skill->toxinAmount;
+        pending.toxinAppliedType = skill->toxinType;
+        result.toxinApplied = skill->toxinAmount;
+        result.toxinAppliedType = skill->toxinType;
+    }
+}
+
 DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, double physical,
                                              double soul, const std::string& anatomyNode) {
     DamageApplication result;
@@ -194,6 +256,27 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
         result.fallback = true;
     }
     result.node = node;
+    // Blood strike context (v56): pre-hit condition + pre-hit armor coverage
+    // decide bleed/toxin procs; the hit that breaks the last covering layer
+    // is still blocked because coverage is captured before durability loss.
+    {
+        const auto health = target.anatomyHealth.find(node);
+        const auto maximum = target.anatomyMaximumHealth.find(node);
+        const double maxHealth = maximum == target.anatomyMaximumHealth.end()
+            ? 100.0 : std::max(0.001, maximum->second);
+        result.preHitCondition = health == target.anatomyHealth.end()
+            ? 1.0 : std::clamp(health->second / maxHealth, 0.0, 1.0);
+        bool covered = false;
+        if (!target.armorLayers.empty()) {
+            for (const auto& layer : target.armorLayers) {
+                if (layer.durability <= 0) continue;
+                if (armorCoverageWeight(target, layer, node) > 0.0) { covered = true; break; }
+            }
+        } else {
+            covered = target.armorDurability > 0;
+        }
+        result.armorCoveredBeforeHit = covered;
+    }
     const double targetMultiplier = target.anatomyTargetDamageMultiplier.contains(node)
         ? std::max(0.0, target.anatomyTargetDamageMultiplier.at(node)) : 1.0;
     const double prePhysical = std::max(0.0, physical) * targetMultiplier;
@@ -292,6 +375,7 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
     result.soulApplied = std::max(0.0, appliedSoul);
     if (!node.empty() && target.anatomyHealth.contains(node))
         target.anatomyHealth[node] = std::max(0.0, target.anatomyHealth[node] - result.physicalApplied);
+    applyPendingBloodStrike(target, result);
 
     // Generic region spillover: region hits can wound protected children.
     // Torso -> heart/lungs, Head -> eyes/ears. Chance/fraction use the region's
@@ -346,6 +430,7 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
     }
 
     for (auto& [id, health] : target.anatomyHealth) {
+        if (target.anatomyBloodNodes.contains(id) && target.anatomyBloodNodes.at(id)) continue;
         if (health > 0.0) continue;
         if (target.anatomySoulNodes.contains(id) && target.anatomySoulNodes.at(id)) continue;
         if (isRegionNode(target, id)) continue;
@@ -678,7 +763,7 @@ void CombatEngine::onDefenseSucceeded(terra::core::Combatant& defender, double g
 terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& attacker,
         terra::core::Combatant& defender, terra::core::CombatAction,
         double basePhysicalDamage, double baseSoulDamage, double damageScale,
-        const std::string& elementId) {
+        const std::string& elementId, const terra::core::CombatSkill* skill) {
     if (!attacker.alive || !defender.alive) return {"Combatant is already defeated.", 0, 0, true, false};
     if (!defender.anatomyHealth.empty() &&
         (!defender.anatomyHealth.contains(attacker.targetAnatomy) ||
@@ -713,11 +798,22 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
     const double armorSoulFlat = armor.soulFlatDefense;
     const double specialSoul = defender.specialSoulDefenseBonus;
     const double elementMultiplier = elementalDamageMultiplier(defender, elementId);
-    const double physical = std::max(0.0, basePhysicalDamage - defensePhysical) *
+    // Live blood delta (v56): mid-bout blood loss weakens attacks/defenses
+    // relative to the factor baked in at combatant creation (exactly once).
+    const double attackerDelta = bloodDelta(attacker);
+    const double defenderDelta = bloodDelta(defender);
+    const double physical = std::max(0.0, basePhysicalDamage * attackerDelta -
+        defensePhysical * defenderDelta) *
         actionScale * momentumMultiplier * elementMultiplier;
-    const double soul = std::max(0.0, baseSoulDamage - defenseSoul) *
+    const double soul = std::max(0.0, baseSoulDamage * attackerDelta -
+        defenseSoul * defenderDelta) *
         actionScale * momentumMultiplier * elementMultiplier;
+    pendingBlood_.skill = skill;
+    pendingBlood_.attacker = &attacker;
     const auto damage = applyDamage(defender, physical, soul, actualTarget);
+    pendingBlood_.skill = nullptr;
+    pendingBlood_.attacker = nullptr;
+    const PendingBloodStrike bloodOutcome = pendingBlood_;
     if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0) onAttackLanded(attacker, defender);
     else onAttackFailed(attacker, defender);
     std::string message = defender.alive ? "Attack resolved." : defender.name + " is defeated.";
@@ -762,6 +858,12 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
     result.spillAmount = damage.spillAmount;
     result.targetMultiplier = damage.targetMultiplier;
     result.critical = critical;
+    result.armorCoveredBeforeHit = damage.armorCoveredBeforeHit;
+    result.bleedApplied = damage.bleedApplied;
+    result.toxinAppliedType = damage.toxinAppliedType;
+    result.toxinApplied = damage.toxinApplied;
+    result.bloodCostSelf = bloodOutcome.bloodCostSelf;
+    result.bloodRestoredSelf = bloodOutcome.bloodRestoredSelf;
     result.missed = !result.succeeded && defender.alive;
     result.blocked = !result.succeeded && defender.alive;
     result.redirected = redirected;
@@ -904,7 +1006,7 @@ terra::core::CombatResult CombatEngine::useOffensiveSkill(terra::core::Combatant
     spendSkillCost(attacker, skill);
     attacker.activeTargetingBonuses = skill.targetingBonuses;
     auto result = resolveAttack(attacker, defender, reaction, skill.physicalDamage,
-        skill.soulDamage, damageScale, skill.elementId);
+        skill.soulDamage, damageScale, skill.elementId, &skill);
     attacker.activeTargetingBonuses.clear();
     return result;
 }
@@ -927,8 +1029,33 @@ terra::core::CombatResult CombatEngine::useOffensiveSkillWithReaction(
     spendSkillCost(attacker, skill);
     attacker.activeTargetingBonuses = skill.targetingBonuses;
     const double scale = std::clamp(damageScale, 0.0, 1.0);
+    core::CombatSkill scaledSkill = skill;
+    scaledSkill.physicalDamage *= bloodDelta(attacker);
+    scaledSkill.soulDamage *= bloodDelta(attacker);
+    std::optional<core::CombatSkill> scaledReaction;
+    const core::CombatSkill* reactionPtr = reactionSkill;
+    if (reactionSkill != nullptr) {
+        scaledReaction = *reactionSkill;
+        const double defenderDelta = bloodDelta(defender);
+        scaledReaction->physicalDefense *= defenderDelta;
+        scaledReaction->soulDefense *= defenderDelta;
+        scaledReaction->physicalParry *= defenderDelta;
+        scaledReaction->soulParry *= defenderDelta;
+        scaledReaction->physicalEvade *= defenderDelta;
+        scaledReaction->soulEvade *= defenderDelta;
+        reactionPtr = &*scaledReaction;
+    }
+    pendingBlood_.skill = &scaledSkill;
+    pendingBlood_.attacker = &attacker;
     auto result = reactToAttack(defender, attacker, reaction,
-        skill.physicalDamage * scale, skill.soulDamage * scale, reactionSkill);
+        scaledSkill.physicalDamage * scale, scaledSkill.soulDamage * scale, reactionPtr);
+    pendingBlood_.skill = nullptr;
+    pendingBlood_.attacker = nullptr;
+    result.bleedApplied = pendingBlood_.bleedApplied;
+    result.toxinApplied = pendingBlood_.toxinApplied;
+    result.toxinAppliedType = pendingBlood_.toxinAppliedType;
+    result.bloodCostSelf = pendingBlood_.bloodCostSelf;
+    result.bloodRestoredSelf = pendingBlood_.bloodRestoredSelf;
     attacker.activeTargetingBonuses.clear();
     return result;
 }
@@ -1017,12 +1144,20 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
     const double armorSoulFlat = armor.soulFlatDefense;
     const double specialSoul = defender.specialSoulDefenseBonus;
     const double elementMultiplier = elementalDamageMultiplier(defender, attack.elementId);
+    const double attackerDelta = bloodDelta(attacker);
+    const double defenderDelta = bloodDelta(defender);
     const double physical = std::max(0.0,
-        attack.physicalDamage - defensePhysical - defense.physicalDefense) * scale *
+        attack.physicalDamage * attackerDelta - defensePhysical * defenderDelta -
+        defense.physicalDefense * defenderDelta) * scale *
         elementMultiplier;
     const double soul = std::max(0.0,
-        attack.soulDamage - defenseSoul - defense.soulDefense) * scale * elementMultiplier;
+        attack.soulDamage * attackerDelta - defenseSoul * defenderDelta -
+        defense.soulDefense * defenderDelta) * scale * elementMultiplier;
+    pendingBlood_.skill = &attack;
+    pendingBlood_.attacker = &attacker;
     const auto damage = applyDamage(defender, physical, soul, actualTarget);
+    pendingBlood_.skill = nullptr;
+    pendingBlood_.attacker = nullptr;
     if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0) onAttackLanded(attacker, defender);
     else onAttackFailed(attacker, defender);
     std::string message = defender.alive ? defense.name + " absorbs the attack."

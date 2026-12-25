@@ -59,6 +59,24 @@
       "respawnDays": 30
     },
     {
+      "id": "demonic_shrine",
+      "name": "Demonic Shrine",
+      "kind": "ruin",
+      "parentKinds": [
+        "peak",
+        "spirit_spring"
+      ],
+      "minTier": 1,
+      "maxTier": 4,
+      "depthMin": 2,
+      "depthMax": 3,
+      "guardianProfileId": "demonic_cultivator",
+      "lootTableId": "rogue_cultivator",
+      "chestTableId": "cave_chest_low",
+      "ancientChance": 0.1,
+      "respawnDays": 21
+    },
+    {
       "id": "exp_azureseal_vault",
       "name": "Azure-Sealed Weapon Vault",
       "kind": "ruin",

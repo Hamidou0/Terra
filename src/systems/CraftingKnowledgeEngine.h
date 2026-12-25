@@ -40,6 +40,10 @@ public:
                            const std::string& schematicId) const;
     void observeMaterial(core::CraftingKnowledgeState& knowledge,
                          const core::MaterialProfile& material, double divineSense) const;
+    // Expert appraisal: full identification including hidden traits,
+    // bypassing the player's Divine Sense gate.
+    void observeMaterialFull(core::CraftingKnowledgeState& knowledge,
+                             const core::MaterialProfile& material) const;
     // Records a physical encounter. If the relevant broad list is already
     // known, the material is identified immediately.
     void encounterMaterial(core::CraftingKnowledgeState& knowledge,

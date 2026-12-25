@@ -176,6 +176,15 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
         balance_.appraisalBaseFee = number(appraisal, "baseFee", balance_.appraisalBaseFee);
         balance_.appraisalFeePerDifficulty = number(appraisal, "feePerDifficulty",
             balance_.appraisalFeePerDifficulty);
+        balance_.appraisalMaterialBaseFee = number(appraisal, "materialBaseFee",
+            balance_.appraisalMaterialBaseFee);
+        balance_.appraisalMaterialFeePerTier = number(appraisal, "materialFeePerTier",
+            balance_.appraisalMaterialFeePerTier);
+        balance_.appraisalMaterialValueFraction = number(appraisal, "materialValueFraction",
+            balance_.appraisalMaterialValueFraction);
+        if (balance_.appraisalMaterialBaseFee < 0.0 || balance_.appraisalMaterialFeePerTier < 0.0 ||
+            balance_.appraisalMaterialValueFraction < 0.0)
+            throw std::runtime_error("Invalid material appraisal fee balance");
         const auto& autoCraft = balanceRoot.value("autoCraft", json::object());
         balance_.autoCraftSuccessesRequired = number(autoCraft, "successesRequired",
                                                      balance_.autoCraftSuccessesRequired);
@@ -287,6 +296,7 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             material.tier = integer(entry, "tier", material.tier);
             material.rarity = text(entry, "rarity", material.rarity);
             material.knowledgeListId = text(entry, "knowledgeListId", material.knowledgeListId);
+            material.signatureLineage = text(entry, "signatureLineage", material.signatureLineage);
             if (material.knowledgeListId.empty()) {
                 for (const auto& candidate : knowledgeLists_) {
                     if (material.tier < candidate.minimumTier ||
@@ -486,6 +496,10 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             schematic.targetProperties = readRanges(entry, "targetProperties");
             schematic.targetOperationAmounts = readRanges(entry, "targetOperationAmounts");
             schematic.weights = readMap(entry, "weights");
+            schematic.requiredSignatureLineages = readStrings(entry, "requiredSignatureLineages");
+            for (const auto& lineage : schematic.requiredSignatureLineages)
+                if (lineage.empty())
+                    throw std::runtime_error("Empty required signature lineage: " + schematic.id);
             schematic.attributeRequirements = readMap(entry, "attributeRequirements");
             for (const auto& [attributeId, requirement] : schematic.attributeRequirements) {
                 (void)attributeId;

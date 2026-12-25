@@ -70,6 +70,7 @@ private:
     TownPoint pan_{0.0f, 0.0f};
     bool fitPending_{true};
     bool followPlayer_{true};
+    bool avoidHazards_{true};
     std::string areaKey_;
     std::string textureCacheAreaId_;
     const Assets* textureCacheAssets_{nullptr};

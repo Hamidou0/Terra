@@ -168,7 +168,9 @@ void LocalAreaPanel::startWalkTo(app::GameSession& session,
     const systems::GridPoint from = playerCell();
     if (!area.walkable(from.x, from.y)) return;
     std::vector<systems::GridPoint> path;
-    if (!systems::LocalAreaEngine::path(area, from, target, path)) return;
+    if (!systems::LocalAreaEngine::path(area, from, target, path,
+            avoidHazards_, session.balance().hazard.hazardPathPenalty))
+        return;
     if (path.size() < 2) return;
     walk_.start(std::move(path));
     followPlayer_ = true;
@@ -374,36 +376,55 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
     ImGui::SameLine();
     ImGui::TextDisabled("| %s", session.environmentSummary().c_str());
 
-    ImGui::BeginDisabled(session.state().activity.active || session.sparringBoutActive());
+    const auto* standing = area.cell(session.state().localPlayerX,
+        session.state().localPlayerY);
+    const bool onCaveMouth = area.layer == "surface" && standing != nullptr &&
+        standing->kind == systems::LocalCellKind::CaveMouth;
+    const bool onExit = standing != nullptr &&
+        standing->kind == systems::LocalCellKind::Exit;
+    const bool onPeakTrail = area.layer == "surface" && standing != nullptr &&
+        standing->kind == systems::LocalCellKind::PeakTrail;
+    const bool canDescend = worldCell && worldCell->caveAccess &&
+        area.layer == "surface" && onCaveMouth;
+    const bool canClimb = worldCell && worldCell->peakAccess &&
+        area.layer == "surface" && onPeakTrail;
+    const bool canSurfacePeak = area.layer == "peak" && onExit;
+    const bool canSurfaceCave = area.layer == "cave" && worldCell &&
+        worldCell->caveAccess && onExit;
+
+    ImGui::BeginDisabled(session.state().activity.active ||
+        session.sparringBoutActive());
     if (ImGui::SmallButton("Exit wilderness##local-leave")) {
         core::Command command;
         command.type = core::CommandType::LeaveLocalArea;
         session.setStatus(session.execute(command).message);
     }
     ImGui::SameLine();
-    ImGui::BeginDisabled(!worldCell || !worldCell->caveAccess ||
-        area.layer == "cave");
-    if (ImGui::SmallButton(area.layer == "cave" ? "In the cave##local-cave"
-                                                : "Descend##local-cave")) {
+    ImGui::BeginDisabled(!canDescend);
+    if (ImGui::SmallButton("Descend##local-cave")) {
         core::Command command;
         command.type = core::CommandType::ChangeLocalLayer;
         command.customName = "cave";
         session.setStatus(session.execute(command).message);
     }
     ImGui::EndDisabled();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip(canDescend ? "Descend to the paired cave exit."
+            : "Stand on the surface cave mouth to descend.");
     ImGui::SameLine();
-    ImGui::BeginDisabled(!worldCell || !worldCell->peakAccess ||
-        area.layer == "peak");
-    if (ImGui::SmallButton(area.layer == "peak" ? "On the peak##local-peak"
-                                                : "Climb##local-peak")) {
+    ImGui::BeginDisabled(!canClimb);
+    if (ImGui::SmallButton("Climb##local-peak")) {
         core::Command command;
         command.type = core::CommandType::ChangeLocalLayer;
         command.customName = "peak";
         session.setStatus(session.execute(command).message);
     }
     ImGui::EndDisabled();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip(canClimb ? "Climb the peak trail to the peak layer."
+            : "Stand on the surface peak trail to climb.");
     ImGui::SameLine();
-    ImGui::BeginDisabled(area.layer == "surface");
+    ImGui::BeginDisabled(!canSurfacePeak && !canSurfaceCave);
     if (ImGui::SmallButton("Surface##local-surface")) {
         core::Command command;
         command.type = core::CommandType::ChangeLocalLayer;
@@ -411,7 +432,17 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
         session.setStatus(session.execute(command).message);
     }
     ImGui::EndDisabled();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip((canSurfacePeak || canSurfaceCave)
+            ? (area.layer == "cave"
+                ? "Climb out onto the surface cave mouth."
+                : "Descend to the surface peak trail.")
+            : "Stand on the layer exit to return to the surface.");
     ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::Checkbox("Avoid hazards##local-avoid", &avoidHazards_);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Auto-path weighs hazardous cells and prefers safe detours.");
 
     ImGui::Separator();
     const float inspectorWidth = std::min(320.0f * uiScale(), width * 0.34f);
@@ -632,6 +663,12 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         if (cell == nullptr) continue;
         const ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
         const float phase = cellTextures_[index].phase;
+        if (!cell->hazards.empty()) {
+            TownPoint quad[4];
+            projection_.cellQuadScreen(x, y, quad);
+            draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                toIm(quad[3]), IM_COL32(176, 48, 32, 52));
+        }
         if (cell->kind == systems::LocalCellKind::Water) {
             TownPoint quad[4];
             projection_.cellQuadScreen(x, y, quad);
@@ -846,6 +883,31 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
             IM_COL32(240, 214, 130, 255));
     }
 
+    // Auto-path preview: highlight hazard cells along the chosen local route.
+    if (selectedX_ >= 0 && selectedY_ >= 0 &&
+        (session.state().localPlayerX != selectedX_ ||
+         session.state().localPlayerY != selectedY_)) {
+        const systems::GridPoint from{session.state().localPlayerX,
+            session.state().localPlayerY};
+        const systems::GridPoint to{selectedX_, selectedY_};
+        std::vector<systems::GridPoint> previewPath;
+        if (systems::LocalAreaEngine::path(area, from, to, previewPath,
+                avoidHazards_, session.balance().hazard.hazardPathPenalty)) {
+            for (std::size_t i = 1; i < previewPath.size(); ++i) {
+                const auto* step = area.cell(previewPath[i].x,
+                    previewPath[i].y);
+                if (step == nullptr || step->hazards.empty()) continue;
+                TownPoint quad[4];
+                projection_.cellQuadScreen(previewPath[i].x,
+                    previewPath[i].y, quad);
+                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]),
+                    toIm(quad[2]), toIm(quad[3]), IM_COL32(214, 72, 48, 96));
+                draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), IM_COL32(255, 138, 96, 235), 1.8f);
+            }
+        }
+    }
+
     if (selectedX_ >= 0 && selectedY_ >= 0) {
         TownPoint quad[4];
         projection_.cellQuadScreen(selectedX_, selectedY_, quad);
@@ -900,9 +962,33 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
             } else if (cell != nullptr) {
                 ImGui::BeginTooltip();
                 ImGui::Text("%s", kindLabel(cell->kind));
+                const std::string dominant = cell->dominantElementId();
                 ImGui::TextDisabled("Qi %.2f%s%s", cell->qi,
-                    cell->element.empty() ? "" : " | ",
-                    cell->element.empty() ? "" : cell->element.c_str());
+                    dominant.empty() ? "" : " | ",
+                    dominant.empty() ? "" : dominant.c_str());
+                if (!cell->hazards.empty()) {
+                    std::string hazards;
+                    for (const auto& hazard : cell->hazards) {
+                        if (!hazards.empty()) hazards += ", ";
+                        hazards += hazard.id + " (" + std::to_string(
+                            static_cast<int>(std::lround(hazard.intensity * 10.0)) / 10.0) + ")";
+                    }
+                    ImGui::TextColored(tokens::Cinnabar, "Hazards: %s", hazards.c_str());
+                    const auto* method = session.activeMethodDefinition();
+                    for (const auto& estimate : session.estimateHazards(
+                             cell->hazards, cell->qi)) {
+                        if (estimate.burnPerTick > 0.0 ||
+                            estimate.toxinPerTick > 0.0)
+                            ImGui::TextDisabled(
+                                "  %s /10m (est. total): burn %.2f, toxin %.2f%s",
+                                estimate.id.c_str(), estimate.burnPerTick,
+                                estimate.toxinPerTick,
+                                estimate.resistance > 0.0 ? " (resisted)" : "");
+                        if (method != nullptr && estimate.affinity != 1.0)
+                            ImGui::TextDisabled("  %s affinity x%.2f", method->name.c_str(),
+                                estimate.affinity);
+                    }
+                }
                 if (!cell->walkable) ImGui::TextDisabled("Impassable");
                 if (cell->kind == systems::LocalCellKind::Water &&
                     session.canFishAtWater())
@@ -984,14 +1070,64 @@ void LocalAreaPanel::drawInspector(app::GameSession& session) {
     if (selectedX_ >= 0 && selectedY_ >= 0) {
         if (const auto* cell = area.cell(selectedX_, selectedY_)) {
             ImGui::TextColored(tokens::Gold500, "%s", kindLabel(cell->kind));
+            const std::string dominant = cell->dominantElementId();
             ImGui::Text("Qi %.2f%s%s", cell->qi,
-                cell->element.empty() ? "" : " | ",
-                cell->element.empty() ? "" : cell->element.c_str());
+                dominant.empty() ? "" : " | ",
+                dominant.empty() ? "" : dominant.c_str());
+            if (!cell->hazards.empty()) {
+                std::string hazardNames;
+                for (const auto& hazard : cell->hazards) {
+                    if (!hazardNames.empty()) hazardNames += ", ";
+                    hazardNames += hazard.id + " (" + std::to_string(
+                        static_cast<int>(std::lround(hazard.intensity * 10.0)) / 10.0) + ")"
+                        ;
+                }
+                ImGui::TextColored(tokens::Cinnabar, "Hazards: %s", hazardNames.c_str());
+                const auto* method = session.activeMethodDefinition();
+                for (const auto& estimate : session.estimateHazards(
+                         cell->hazards, cell->qi)) {
+                    if (estimate.burnPerTick > 0.0 ||
+                        estimate.toxinPerTick > 0.0)
+                        ImGui::TextDisabled(
+                            "  %s /10m (est. total): burn %.2f, toxin %.2f%s",
+                            estimate.id.c_str(), estimate.burnPerTick,
+                            estimate.toxinPerTick,
+                            estimate.resistance > 0.0 ? " (resisted)" : "");
+                    if (method != nullptr && estimate.affinity != 1.0)
+                        ImGui::TextDisabled("  %s affinity x%.2f%s",
+                            method->name.c_str(), estimate.affinity,
+                            estimate.affinity > 1.0 ? " (favoured training)"
+                                                    : " (disliked)");
+                }
+            }
             if (!cell->walkable) ImGui::TextDisabled("Impassable");
             if (cell->kind == systems::LocalCellKind::CaveMouth)
                 ImGui::TextDisabled("A stair of stone leads down.");
             if (cell->kind == systems::LocalCellKind::PeakTrail)
                 ImGui::TextDisabled("The trail climbs above the treeline.");
+            const systems::GridPoint from{session.state().localPlayerX,
+                session.state().localPlayerY};
+            if (area.walkable(from.x, from.y) &&
+                (from.x != selectedX_ || from.y != selectedY_)) {
+                std::vector<systems::GridPoint> previewPath;
+                if (systems::LocalAreaEngine::path(area, from,
+                        {selectedX_, selectedY_}, previewPath, avoidHazards_,
+                        session.balance().hazard.hazardPathPenalty)) {
+                    int hazardCells = 0;
+                    for (std::size_t i = 1; i < previewPath.size(); ++i) {
+                        const auto* step = area.cell(previewPath[i].x,
+                            previewPath[i].y);
+                        if (step != nullptr && !step->hazards.empty()) ++hazardCells;
+                    }
+                    if (hazardCells > 0)
+                        ImGui::TextColored(tokens::Cinnabar,
+                            "Route preview: %d hazard cell%s (auto-path %s).",
+                            hazardCells, hazardCells == 1 ? "" : "s",
+                            avoidHazards_ ? "on" : "off");
+                    else
+                        ImGui::TextDisabled("Route preview: avoids hazardous cells.");
+                }
+            }
             ImGui::Separator();
         }
     }
@@ -1133,8 +1269,8 @@ void LocalAreaPanel::drawInspector(app::GameSession& session) {
     ImGui::TextDisabled("Environment");
     ImGui::TextWrapped("%s", session.environmentSummary().c_str());
     const auto* worldCell = session.currentWorldCell();
-    if (worldCell != nullptr && !worldCell->hazard.empty())
-        ImGui::TextColored(tokens::Cinnabar, "Hazard: %s", worldCell->hazard.c_str());
+    if (worldCell != nullptr && !worldCell->hazards.empty())
+        ImGui::TextColored(tokens::Cinnabar, "Hazard: %s", worldCell->primaryHazard().c_str());
     ImGui::EndChild();
 }
 

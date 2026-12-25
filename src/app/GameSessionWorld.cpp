@@ -5,6 +5,7 @@
 #include "systems/BodySpeed.h"
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
+#include "systems/MethodAlignment.h"
 #include "systems/GatheringResolver.h"
 #include "systems/NpcSimulationEngine.h"
 #include "systems/NpcSocialEngine.h"
@@ -94,6 +95,11 @@ const systems::WorldRegion& GameSession::worldRegion() const {
         if (node.kind != "town" && node.kind != "location" &&
             node.kind != "waystation")
             continue;
+        // Generated route resthouses (way_*) are abstract road stops on the
+        // Routes map, not permanent regional-grid anchors. Keeping them out
+        // of the 25x19 anchor set preserves walkable coverage capacity while
+        // authored waystations (midway/cloudpass) remain hazard-free anchors.
+        if (node.id.rfind("way_", 0) == 0) continue;
         systems::WorldCellAnchor anchor;
         anchor.x = node.gridX;
         anchor.y = node.gridY;
@@ -151,8 +157,12 @@ const systems::LocalArea& GameSession::localArea() const {
     const std::uint64_t seed = systems::LootEngine::seedFor(
         "local_area|" + townId + "|" + std::to_string(x) + "|" +
             std::to_string(y) + "|" + layer, 0, 0);
+    const std::string localCaveBiome = worldCell != nullptr && worldCell->caveAccess
+        ? worldCell->caveBiome : std::string{};
+    const std::string localPeakBiome = worldCell != nullptr && worldCell->peakAccess
+        ? worldCell->peakBiome : std::string{};
     localAreaCache_ = systems::LocalAreaEngine::generate(data_, townId, x, y,
-        biomeId, layer, seed, caveBiome, peakBiome, &catalog_, &balance_);
+        biomeId, layer, seed, localCaveBiome, localPeakBiome, &catalog_, &balance_);
     localAreaCacheKey_ = key;
     return localAreaCache_;
 }
@@ -204,9 +214,14 @@ const systems::WildernessArea& GameSession::currentWildernessArea() const {
         }
         if (biomeId.empty() || data_.biome(biomeId) == nullptr)
             biomeId = "river_meadow";
+        const std::string localCaveBiome = worldCell != nullptr && worldCell->caveAccess
+            ? worldCell->caveBiome : std::string{};
+        const std::string localPeakBiome = worldCell != nullptr && worldCell->peakAccess
+            ? worldCell->peakBiome : std::string{};
         const auto environment = gatherEnvironmentFor(townId);
         spec = systems::WildernessEngine::specForLocal(data_, townId, x, y,
-            biomeId, layer, caveBiome, peakBiome, &catalog_, &balance_, &environment);
+            biomeId, layer, localCaveBiome, localPeakBiome, &catalog_, &balance_,
+            &environment);
     } else {
         const auto* location = currentLocation();
         if (location == nullptr) {
@@ -1323,9 +1338,14 @@ std::vector<systems::WildBeast> GameSession::generateWildBeasts(
                 biomeId = layer == "cave" ? "crystal_cavern"
                     : layer == "peak" ? "moonlit_summit" : "river_meadow";
             const auto environment = gatherEnvironmentFor(townId);
+            const auto* parentCell = worldCellAt(x, y);
+            const std::string localCaveBiome = parentCell != nullptr &&
+                    parentCell->caveAccess ? parentCell->caveBiome : std::string{};
+            const std::string localPeakBiome = parentCell != nullptr &&
+                    parentCell->peakAccess ? parentCell->peakBiome : std::string{};
             const auto spec = systems::WildernessEngine::specForLocal(data_, townId,
-                x, y, biomeId, layer, caveBiome, peakBiome, &catalog_, &balance_,
-                &environment);
+                x, y, biomeId, layer, localCaveBiome, localPeakBiome, &catalog_,
+                &balance_, &environment);
             if (spec.id == placeId) {
                 area = systems::WildernessEngine::generate(data_, spec);
                 foundArea = true;
@@ -1618,16 +1638,21 @@ double GameSession::methodEnvironmentFactor() const {
         found != definition->timeMultipliers.end())
         factor *= found->second;
 
+    // Hazard affinity (plan ?3.3): only active hazards on the current cell
+    // participate. No biome-pool fallback: biome theme is already represented
+    // by the terrain multiplier.
     if (!definition->hazardPenalties.empty()) {
-        std::string hazard;
-        if (const auto* worldCell = currentWorldCell())
-            hazard = worldCell->hazard;
-        if (const auto* biome = data_.biome(biomeId);
-            hazard.empty() && biome != nullptr && !biome->hazards.empty())
-            hazard = biome->hazards.front();
-        if (const auto found = definition->hazardPenalties.find(hazard);
-            !hazard.empty() && found != definition->hazardPenalties.end())
-            factor *= found->second;
+        static const std::vector<systems::HazardInstance> noHazards;
+        const std::vector<systems::HazardInstance>* hazards = &noHazards;
+        if (state_.inLocalArea) {
+            if (const auto* localCell = localArea().cell(state_.localPlayerX,
+                    state_.localPlayerY))
+                hazards = &localCell->hazards;
+        } else if (const auto* worldCell = currentWorldCell()) {
+            hazards = &worldCell->hazards;
+        }
+        factor *= systems::activeHazardAffinityMultiplier(*definition,
+            *hazards);
     }
 
     if (definition->moonlightRequired) {
@@ -1682,10 +1707,9 @@ double GameSession::skillEnvironmentFactor(const std::string& techniqueId) const
 double GameSession::currentElementalFactor() const {
     std::unordered_map<std::string, double> weights;
     if (state_.inLocalArea) {
-        const auto& area = localArea();
-        if (const auto* cell = area.cell(state_.localPlayerX, state_.localPlayerY);
-            cell != nullptr && !cell->element.empty())
-            weights[cell->element] = cell->elementWeight;
+        if (const auto* cell = localArea().cell(state_.localPlayerX,
+                state_.localPlayerY))
+            weights = cell->elements;
     } else if (const auto* location = currentLocation()) {
         weights = location->elementalLean;
     } else if (const auto* worldCell = currentWorldCell()) {
@@ -1700,61 +1724,84 @@ double GameSession::currentElementalFactor() const {
         return methodEnvironmentFactor();
     const auto* definition = data_.method(activeIt->id);
     if (definition == nullptr) return methodEnvironmentFactor();
-    double matching = 0.0;
-    const auto addLean = [&weights, &matching](const std::string& elementId) {
-        const auto found = weights.find(elementId);
-        if (found != weights.end()) matching += found->second;
-    };
-    for (const auto& elementId : definition->requirements.elements) addLean(elementId);
-    for (const auto& elementId : definition->preferredElements) addLean(elementId);
-    for (const auto& tag : definition->tags) addLean(tag);
-    double factor = 1.0 + balance_.cultivation.ambientElementalBonusPerLean *
-        matching * definition->elementSensitivity;
-    factor *= methodEnvironmentFactor();
+    const auto alignment = systems::computeElementAlignment(*definition, data_,
+        weights, balance_);
+    const double factor = alignment.alignment * methodEnvironmentFactor();
     return std::clamp(factor, 0.20, 4.0);
 }
 
 std::string GameSession::environmentSummary() const {
     const EnvironmentConditions conditions = environmentConditions();
     const auto* biome = data_.biome(currentBiomeId());
-    std::string element;
+    std::unordered_map<std::string, double> cellElements;
+    const std::vector<systems::HazardInstance>* cellHazards = nullptr;
+    const systems::LocalCell* localCell = nullptr;
+    const systems::WorldCell* worldCell = nullptr;
     if (state_.inLocalArea) {
-        if (const auto* cell = localArea().cell(state_.localPlayerX,
-                state_.localPlayerY);
-            cell != nullptr && !cell->element.empty())
-            element = cell->element + " " +
-                std::to_string(static_cast<int>(std::lround(cell->elementWeight * 10.0)) / 10.0);
-    } else if (const auto* worldCell = currentWorldCell();
-               worldCell != nullptr && !worldCell->elements.empty()) {
-        double best = 0.0;
-        for (const auto& [id, weight] : worldCell->elements)
-            if (weight > best) {
-                best = weight;
-                element = id;
-            }
+        localCell = localArea().cell(state_.localPlayerX, state_.localPlayerY);
+        if (localCell != nullptr) {
+            cellElements = localCell->elements;
+            cellHazards = &localCell->hazards;
+        }
+    } else if (const auto* location = currentLocation()) {
+        cellElements = location->elementalLean;
+        worldCell = currentWorldCell();
+        if (worldCell != nullptr) cellHazards = &worldCell->hazards;
+    } else if ((worldCell = currentWorldCell()) != nullptr) {
+        cellElements = worldCell->elements;
+        cellHazards = &worldCell->hazards;
     }
-    const auto* method = [this]() -> const registry::MethodDefinition* {
-        const auto active = std::find_if(character().cultivation.methods.begin(),
-            character().cultivation.methods.end(),
-            [](const core::CultivationMethodState& entry) {
-                return entry.activelyCultivated;
-            });
-        return active == character().cultivation.methods.end()
-            ? nullptr : data_.method(active->id);
-    }();
+
+    const auto active = std::find_if(character().cultivation.methods.begin(),
+        character().cultivation.methods.end(),
+        [](const core::CultivationMethodState& entry) {
+            return entry.activelyCultivated;
+        });
+    const auto* method = active == character().cultivation.methods.end()
+        ? nullptr : data_.method(active->id);
     const auto percent = [](double value) {
         return std::to_string(static_cast<int>(std::lround(value * 100.0)) / 100.0);
     };
+    const auto weightText = [](double value) {
+        return std::to_string(static_cast<int>(std::lround(value * 100.0)) / 100.0);
+    };
+
     std::string summary = (biome != nullptr ? biome->name : currentBiomeName()) +
         " | " + conditions.layer + " | " + conditions.timeOfDay +
-        " | Qi " + percent(currentAmbientDensity());
-    if (!element.empty()) summary += " | " + element;
+        " | Qi " + weightText(currentAmbientDensity());
+    if (!cellElements.empty()) {
+        std::vector<std::pair<std::string, double>> ordered(cellElements.begin(),
+            cellElements.end());
+        std::sort(ordered.begin(), ordered.end(),
+            [](const auto& a, const auto& b) {
+                if (a.second != b.second) return a.second > b.second;
+                return a.first < b.first;
+            });
+        std::string elementText;
+        for (const auto& [id, weight] : ordered) {
+            if (!elementText.empty()) elementText += ", ";
+            elementText += id + " " + weightText(weight);
+        }
+        summary += " | elements " + elementText;
+    }
+    if (cellHazards != nullptr && !cellHazards->empty()) {
+        std::string hazardText;
+        for (const auto& hazard : *cellHazards) {
+            if (!hazardText.empty()) hazardText += ", ";
+            hazardText += hazard.id + " " + weightText(hazard.intensity);
+        }
+        summary += " | hazards " + hazardText;
+    }
     summary += " | Sun " + percent(conditions.sunlight) +
         " Yang " + percent(conditions.yang) +
         " Yin " + percent(conditions.yin);
     if (method != nullptr) {
-        summary += " | " + method->name + " x" +
-            percent(methodEnvironmentFactor());
+        const double environment = methodEnvironmentFactor();
+        const double alignment = systems::computeElementAlignment(*method,
+            data_, cellElements, balance_).alignment;
+        summary += " | " + method->name + " x" + percent(currentElementalFactor()) +
+            " (terrain x" + percent(environment) +
+            ", alignment x" + percent(alignment) + ")";
         if (biome != nullptr && !biome->attunement.empty())
             summary += " | " + biome->attunement + " attunement " +
                 std::to_string(static_cast<int>(
@@ -1762,7 +1809,6 @@ std::string GameSession::environmentSummary() const {
     }
     return summary;
 }
-
 
 std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
     std::vector<TravelMapNode> nodes;

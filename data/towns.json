@@ -77,7 +77,19 @@
             "horseshoe_set",
             "climbing_rope",
             "detox_pill",
-            "bedroll"
+            "bedroll",
+            "sig_windwhisper_grass_t0_seeds",
+            "sig_crimson_bloodvine_heart_t0_seeds",
+            "sig_nine_petal_spirit_lotus_t0_seeds",
+            "sig_soul_lantern_fungus_t0_seeds",
+            "sig_golden_tonic_root_t0_seeds",
+            "sig_yangfire_root_t0_seeds",
+            "sig_lucid_mind_fungus_t0_seeds",
+            "sig_tri_body_root_t0_seeds",
+            "codex_plant_golden_root_t0_seeds",
+            "codex_plant_venom_thorn_t0_seeds",
+            "codex_plant_blood_petal_t0_seeds",
+            "codex_plant_starfall_flower_t0_seeds"
           ]
         },
         {
@@ -308,7 +320,8 @@
           "mealHungerReduction": 30,
           "lodgingPrice": 8,
           "lodgingCurrency": "gold",
-          "lodgingHours": 8
+          "lodgingHours": 8,
+          "stockItemIds": []
         },
         {
           "id": "green_river_arena",
@@ -323,7 +336,8 @@
             "physical_training",
             "ring_fighting"
           ],
-          "fightingGroup": "River Guard"
+          "fightingGroup": "River Guard",
+          "stockItemIds": []
         },
         {
           "id": "green_river_farm",
@@ -339,7 +353,8 @@
           "activityIds": [
             "farming",
             "plant_tending"
-          ]
+          ],
+          "stockItemIds": []
         },
         {
           "id": "green_river_town_hall",
@@ -349,7 +364,8 @@
           "name": "Green River Town Hall",
           "serviceType": "town_hall",
           "npcId": "green_river_steward",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "green_river_clinic",
@@ -360,7 +376,8 @@
           "serviceType": "clinic",
           "doctorTier": 1,
           "npcId": "green_river_healer",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "riverside_home",
@@ -368,7 +385,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Riverside Home",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "riverside_home_2",
@@ -376,7 +394,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Riverside Cottage",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "riverside_home_3",
@@ -384,7 +403,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Miller's House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "riverside_home_4",
@@ -392,7 +412,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Ferryman's House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "green_river_clan_hall",
@@ -401,7 +422,8 @@
           "buildingId": "organization_hall",
           "name": "Green River Clan Hall",
           "serviceType": "organization_hall",
-          "organizationId": "green_river_clan"
+          "organizationId": "green_river_clan",
+          "stockItemIds": []
         },
         {
           "id": "azure_cloud_shrine",
@@ -410,7 +432,8 @@
           "buildingId": "organization_hall",
           "name": "Azure Cloud Sect Shrine",
           "serviceType": "organization_hall",
-          "organizationId": "azure_cloud_sect"
+          "organizationId": "azure_cloud_sect",
+          "stockItemIds": []
         },
         {
           "id": "riverside_home_5",
@@ -418,7 +441,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Willow Row Cottage",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "riverside_home_6",
@@ -426,7 +450,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Mill Lane House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "riverside_home_7",
@@ -434,7 +459,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Ferry Cottage",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "riverside_home_8",
@@ -442,7 +468,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Orchard House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         }
       ],
       "npcs": [
@@ -969,7 +996,8 @@
           "mealHungerReduction": 35,
           "lodgingPrice": 12,
           "lodgingCurrency": "gold",
-          "lodgingHours": 8
+          "lodgingHours": 8,
+          "stockItemIds": []
         },
         {
           "id": "cloudstep_sword_arena",
@@ -982,7 +1010,8 @@
             "physical_training",
             "ring_fighting"
           ],
-          "fightingGroup": "Cloudstep Sword Society"
+          "fightingGroup": "Cloudstep Sword Society",
+          "stockItemIds": []
         },
         {
           "id": "cloudstep_farm",
@@ -996,7 +1025,8 @@
           "activityIds": [
             "farming",
             "plant_tending"
-          ]
+          ],
+          "stockItemIds": []
         },
         {
           "id": "cloudstep_town_hall",
@@ -1004,7 +1034,8 @@
           "name": "Cloudstep Town Hall",
           "serviceType": "town_hall",
           "npcId": "cloudstep_steward",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "cloudstep_clinic",
@@ -1013,7 +1044,8 @@
           "serviceType": "clinic",
           "doctorTier": 2,
           "npcId": "cloudstep_healer",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "cloudstep_exchange",
@@ -1025,6 +1057,32 @@
           "acceptedCurrencies": [
             "gold",
             "spirit_stones"
+          ],
+          "stockItemIds": [
+            "sig_windwhisper_grass_t1_seeds",
+            "sig_crimson_bloodvine_heart_t1_seeds",
+            "sig_nine_petal_spirit_lotus_t1_seeds",
+            "sig_soul_lantern_fungus_t1_seeds",
+            "sig_golden_tonic_root_t1_seeds",
+            "sig_yangfire_root_t1_seeds",
+            "sig_lucid_mind_fungus_t1_seeds",
+            "sig_tri_body_root_t1_seeds",
+            "codex_plant_silver_leaf_t1_seeds",
+            "codex_plant_grave_thorn_t1_seeds",
+            "codex_plant_crimson_flower_t1_seeds",
+            "codex_plant_celestial_vine_t1_seeds",
+            "sig_windwhisper_grass_t2_seeds",
+            "sig_crimson_bloodvine_heart_t2_seeds",
+            "sig_nine_petal_spirit_lotus_t2_seeds",
+            "sig_soul_lantern_fungus_t2_seeds",
+            "sig_golden_tonic_root_t2_seeds",
+            "sig_yangfire_root_t2_seeds",
+            "sig_lucid_mind_fungus_t2_seeds",
+            "sig_tri_body_root_t2_seeds",
+            "codex_plant_amber_petal_t2_seeds",
+            "codex_plant_mandrake_thorn_t2_seeds",
+            "codex_plant_iron_vine_t2_seeds",
+            "codex_plant_aurora_bloom_t2_seeds"
           ]
         },
         {
@@ -1053,33 +1111,38 @@
           "id": "cliffside_home",
           "buildingId": "residence",
           "name": "Cliffside Home",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_2",
           "buildingId": "residence",
           "name": "Cliffside Row House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_3",
           "buildingId": "residence",
           "name": "Market Lane House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_cloud_outpost",
           "buildingId": "organization_hall",
           "name": "Azure Cloud Sect Outpost",
           "serviceType": "organization_hall",
-          "organizationId": "azure_cloud_sect"
+          "organizationId": "azure_cloud_sect",
+          "stockItemIds": []
         },
         {
           "id": "ember_forge_branch",
           "buildingId": "organization_hall",
           "name": "Ember Forge Guild Branch",
           "serviceType": "organization_hall",
-          "organizationId": "ember_forge_guild"
+          "organizationId": "ember_forge_guild",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_4",
@@ -1087,7 +1150,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Terrace House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_5",
@@ -1095,7 +1159,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Slipway Cottage",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_6",
@@ -1103,7 +1168,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Lantern House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_7",
@@ -1111,7 +1177,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Stepstone Home",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         }
       ],
       "npcs": [
@@ -1166,7 +1233,13 @@
           "homeId": "cliffside_home",
           "workStartHour": 9,
           "workEndHour": 16,
-          "dialogue": "A manual is a promise. Reading it does not make you worthy."
+          "dialogue": "A manual is a promise. Reading it does not make you worthy.",
+          "teachingKnowledgeLists": [
+            "basic_plants",
+            "basic_ores",
+            "basic_beasts",
+            "basic_crystals"
+          ]
         },
         {
           "id": "cloudstep_tavernkeeper",
@@ -1478,7 +1551,31 @@
             "star_cauldron",
             "heavenly_cauldron",
             "jade_cauldron",
-            "soul_nourish_elixir"
+            "soul_nourish_elixir",
+            "sig_windwhisper_grass_t3_seeds",
+            "sig_crimson_bloodvine_heart_t3_seeds",
+            "sig_nine_petal_spirit_lotus_t3_seeds",
+            "sig_soul_lantern_fungus_t3_seeds",
+            "sig_golden_tonic_root_t3_seeds",
+            "sig_yangfire_root_t3_seeds",
+            "sig_lucid_mind_fungus_t3_seeds",
+            "sig_tri_body_root_t3_seeds",
+            "codex_plant_cloud_flower_t3_seeds",
+            "codex_plant_widow_thorn_t3_seeds",
+            "codex_plant_vermilion_bloom_t3_seeds",
+            "codex_plant_heavenly_herb_t3_seeds",
+            "sig_windwhisper_grass_t4_seeds",
+            "sig_crimson_bloodvine_heart_t4_seeds",
+            "sig_nine_petal_spirit_lotus_t4_seeds",
+            "sig_soul_lantern_fungus_t4_seeds",
+            "sig_golden_tonic_root_t4_seeds",
+            "sig_yangfire_root_t4_seeds",
+            "sig_lucid_mind_fungus_t4_seeds",
+            "sig_tri_body_root_t4_seeds",
+            "codex_plant_golden_vine_t4_seeds",
+            "codex_plant_venom_thorn_t4_seeds",
+            "codex_plant_blood_herb_t4_seeds",
+            "codex_plant_starfall_stalk_t4_seeds"
           ]
         },
         {
@@ -1835,7 +1932,8 @@
             "physical_training",
             "ring_fighting"
           ],
-          "fightingGroup": "Azure Cloud Martial Hall"
+          "fightingGroup": "Azure Cloud Martial Hall",
+          "stockItemIds": []
         },
         {
           "id": "azure_elemental_hall",
@@ -1847,7 +1945,8 @@
           "activityIds": [
             "physical_training"
           ],
-          "fightingGroup": "Azure Cloud Elemental Hall"
+          "fightingGroup": "Azure Cloud Elemental Hall",
+          "stockItemIds": []
         },
         {
           "id": "azure_cultivation",
@@ -1855,7 +1954,8 @@
           "name": "Azure Cloud Cultivation Chamber",
           "serviceType": "cultivation_chamber",
           "npcId": "",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "azure_method_shop",
@@ -1978,7 +2078,8 @@
           "name": "Azure Cloud Mission Hall",
           "serviceType": "mission_hall",
           "npcId": "azure_mission_steward",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "azure_auction",
@@ -2049,7 +2150,8 @@
           "mealHungerReduction": 40,
           "lodgingPrice": 20,
           "lodgingCurrency": "gold",
-          "lodgingHours": 8
+          "lodgingHours": 8,
+          "stockItemIds": []
         },
         {
           "id": "azure_town_hall",
@@ -2057,7 +2159,8 @@
           "name": "Azure Cloud Town Hall",
           "serviceType": "town_hall",
           "npcId": "azure_town_clerk",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "azure_clinic",
@@ -2066,7 +2169,8 @@
           "serviceType": "clinic",
           "doctorTier": 4,
           "npcId": "azure_healer",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "azure_exchange",
@@ -2078,37 +2182,43 @@
           "acceptedCurrencies": [
             "gold",
             "spirit_stones"
-          ]
+          ],
+          "stockItemIds": []
         },
         {
           "id": "azure_cultivator_home",
           "buildingId": "residence",
           "name": "Cultivator Residence",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_cultivator_home_2",
           "buildingId": "residence",
           "name": "Jade Court Residence",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_cultivator_home_3",
           "buildingId": "residence",
           "name": "Cloud Terrace Residence",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_servant_home",
           "buildingId": "residence",
           "name": "Servants' Quarters",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_servant_home_2",
           "buildingId": "residence",
           "name": "Servants' Annex",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_cultivator_home_4",
@@ -2116,7 +2226,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Starwatch Residence",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_cultivator_home_5",
@@ -2124,7 +2235,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Moonwell Residence",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_servant_home_3",
@@ -2132,7 +2244,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Servants' Wing",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "azure_servant_home_4",
@@ -2140,7 +2253,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Attendant Quarters",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         }
       ],
       "npcs": [
@@ -2981,6 +3095,18 @@
           "workStartHour": 9,
           "workEndHour": 20,
           "dialogue": "The rate is posted. Do not ask for a mortal discount."
+        },
+        {
+          "id": "demonic_cultivator",
+          "name": "Pale Stranger",
+          "occupation": "Wandering Cultivator",
+          "buildingId": "azure_alchemy",
+          "homeId": "azure_cultivator_home",
+          "workStartHour": 10,
+          "workEndHour": 20,
+          "realmTier": 2,
+          "demonicBlood": true,
+          "dialogue": "The cauldron knows what the body forgets."
         }
       ],
       "mapGX": 22,
@@ -3168,7 +3294,8 @@
           "mealHungerReduction": 35,
           "lodgingPrice": 12,
           "lodgingCurrency": "gold",
-          "lodgingHours": 8
+          "lodgingHours": 8,
+          "stockItemIds": []
         },
         {
           "id": "stonebridge_sword_arena",
@@ -3181,7 +3308,8 @@
             "physical_training",
             "ring_fighting"
           ],
-          "fightingGroup": "Cloudstep Sword Society"
+          "fightingGroup": "Cloudstep Sword Society",
+          "stockItemIds": []
         },
         {
           "id": "stonebridge_farm",
@@ -3195,7 +3323,8 @@
           "activityIds": [
             "farming",
             "plant_tending"
-          ]
+          ],
+          "stockItemIds": []
         },
         {
           "id": "stonebridge_town_hall",
@@ -3203,7 +3332,8 @@
           "name": "Stonebridge Town Hall",
           "serviceType": "town_hall",
           "npcId": "stonebridge_steward",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "stonebridge_clinic",
@@ -3212,7 +3342,8 @@
           "serviceType": "clinic",
           "doctorTier": 2,
           "npcId": "stonebridge_healer",
-          "marketClass": "service"
+          "marketClass": "service",
+          "stockItemIds": []
         },
         {
           "id": "stonebridge_exchange",
@@ -3224,6 +3355,32 @@
           "acceptedCurrencies": [
             "gold",
             "spirit_stones"
+          ],
+          "stockItemIds": [
+            "sig_windwhisper_grass_t1_seeds",
+            "sig_crimson_bloodvine_heart_t1_seeds",
+            "sig_nine_petal_spirit_lotus_t1_seeds",
+            "sig_soul_lantern_fungus_t1_seeds",
+            "sig_golden_tonic_root_t1_seeds",
+            "sig_yangfire_root_t1_seeds",
+            "sig_lucid_mind_fungus_t1_seeds",
+            "sig_tri_body_root_t1_seeds",
+            "codex_plant_silver_leaf_t1_seeds",
+            "codex_plant_grave_thorn_t1_seeds",
+            "codex_plant_crimson_flower_t1_seeds",
+            "codex_plant_celestial_vine_t1_seeds",
+            "sig_windwhisper_grass_t2_seeds",
+            "sig_crimson_bloodvine_heart_t2_seeds",
+            "sig_nine_petal_spirit_lotus_t2_seeds",
+            "sig_soul_lantern_fungus_t2_seeds",
+            "sig_golden_tonic_root_t2_seeds",
+            "sig_yangfire_root_t2_seeds",
+            "sig_lucid_mind_fungus_t2_seeds",
+            "sig_tri_body_root_t2_seeds",
+            "codex_plant_amber_petal_t2_seeds",
+            "codex_plant_mandrake_thorn_t2_seeds",
+            "codex_plant_iron_vine_t2_seeds",
+            "codex_plant_aurora_bloom_t2_seeds"
           ]
         },
         {
@@ -3252,33 +3409,38 @@
           "id": "cliffside_home",
           "buildingId": "residence",
           "name": "Stonebridge Townhouse",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_2",
           "buildingId": "residence",
           "name": "Artisan Row House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_3",
           "buildingId": "residence",
           "name": "Riverside Tenement",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "ember_forge_outpost",
           "buildingId": "organization_hall",
           "name": "Ember Forge Guild Outpost",
           "serviceType": "organization_hall",
-          "organizationId": "ember_forge_guild"
+          "organizationId": "ember_forge_guild",
+          "stockItemIds": []
         },
         {
           "id": "azure_cloud_chapter",
           "buildingId": "organization_hall",
           "name": "Azure Cloud Sect Chapter",
           "serviceType": "organization_hall",
-          "organizationId": "azure_cloud_sect"
+          "organizationId": "azure_cloud_sect",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_4",
@@ -3286,7 +3448,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Canal House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_5",
@@ -3294,7 +3457,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Market Row Home",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_6",
@@ -3302,7 +3466,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Millstone Cottage",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         },
         {
           "id": "cliffside_home_7",
@@ -3310,7 +3475,8 @@
           "closeHour": 24,
           "buildingId": "residence",
           "name": "Watch Lane House",
-          "serviceType": "residence"
+          "serviceType": "residence",
+          "stockItemIds": []
         }
       ],
       "npcs": [
@@ -3365,7 +3531,13 @@
           "homeId": "cliffside_home",
           "workStartHour": 9,
           "workEndHour": 16,
-          "dialogue": "A manual is a promise. Reading it does not make you worthy."
+          "dialogue": "A manual is a promise. Reading it does not make you worthy.",
+          "teachingKnowledgeLists": [
+            "basic_plants",
+            "basic_ores",
+            "basic_beasts",
+            "basic_crystals"
+          ]
         },
         {
           "id": "stonebridge_tavernkeeper",

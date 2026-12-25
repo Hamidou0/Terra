@@ -1,0 +1,5882 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "sig_dragonbone_marrow_t0",
+      "name": "Dragonbone Marrow",
+      "category": "material",
+      "description": "Signature strength ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_dragonbone_marrow_t1",
+      "name": "Dragonbone Marrow Major",
+      "category": "material",
+      "description": "Signature strength ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_dragonbone_marrow_t2",
+      "name": "Dragonbone Marrow Elder",
+      "category": "material",
+      "description": "Signature strength ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_dragonbone_marrow_t3",
+      "name": "Dragonbone Marrow King",
+      "category": "material",
+      "description": "Signature strength ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_dragonbone_marrow_t4",
+      "name": "Dragonbone Marrow Ancestor",
+      "category": "material",
+      "description": "Signature strength ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t0",
+      "name": "Windwhisper Grass",
+      "category": "ingredient",
+      "description": "Signature dexterity ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t1",
+      "name": "Windwhisper Grass Major",
+      "category": "ingredient",
+      "description": "Signature dexterity ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t2",
+      "name": "Windwhisper Grass Elder",
+      "category": "ingredient",
+      "description": "Signature dexterity ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t3",
+      "name": "Windwhisper Grass King",
+      "category": "ingredient",
+      "description": "Signature dexterity ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t4",
+      "name": "Windwhisper Grass Ancestor",
+      "category": "ingredient",
+      "description": "Signature dexterity ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t0",
+      "name": "Crimson Bloodvine Heart",
+      "category": "ingredient",
+      "description": "Signature constitution ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t1",
+      "name": "Crimson Bloodvine Heart Major",
+      "category": "ingredient",
+      "description": "Signature constitution ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t2",
+      "name": "Crimson Bloodvine Heart Elder",
+      "category": "ingredient",
+      "description": "Signature constitution ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t3",
+      "name": "Crimson Bloodvine Heart King",
+      "category": "ingredient",
+      "description": "Signature constitution ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t4",
+      "name": "Crimson Bloodvine Heart Ancestor",
+      "category": "ingredient",
+      "description": "Signature constitution ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t0",
+      "name": "Nine-Petal Spirit Lotus",
+      "category": "ingredient",
+      "description": "Signature spiritual_essence ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t1",
+      "name": "Nine-Petal Spirit Lotus Major",
+      "category": "ingredient",
+      "description": "Signature spiritual_essence ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t2",
+      "name": "Nine-Petal Spirit Lotus Elder",
+      "category": "ingredient",
+      "description": "Signature spiritual_essence ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t3",
+      "name": "Nine-Petal Spirit Lotus King",
+      "category": "ingredient",
+      "description": "Signature spiritual_essence ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t4",
+      "name": "Nine-Petal Spirit Lotus Ancestor",
+      "category": "ingredient",
+      "description": "Signature spiritual_essence ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t0",
+      "name": "Soul Lantern Fungus",
+      "category": "ingredient",
+      "description": "Signature divine_sense ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t1",
+      "name": "Soul Lantern Fungus Major",
+      "category": "ingredient",
+      "description": "Signature divine_sense ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t2",
+      "name": "Soul Lantern Fungus Elder",
+      "category": "ingredient",
+      "description": "Signature divine_sense ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.22
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t3",
+      "name": "Soul Lantern Fungus King",
+      "category": "ingredient",
+      "description": "Signature divine_sense ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.26
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t4",
+      "name": "Soul Lantern Fungus Ancestor",
+      "category": "ingredient",
+      "description": "Signature divine_sense ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.3
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_qi_stabilizing_jade_t0",
+      "name": "Qi-Stabilizing Jade",
+      "category": "material",
+      "description": "Signature qi_control ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_qi_stabilizing_jade_t1",
+      "name": "Qi-Stabilizing Jade Major",
+      "category": "material",
+      "description": "Signature qi_control ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_qi_stabilizing_jade_t2",
+      "name": "Qi-Stabilizing Jade Elder",
+      "category": "material",
+      "description": "Signature qi_control ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_qi_stabilizing_jade_t3",
+      "name": "Qi-Stabilizing Jade King",
+      "category": "material",
+      "description": "Signature qi_control ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_qi_stabilizing_jade_t4",
+      "name": "Qi-Stabilizing Jade Ancestor",
+      "category": "material",
+      "description": "Signature qi_control ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t0",
+      "name": "Golden Tonic Root",
+      "category": "ingredient",
+      "description": "Signature physical_stamina ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t1",
+      "name": "Golden Tonic Root Major",
+      "category": "ingredient",
+      "description": "Signature physical_stamina ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t2",
+      "name": "Golden Tonic Root Elder",
+      "category": "ingredient",
+      "description": "Signature physical_stamina ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t3",
+      "name": "Golden Tonic Root King",
+      "category": "ingredient",
+      "description": "Signature physical_stamina ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t4",
+      "name": "Golden Tonic Root Ancestor",
+      "category": "ingredient",
+      "description": "Signature physical_stamina ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t0",
+      "name": "Yangfire Root",
+      "category": "ingredient",
+      "description": "Signature qi_stamina ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t1",
+      "name": "Yangfire Root Major",
+      "category": "ingredient",
+      "description": "Signature qi_stamina ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t2",
+      "name": "Yangfire Root Elder",
+      "category": "ingredient",
+      "description": "Signature qi_stamina ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t3",
+      "name": "Yangfire Root King",
+      "category": "ingredient",
+      "description": "Signature qi_stamina ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t4",
+      "name": "Yangfire Root Ancestor",
+      "category": "ingredient",
+      "description": "Signature qi_stamina ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t0",
+      "name": "Lucid Mind Fungus",
+      "category": "ingredient",
+      "description": "Signature insight ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t1",
+      "name": "Lucid Mind Fungus Major",
+      "category": "ingredient",
+      "description": "Signature insight ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t2",
+      "name": "Lucid Mind Fungus Elder",
+      "category": "ingredient",
+      "description": "Signature insight ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.22
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t3",
+      "name": "Lucid Mind Fungus King",
+      "category": "ingredient",
+      "description": "Signature insight ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.26
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t4",
+      "name": "Lucid Mind Fungus Ancestor",
+      "category": "ingredient",
+      "description": "Signature insight ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.3
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t0",
+      "name": "Tri-Essence Body Root",
+      "category": "ingredient",
+      "description": "Signature grouped_body ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t1",
+      "name": "Tri-Essence Body Root Major",
+      "category": "ingredient",
+      "description": "Signature grouped_body ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t2",
+      "name": "Tri-Essence Body Root Elder",
+      "category": "ingredient",
+      "description": "Signature grouped_body ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t3",
+      "name": "Tri-Essence Body Root King",
+      "category": "ingredient",
+      "description": "Signature grouped_body ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t4",
+      "name": "Tri-Essence Body Root Ancestor",
+      "category": "ingredient",
+      "description": "Signature grouped_body ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_qi_crystal_t0",
+      "name": "Tri-Essence Qi Crystal",
+      "category": "material",
+      "description": "Signature grouped_qi ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_qi_crystal_t1",
+      "name": "Tri-Essence Qi Crystal Major",
+      "category": "material",
+      "description": "Signature grouped_qi ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_qi_crystal_t2",
+      "name": "Tri-Essence Qi Crystal Elder",
+      "category": "material",
+      "description": "Signature grouped_qi ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_qi_crystal_t3",
+      "name": "Tri-Essence Qi Crystal King",
+      "category": "material",
+      "description": "Signature grouped_qi ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_qi_crystal_t4",
+      "name": "Tri-Essence Qi Crystal Ancestor",
+      "category": "material",
+      "description": "Signature grouped_qi ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_mind_crystal_t0",
+      "name": "Tri-Essence Mind Crystal",
+      "category": "material",
+      "description": "Signature grouped_mind ingredient (tier 0).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_mind_crystal_t1",
+      "name": "Tri-Essence Mind Crystal Major",
+      "category": "material",
+      "description": "Signature grouped_mind ingredient (tier 1).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 21,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_mind_crystal_t2",
+      "name": "Tri-Essence Mind Crystal Elder",
+      "category": "material",
+      "description": "Signature grouped_mind ingredient (tier 2).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 51,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_mind_crystal_t3",
+      "name": "Tri-Essence Mind Crystal King",
+      "category": "material",
+      "description": "Signature grouped_mind ingredient (tier 3).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 123,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_mind_crystal_t4",
+      "name": "Tri-Essence Mind Crystal Ancestor",
+      "category": "material",
+      "description": "Signature grouped_mind ingredient (tier 4).",
+      "stackLimit": 50,
+      "weight": 0.4,
+      "value": 296,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_golden_root_t0",
+      "name": "Golden Root",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_venom_thorn_t0",
+      "name": "Venom Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_blood_petal_t0",
+      "name": "Blood Petal",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_starfall_flower_t0",
+      "name": "Starfall Flower",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_mountain_vine_t0",
+      "name": "Mountain Vine",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_river_bloom_t0",
+      "name": "River Bloom",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_nightshade_herb_t0",
+      "name": "Nightshade Herb",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_sanguine_stalk_t0",
+      "name": "Sanguine Stalk",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_thunder_fruit_t0",
+      "name": "Thunder Fruit",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_stillwater_seed_t0",
+      "name": "Stillwater Seed",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_cloud_root_t0",
+      "name": "Cloud Root",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_widow_thorn_t0",
+      "name": "Widow Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_vermilion_petal_t0",
+      "name": "Vermilion Petal",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_heavenly_flower_t0",
+      "name": "Heavenly Flower",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_calm_vine_t0",
+      "name": "Calm Vine",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_verdant_bloom_t0",
+      "name": "Verdant Bloom",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 0 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_silver_leaf_t1",
+      "name": "Silver Leaf",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_grave_thorn_t1",
+      "name": "Grave Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.23
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_crimson_flower_t1",
+      "name": "Crimson Flower",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_celestial_vine_t1",
+      "name": "Celestial Vine",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_bedrock_bloom_t1",
+      "name": "Bedrock Bloom",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_jade_herb_t1",
+      "name": "Jade Herb",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_rotheart_stalk_t1",
+      "name": "Rotheart Stalk",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.23
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_gore_fruit_t1",
+      "name": "Gore Fruit",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_void_seed_t1",
+      "name": "Void Seed",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_tortoise_root_t1",
+      "name": "Tortoise Root",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_golden_leaf_t1",
+      "name": "Golden Leaf",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_venom_thorn_t1",
+      "name": "Venom Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.23
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_blood_flower_t1",
+      "name": "Blood Flower",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_starfall_vine_t1",
+      "name": "Starfall Vine",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_mountain_bloom_t1",
+      "name": "Mountain Bloom",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_river_herb_t1",
+      "name": "River Herb",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_nightshade_stalk_t1",
+      "name": "Nightshade Stalk",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.23
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_sanguine_fruit_t1",
+      "name": "Sanguine Fruit",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_thunder_seed_t1",
+      "name": "Thunder Seed",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_stillwater_root_t1",
+      "name": "Stillwater Root",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_cloud_leaf_t1",
+      "name": "Cloud Leaf",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_widow_thorn_t1",
+      "name": "Widow Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 1 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.23
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_amber_petal_t2",
+      "name": "Amber Petal",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_mandrake_thorn_t2",
+      "name": "Mandrake Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.28
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_iron_vine_t2",
+      "name": "Iron Vine",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_aurora_bloom_t2",
+      "name": "Aurora Bloom",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_stone_herb_t2",
+      "name": "Stone Herb",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_moonlit_stalk_t2",
+      "name": "Moonlit Stalk",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_bane_fruit_t2",
+      "name": "Bane Fruit",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.28
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_scarlet_seed_t2",
+      "name": "Scarlet Seed",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_tribulation_root_t2",
+      "name": "Tribulation Root",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_serene_leaf_t2",
+      "name": "Serene Leaf",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_silver_petal_t2",
+      "name": "Silver Petal",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_grave_thorn_t2",
+      "name": "Grave Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.28
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_crimson_vine_t2",
+      "name": "Crimson Vine",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_celestial_bloom_t2",
+      "name": "Celestial Bloom",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_bedrock_herb_t2",
+      "name": "Bedrock Herb",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_jade_stalk_t2",
+      "name": "Jade Stalk",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_rotheart_fruit_t2",
+      "name": "Rotheart Fruit",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.28
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_gore_seed_t2",
+      "name": "Gore Seed",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_void_root_t2",
+      "name": "Void Root",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_tortoise_leaf_t2",
+      "name": "Tortoise Leaf",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_golden_petal_t2",
+      "name": "Golden Petal",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_venom_thorn_t2",
+      "name": "Venom Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 2 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.28
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_cloud_flower_t3",
+      "name": "Cloud Flower",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_widow_thorn_t3",
+      "name": "Widow Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.33
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_vermilion_bloom_t3",
+      "name": "Vermilion Bloom",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_heavenly_herb_t3",
+      "name": "Heavenly Herb",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_calm_stalk_t3",
+      "name": "Calm Stalk",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_verdant_fruit_t3",
+      "name": "Verdant Fruit",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_serpent_seed_t3",
+      "name": "Serpent Seed",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.33
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_war_root_t3",
+      "name": "War Root",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_phantom_leaf_t3",
+      "name": "Phantom Leaf",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_ironroot_petal_t3",
+      "name": "Ironroot Petal",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_amber_flower_t3",
+      "name": "Amber Flower",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_mandrake_thorn_t3",
+      "name": "Mandrake Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.33
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_iron_bloom_t3",
+      "name": "Iron Bloom",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_aurora_herb_t3",
+      "name": "Aurora Herb",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_stone_stalk_t3",
+      "name": "Stone Stalk",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_moonlit_fruit_t3",
+      "name": "Moonlit Fruit",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_bane_seed_t3",
+      "name": "Bane Seed",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.33
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_scarlet_root_t3",
+      "name": "Scarlet Root",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_tribulation_leaf_t3",
+      "name": "Tribulation Leaf",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_serene_petal_t3",
+      "name": "Serene Petal",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_silver_flower_t3",
+      "name": "Silver Flower",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_grave_thorn_t3",
+      "name": "Grave Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 3 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.33
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_golden_vine_t4",
+      "name": "Golden Vine",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_venom_thorn_t4",
+      "name": "Venom Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.38
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_blood_herb_t4",
+      "name": "Blood Herb",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_starfall_stalk_t4",
+      "name": "Starfall Stalk",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_mountain_fruit_t4",
+      "name": "Mountain Fruit",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_river_seed_t4",
+      "name": "River Seed",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_nightshade_root_t4",
+      "name": "Nightshade Root",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.38
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_sanguine_leaf_t4",
+      "name": "Sanguine Leaf",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_thunder_petal_t4",
+      "name": "Thunder Petal",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_stillwater_flower_t4",
+      "name": "Stillwater Flower",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_cloud_vine_t4",
+      "name": "Cloud Vine",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_widow_thorn_t4",
+      "name": "Widow Thorn",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.38
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_vermilion_herb_t4",
+      "name": "Vermilion Herb",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_heavenly_stalk_t4",
+      "name": "Heavenly Stalk",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_calm_fruit_t4",
+      "name": "Calm Fruit",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_verdant_seed_t4",
+      "name": "Verdant Seed",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_serpent_root_t4",
+      "name": "Serpent Root",
+      "category": "ingredient",
+      "description": "A poison plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.38
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_war_leaf_t4",
+      "name": "War Leaf",
+      "category": "ingredient",
+      "description": "A blood plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_phantom_petal_t4",
+      "name": "Phantom Petal",
+      "category": "ingredient",
+      "description": "A spirit plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_ironroot_flower_t4",
+      "name": "Ironroot Flower",
+      "category": "ingredient",
+      "description": "A stabilizing plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_amber_vine_t4",
+      "name": "Amber Vine",
+      "category": "ingredient",
+      "description": "A medicinal plant gathered in tier 4 wilds.",
+      "stackLimit": 50,
+      "weight": 0.07,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_riverbed_iron_ore_t0",
+      "name": "Riverbed Iron Ore",
+      "category": "material",
+      "description": "A ore of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_tideiron_ingot_t0",
+      "name": "Tideiron Ingot",
+      "category": "material",
+      "description": "A metal of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_hollow_geode_t0",
+      "name": "Hollow Geode",
+      "category": "material",
+      "description": "A crystal of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_lead_marrow_shale_t0",
+      "name": "Lead-Marrow Shale",
+      "category": "material",
+      "description": "A mineral toxin of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.28
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_mountain_marble_t0",
+      "name": "Mountain Marble",
+      "category": "material",
+      "description": "A stabilizer of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_deep_copper_vein_t0",
+      "name": "Deep Copper Vein",
+      "category": "material",
+      "description": "A ore of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_cloudforge_alloy_t0",
+      "name": "Cloudforge Alloy",
+      "category": "material",
+      "description": "A metal of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_echo_prism_t0",
+      "name": "Echo Prism",
+      "category": "material",
+      "description": "A crystal of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_mercury_ore_t0",
+      "name": "Mercury Ore",
+      "category": "material",
+      "description": "A mineral toxin of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.28
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_qing_stone_t0",
+      "name": "Qing Stone",
+      "category": "material",
+      "description": "A stabilizer of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_rustred_tin_chunk_t0",
+      "name": "Rustred Tin Chunk",
+      "category": "material",
+      "description": "A ore of tier 0 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_ember_tin_chunk_t1",
+      "name": "Ember Tin Chunk",
+      "category": "material",
+      "description": "A ore of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_sunspun_bar_t1",
+      "name": "Sunspun Bar",
+      "category": "material",
+      "description": "A metal of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_lumen_crystal_t1",
+      "name": "Lumen Crystal",
+      "category": "material",
+      "description": "A crystal of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_cinnabar_marrow_t1",
+      "name": "Cinnabar Marrow",
+      "category": "material",
+      "description": "A mineral toxin of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.31
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_anchoring_jade_t1",
+      "name": "Anchoring Jade",
+      "category": "material",
+      "description": "A stabilizer of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_riverbed_nickel_ore_t1",
+      "name": "Riverbed Nickel Ore",
+      "category": "material",
+      "description": "A ore of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_tideiron_essence_t1",
+      "name": "Tideiron Essence",
+      "category": "material",
+      "description": "A metal of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_hollow_shard_t1",
+      "name": "Hollow Shard",
+      "category": "material",
+      "description": "A crystal of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_lead_marrow_vein_t1",
+      "name": "Lead-Marrow Vein",
+      "category": "material",
+      "description": "A mineral toxin of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.31
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_mountain_tablet_t1",
+      "name": "Mountain Tablet",
+      "category": "material",
+      "description": "A stabilizer of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_deep_iron_ore_t1",
+      "name": "Deep Iron Ore",
+      "category": "material",
+      "description": "A ore of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_cloudforge_ingot_t1",
+      "name": "Cloudforge Ingot",
+      "category": "material",
+      "description": "A metal of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_echo_geode_t1",
+      "name": "Echo Geode",
+      "category": "material",
+      "description": "A crystal of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_mercury_shale_t1",
+      "name": "Mercury Shale",
+      "category": "material",
+      "description": "A mineral toxin of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.31
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_qing_marble_t1",
+      "name": "Qing Marble",
+      "category": "material",
+      "description": "A stabilizer of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_rustred_copper_vein_t1",
+      "name": "Rustred Copper Vein",
+      "category": "material",
+      "description": "A ore of tier 1 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_frost_iron_ore_t2",
+      "name": "Frost Iron Ore",
+      "category": "material",
+      "description": "A ore of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_nightsteel_ingot_t2",
+      "name": "Nightsteel Ingot",
+      "category": "material",
+      "description": "A metal of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_prism_geode_t2",
+      "name": "Prism Geode",
+      "category": "material",
+      "description": "A crystal of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_widowite_shale_t2",
+      "name": "Widowite Shale",
+      "category": "material",
+      "description": "A mineral toxin of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.34
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_deep_marble_t2",
+      "name": "Deep Marble",
+      "category": "material",
+      "description": "A stabilizer of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_ember_copper_vein_t2",
+      "name": "Ember Copper Vein",
+      "category": "material",
+      "description": "A ore of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_sunspun_alloy_t2",
+      "name": "Sunspun Alloy",
+      "category": "material",
+      "description": "A metal of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_lumen_prism_t2",
+      "name": "Lumen Prism",
+      "category": "material",
+      "description": "A crystal of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_cinnabar_ore_t2",
+      "name": "Cinnabar Ore",
+      "category": "material",
+      "description": "A mineral toxin of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.34
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_anchoring_stone_t2",
+      "name": "Anchoring Stone",
+      "category": "material",
+      "description": "A stabilizer of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_riverbed_tin_chunk_t2",
+      "name": "Riverbed Tin Chunk",
+      "category": "material",
+      "description": "A ore of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_tideiron_bar_t2",
+      "name": "Tideiron Bar",
+      "category": "material",
+      "description": "A metal of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_hollow_crystal_t2",
+      "name": "Hollow Crystal",
+      "category": "material",
+      "description": "A crystal of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_lead_marrow_marrow_t2",
+      "name": "Lead-Marrow Marrow",
+      "category": "material",
+      "description": "A mineral toxin of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.34
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_mountain_jade_t2",
+      "name": "Mountain Jade",
+      "category": "material",
+      "description": "A stabilizer of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_deep_nickel_ore_t2",
+      "name": "Deep Nickel Ore",
+      "category": "material",
+      "description": "A ore of tier 2 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_gloom_tin_chunk_t3",
+      "name": "Gloom Tin Chunk",
+      "category": "material",
+      "description": "A ore of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_dawn_bar_t3",
+      "name": "Dawn Bar",
+      "category": "material",
+      "description": "A metal of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_aurora_crystal_t3",
+      "name": "Aurora Crystal",
+      "category": "material",
+      "description": "A crystal of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_grave_marrow_t3",
+      "name": "Grave Marrow",
+      "category": "material",
+      "description": "A mineral toxin of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.37
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_serene_jade_t3",
+      "name": "Serene Jade",
+      "category": "material",
+      "description": "A stabilizer of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_frost_nickel_ore_t3",
+      "name": "Frost Nickel Ore",
+      "category": "material",
+      "description": "A ore of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_nightsteel_essence_t3",
+      "name": "Nightsteel Essence",
+      "category": "material",
+      "description": "A metal of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_prism_shard_t3",
+      "name": "Prism Shard",
+      "category": "material",
+      "description": "A crystal of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_widowite_vein_t3",
+      "name": "Widowite Vein",
+      "category": "material",
+      "description": "A mineral toxin of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.37
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_deep_tablet_t3",
+      "name": "Deep Tablet",
+      "category": "material",
+      "description": "A stabilizer of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_ember_iron_ore_t3",
+      "name": "Ember Iron Ore",
+      "category": "material",
+      "description": "A ore of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_sunspun_ingot_t3",
+      "name": "Sunspun Ingot",
+      "category": "material",
+      "description": "A metal of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_lumen_geode_t3",
+      "name": "Lumen Geode",
+      "category": "material",
+      "description": "A crystal of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_cinnabar_shale_t3",
+      "name": "Cinnabar Shale",
+      "category": "material",
+      "description": "A mineral toxin of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.37
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_anchoring_marble_t3",
+      "name": "Anchoring Marble",
+      "category": "material",
+      "description": "A stabilizer of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_riverbed_copper_vein_t3",
+      "name": "Riverbed Copper Vein",
+      "category": "material",
+      "description": "A ore of tier 3 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_cinder_iron_ore_t4",
+      "name": "Cinder Iron Ore",
+      "category": "material",
+      "description": "A ore of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_void_ingot_t4",
+      "name": "Void Ingot",
+      "category": "material",
+      "description": "A metal of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_soul_geode_t4",
+      "name": "Soul Geode",
+      "category": "material",
+      "description": "A crystal of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_bitter_shale_t4",
+      "name": "Bitter Shale",
+      "category": "material",
+      "description": "A mineral toxin of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.4
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_still_marble_t4",
+      "name": "Still Marble",
+      "category": "material",
+      "description": "A stabilizer of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_gloom_copper_vein_t4",
+      "name": "Gloom Copper Vein",
+      "category": "material",
+      "description": "A ore of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_dawn_alloy_t4",
+      "name": "Dawn Alloy",
+      "category": "material",
+      "description": "A metal of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_aurora_prism_t4",
+      "name": "Aurora Prism",
+      "category": "material",
+      "description": "A crystal of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_grave_ore_t4",
+      "name": "Grave Ore",
+      "category": "material",
+      "description": "A mineral toxin of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.4
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_serene_stone_t4",
+      "name": "Serene Stone",
+      "category": "material",
+      "description": "A stabilizer of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_frost_tin_chunk_t4",
+      "name": "Frost Tin Chunk",
+      "category": "material",
+      "description": "A ore of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_nightsteel_bar_t4",
+      "name": "Nightsteel Bar",
+      "category": "material",
+      "description": "A metal of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_prism_crystal_t4",
+      "name": "Prism Crystal",
+      "category": "material",
+      "description": "A crystal of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.25,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_min_widowite_marrow_t4",
+      "name": "Widowite Marrow",
+      "category": "material",
+      "description": "A mineral toxin of tier 4 deposits.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.4
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ironhide_hide_t0",
+      "name": "Ironhide Hide",
+      "category": "material",
+      "description": "A tier 0 beast resource: hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ember_ox_meat_t0",
+      "name": "Ember Ox Meat",
+      "category": "ingredient",
+      "description": "A tier 0 beast resource: meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_venomback_venom_gland_t0",
+      "name": "Venomback Venom Gland",
+      "category": "material",
+      "description": "A tier 0 beast resource: gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.22
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_grave_rot_fungus_t0",
+      "name": "Grave Rot Fungus",
+      "category": "ingredient",
+      "description": "A tier 0 beast resource: fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ember_drake_core_t0",
+      "name": "Ember Drake Core",
+      "category": "material",
+      "description": "A tier 0 beast resource: core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.06
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_mistfox_hide_t0",
+      "name": "Mistfox Hide",
+      "category": "material",
+      "description": "A tier 0 beast resource: part hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 7,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_storm_stag_meat_t0",
+      "name": "Storm Stag Meat",
+      "category": "ingredient",
+      "description": "A tier 0 beast resource: part meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_dusk_scorpion_gallbladder_t0",
+      "name": "Dusk Scorpion Gallbladder",
+      "category": "material",
+      "description": "A tier 0 beast resource: part gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.22
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_rotheart_cap_t0",
+      "name": "Rotheart Cap",
+      "category": "ingredient",
+      "description": "A tier 0 beast resource: part fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 8,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_stormwolf_hide_t1",
+      "name": "Stormwolf Hide",
+      "category": "material",
+      "description": "A tier 1 beast resource: hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_moon_carp_meat_t1",
+      "name": "Moon Carp Meat",
+      "category": "ingredient",
+      "description": "A tier 1 beast resource: meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_grave_toad_venom_gland_t1",
+      "name": "Grave Toad Venom Gland",
+      "category": "material",
+      "description": "A tier 1 beast resource: gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.27
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_soul_lantern_fungus_t1",
+      "name": "Soul Lantern Fungus",
+      "category": "ingredient",
+      "description": "A tier 1 beast resource: fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_gloom_matriarch_core_t1",
+      "name": "Gloom Matriarch Core",
+      "category": "material",
+      "description": "A tier 1 beast resource: core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 20,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_river_hide_t1",
+      "name": "River Hide",
+      "category": "material",
+      "description": "A tier 1 beast resource: part hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ember_ox_meat_t1",
+      "name": "Ember Ox Meat",
+      "category": "ingredient",
+      "description": "A tier 1 beast resource: part meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 19,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_venomback_gallbladder_t1",
+      "name": "Venomback Gallbladder",
+      "category": "material",
+      "description": "A tier 1 beast resource: part gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.27
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_grave_rot_cap_t1",
+      "name": "Grave Rot Cap",
+      "category": "ingredient",
+      "description": "A tier 1 beast resource: part fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ember_drake_core_t1",
+      "name": "Ember Drake Core",
+      "category": "material",
+      "description": "A tier 1 beast resource: part core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_storm_pearl_t1",
+      "name": "Storm Pearl",
+      "category": "material",
+      "description": "A tier 1 beast resource: part pearl.",
+      "stackLimit": 50,
+      "weight": 0.1,
+      "value": 17,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_mistfox_hide_t2",
+      "name": "Mistfox Hide",
+      "category": "material",
+      "description": "A tier 2 beast resource: hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_jade_deer_meat_t2",
+      "name": "Jade Deer Meat",
+      "category": "ingredient",
+      "description": "A tier 2 beast resource: meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_frost_python_venom_gland_t2",
+      "name": "Frost Python Venom Gland",
+      "category": "material",
+      "description": "A tier 2 beast resource: gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.32
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_pale_witch_fungus_t2",
+      "name": "Pale Witch Fungus",
+      "category": "ingredient",
+      "description": "A tier 2 beast resource: fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.22
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_sky_tyrant_core_t2",
+      "name": "Sky Tyrant Core",
+      "category": "material",
+      "description": "A tier 2 beast resource: core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_stoneback_hide_t2",
+      "name": "Stoneback Hide",
+      "category": "material",
+      "description": "A tier 2 beast resource: part hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_moon_carp_meat_t2",
+      "name": "Moon Carp Meat",
+      "category": "ingredient",
+      "description": "A tier 2 beast resource: part meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_grave_toad_gallbladder_t2",
+      "name": "Grave Toad Gallbladder",
+      "category": "material",
+      "description": "A tier 2 beast resource: part gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.32
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_soul_lantern_cap_t2",
+      "name": "Soul Lantern Cap",
+      "category": "ingredient",
+      "description": "A tier 2 beast resource: part fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.22
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_gloom_matriarch_core_t2",
+      "name": "Gloom Matriarch Core",
+      "category": "material",
+      "description": "A tier 2 beast resource: part core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 42,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_mist_pearl_t2",
+      "name": "Mist Pearl",
+      "category": "material",
+      "description": "A tier 2 beast resource: part pearl.",
+      "stackLimit": 50,
+      "weight": 0.1,
+      "value": 45,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_sky_shell_t2",
+      "name": "Sky Shell",
+      "category": "material",
+      "description": "A tier 2 beast resource: part shell.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_moon_feather_t2",
+      "name": "Moon Feather",
+      "category": "material",
+      "description": "A tier 2 beast resource: part feather.",
+      "stackLimit": 50,
+      "weight": 0.1,
+      "value": 48,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_river_hide_t3",
+      "name": "River Hide",
+      "category": "material",
+      "description": "A tier 3 beast resource: hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_cinder_ram_meat_t3",
+      "name": "Cinder Ram Meat",
+      "category": "ingredient",
+      "description": "A tier 3 beast resource: meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ember_toad_venom_gland_t3",
+      "name": "Ember Toad Venom Gland",
+      "category": "material",
+      "description": "A tier 3 beast resource: gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.37
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_corpse_fungus_t3",
+      "name": "Corpse Fungus",
+      "category": "ingredient",
+      "description": "A tier 3 beast resource: fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.26
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_deep_horror_core_t3",
+      "name": "Deep Horror Core",
+      "category": "material",
+      "description": "A tier 3 beast resource: core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_embermane_hide_t3",
+      "name": "Embermane Hide",
+      "category": "material",
+      "description": "A tier 3 beast resource: part hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_jade_deer_meat_t3",
+      "name": "Jade Deer Meat",
+      "category": "ingredient",
+      "description": "A tier 3 beast resource: part meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_frost_python_gallbladder_t3",
+      "name": "Frost Python Gallbladder",
+      "category": "material",
+      "description": "A tier 3 beast resource: part gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.37
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_pale_witch_cap_t3",
+      "name": "Pale Witch Cap",
+      "category": "ingredient",
+      "description": "A tier 3 beast resource: part fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.26
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_sky_tyrant_core_t3",
+      "name": "Sky Tyrant Core",
+      "category": "material",
+      "description": "A tier 3 beast resource: part core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ember_pearl_t3",
+      "name": "Ember Pearl",
+      "category": "material",
+      "description": "A tier 3 beast resource: part pearl.",
+      "stackLimit": 50,
+      "weight": 0.1,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_river_shell_t3",
+      "name": "River Shell",
+      "category": "material",
+      "description": "A tier 3 beast resource: part shell.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_cliff_feather_t3",
+      "name": "Cliff Feather",
+      "category": "material",
+      "description": "A tier 3 beast resource: part feather.",
+      "stackLimit": 50,
+      "weight": 0.1,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_storm_antler_t3",
+      "name": "Storm Antler",
+      "category": "material",
+      "description": "A tier 3 beast resource: part antler.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_embermane_hide_t3_2",
+      "name": "Embermane Hide",
+      "category": "material",
+      "description": "A tier 3 beast resource: hide2.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 108,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_frost_python_gallbladder_t3_2",
+      "name": "Frost Python Gallbladder",
+      "category": "material",
+      "description": "A tier 3 beast resource: gland2.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 116,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.37
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_pale_witch_cap_t3_2",
+      "name": "Pale Witch Cap",
+      "category": "ingredient",
+      "description": "A tier 3 beast resource: fungus2.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 101,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.26
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_stoneback_hide_t4",
+      "name": "Stoneback Hide",
+      "category": "material",
+      "description": "A tier 4 beast resource: hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.16
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_mist_elk_meat_t4",
+      "name": "Mist Elk Meat",
+      "category": "ingredient",
+      "description": "A tier 4 beast resource: meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.16
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_night_widow_venom_gland_t4",
+      "name": "Night Widow Venom Gland",
+      "category": "material",
+      "description": "A tier 4 beast resource: gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.42
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_duskcap_fungus_t4",
+      "name": "Duskcap Fungus",
+      "category": "ingredient",
+      "description": "A tier 4 beast resource: fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.3
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ancient_wyrm_core_t4",
+      "name": "Ancient Wyrm Core",
+      "category": "material",
+      "description": "A tier 4 beast resource: core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_frostpelt_hide_t4",
+      "name": "Frostpelt Hide",
+      "category": "material",
+      "description": "A tier 4 beast resource: part hide.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.16
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_cinder_ram_meat_t4",
+      "name": "Cinder Ram Meat",
+      "category": "ingredient",
+      "description": "A tier 4 beast resource: part meat.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.16
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ember_toad_gallbladder_t4",
+      "name": "Ember Toad Gallbladder",
+      "category": "material",
+      "description": "A tier 4 beast resource: part gland.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 280,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.42
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_corpse_cap_t4",
+      "name": "Corpse Cap",
+      "category": "ingredient",
+      "description": "A tier 4 beast resource: part fungus.",
+      "stackLimit": 50,
+      "weight": 0.15,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.3
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_deep_horror_core_t4",
+      "name": "Deep Horror Core",
+      "category": "material",
+      "description": "A tier 4 beast resource: part core.",
+      "stackLimit": 50,
+      "weight": 0.3,
+      "value": 261,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_sky_pearl_t4",
+      "name": "Sky Pearl",
+      "category": "material",
+      "description": "A tier 4 beast resource: part pearl.",
+      "stackLimit": 50,
+      "weight": 0.1,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_moon_shell_t4",
+      "name": "Moon Shell",
+      "category": "material",
+      "description": "A tier 4 beast resource: part shell.",
+      "stackLimit": 50,
+      "weight": 0.6,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "mineral": 0.18
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_jade_feather_t4",
+      "name": "Jade Feather",
+      "category": "material",
+      "description": "A tier 4 beast resource: part feather.",
+      "stackLimit": 50,
+      "weight": 0.1,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.16
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_mist_antler_t4",
+      "name": "Mist Antler",
+      "category": "material",
+      "description": "A tier 4 beast resource: part antler.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.16
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_frostpelt_hide_t4_2",
+      "name": "Frostpelt Hide",
+      "category": "material",
+      "description": "A tier 4 beast resource: hide2.",
+      "stackLimit": 50,
+      "weight": 0.8,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.16
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_prim_ember_toad_gallbladder_t4_2",
+      "name": "Ember Toad Gallbladder",
+      "category": "material",
+      "description": "A tier 4 beast resource: gland2.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 242,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "venom": 0.42
+      },
+      "organic": true
+    },
+    {
+      "id": "demonic_blood_tier_0",
+      "name": "Tier 0 Demonic Blood Essence",
+      "category": "material",
+      "description": "Blood drawn from a demonic-tainted corpse; it hums with corruption.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 9,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.2,
+        "demonic": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "demonic_blood_tier_1",
+      "name": "Tier 1 Demonic Blood Essence",
+      "category": "material",
+      "description": "Blood drawn from a demonic-tainted corpse; it hums with corruption.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 22,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.25,
+        "demonic": 0.21
+      },
+      "organic": true
+    },
+    {
+      "id": "demonic_blood_tier_2",
+      "name": "Tier 2 Demonic Blood Essence",
+      "category": "material",
+      "description": "Blood drawn from a demonic-tainted corpse; it hums with corruption.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 53,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.3,
+        "demonic": 0.27
+      },
+      "organic": true
+    },
+    {
+      "id": "demonic_blood_tier_3",
+      "name": "Tier 3 Demonic Blood Essence",
+      "category": "material",
+      "description": "Blood drawn from a demonic-tainted corpse; it hums with corruption.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 129,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.35,
+        "demonic": 0.33
+      },
+      "organic": true
+    },
+    {
+      "id": "demonic_blood_tier_4",
+      "name": "Tier 4 Demonic Blood Essence",
+      "category": "material",
+      "description": "Blood drawn from a demonic-tainted corpse; it hums with corruption.",
+      "stackLimit": 50,
+      "weight": 0.5,
+      "value": 309,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.4,
+        "demonic": 0.39
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t0_seeds",
+      "name": "Windwhisper Grass Seeds",
+      "category": "material",
+      "description": "Seeds of Windwhisper Grass.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t0_seeds",
+      "name": "Crimson Bloodvine Heart Seeds",
+      "category": "material",
+      "description": "Seeds of Crimson Bloodvine Heart.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t0_seeds",
+      "name": "Nine-Petal Spirit Lotus Seeds",
+      "category": "material",
+      "description": "Seeds of Nine-Petal Spirit Lotus.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t0_seeds",
+      "name": "Soul Lantern Fungus Seeds",
+      "category": "material",
+      "description": "Seeds of Soul Lantern Fungus.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t0_seeds",
+      "name": "Golden Tonic Root Seeds",
+      "category": "material",
+      "description": "Seeds of Golden Tonic Root.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t0_seeds",
+      "name": "Yangfire Root Seeds",
+      "category": "material",
+      "description": "Seeds of Yangfire Root.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t0_seeds",
+      "name": "Lucid Mind Fungus Seeds",
+      "category": "material",
+      "description": "Seeds of Lucid Mind Fungus.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t0_seeds",
+      "name": "Tri-Essence Body Root Seeds",
+      "category": "material",
+      "description": "Seeds of Tri-Essence Body Root.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_golden_root_t0_seeds",
+      "name": "Golden Root Seeds",
+      "category": "material",
+      "description": "Seeds of Golden Root.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_venom_thorn_t0_seeds",
+      "name": "Venom Thorn Seeds",
+      "category": "material",
+      "description": "Seeds of Venom Thorn.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_blood_petal_t0_seeds",
+      "name": "Blood Petal Seeds",
+      "category": "material",
+      "description": "Seeds of Blood Petal.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_starfall_flower_t0_seeds",
+      "name": "Starfall Flower Seeds",
+      "category": "material",
+      "description": "Seeds of Starfall Flower.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 5,
+      "rarity": "common",
+      "tier": 0,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t1_seeds",
+      "name": "Windwhisper Grass Major Seeds",
+      "category": "material",
+      "description": "Seeds of Windwhisper Grass Major.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t1_seeds",
+      "name": "Crimson Bloodvine Heart Major Seeds",
+      "category": "material",
+      "description": "Seeds of Crimson Bloodvine Heart Major.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t1_seeds",
+      "name": "Nine-Petal Spirit Lotus Major Seeds",
+      "category": "material",
+      "description": "Seeds of Nine-Petal Spirit Lotus Major.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t1_seeds",
+      "name": "Soul Lantern Fungus Major Seeds",
+      "category": "material",
+      "description": "Seeds of Soul Lantern Fungus Major.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t1_seeds",
+      "name": "Golden Tonic Root Major Seeds",
+      "category": "material",
+      "description": "Seeds of Golden Tonic Root Major.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t1_seeds",
+      "name": "Yangfire Root Major Seeds",
+      "category": "material",
+      "description": "Seeds of Yangfire Root Major.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t1_seeds",
+      "name": "Lucid Mind Fungus Major Seeds",
+      "category": "material",
+      "description": "Seeds of Lucid Mind Fungus Major.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t1_seeds",
+      "name": "Tri-Essence Body Root Major Seeds",
+      "category": "material",
+      "description": "Seeds of Tri-Essence Body Root Major.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_silver_leaf_t1_seeds",
+      "name": "Silver Leaf Seeds",
+      "category": "material",
+      "description": "Seeds of Silver Leaf.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_grave_thorn_t1_seeds",
+      "name": "Grave Thorn Seeds",
+      "category": "material",
+      "description": "Seeds of Grave Thorn.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_crimson_flower_t1_seeds",
+      "name": "Crimson Flower Seeds",
+      "category": "material",
+      "description": "Seeds of Crimson Flower.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_celestial_vine_t1_seeds",
+      "name": "Celestial Vine Seeds",
+      "category": "material",
+      "description": "Seeds of Celestial Vine.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 9,
+      "rarity": "uncommon",
+      "tier": 1,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t2_seeds",
+      "name": "Windwhisper Grass Elder Seeds",
+      "category": "material",
+      "description": "Seeds of Windwhisper Grass Elder.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t2_seeds",
+      "name": "Crimson Bloodvine Heart Elder Seeds",
+      "category": "material",
+      "description": "Seeds of Crimson Bloodvine Heart Elder.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t2_seeds",
+      "name": "Nine-Petal Spirit Lotus Elder Seeds",
+      "category": "material",
+      "description": "Seeds of Nine-Petal Spirit Lotus Elder.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t2_seeds",
+      "name": "Soul Lantern Fungus Elder Seeds",
+      "category": "material",
+      "description": "Seeds of Soul Lantern Fungus Elder.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t2_seeds",
+      "name": "Golden Tonic Root Elder Seeds",
+      "category": "material",
+      "description": "Seeds of Golden Tonic Root Elder.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t2_seeds",
+      "name": "Yangfire Root Elder Seeds",
+      "category": "material",
+      "description": "Seeds of Yangfire Root Elder.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t2_seeds",
+      "name": "Lucid Mind Fungus Elder Seeds",
+      "category": "material",
+      "description": "Seeds of Lucid Mind Fungus Elder.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t2_seeds",
+      "name": "Tri-Essence Body Root Elder Seeds",
+      "category": "material",
+      "description": "Seeds of Tri-Essence Body Root Elder.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_amber_petal_t2_seeds",
+      "name": "Amber Petal Seeds",
+      "category": "material",
+      "description": "Seeds of Amber Petal.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_mandrake_thorn_t2_seeds",
+      "name": "Mandrake Thorn Seeds",
+      "category": "material",
+      "description": "Seeds of Mandrake Thorn.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_iron_vine_t2_seeds",
+      "name": "Iron Vine Seeds",
+      "category": "material",
+      "description": "Seeds of Iron Vine.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_aurora_bloom_t2_seeds",
+      "name": "Aurora Bloom Seeds",
+      "category": "material",
+      "description": "Seeds of Aurora Bloom.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 13,
+      "rarity": "rare",
+      "tier": 2,
+      "currency": "gold",
+      "toxins": {
+        "plant": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t3_seeds",
+      "name": "Windwhisper Grass King Seeds",
+      "category": "material",
+      "description": "Seeds of Windwhisper Grass King.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t3_seeds",
+      "name": "Crimson Bloodvine Heart King Seeds",
+      "category": "material",
+      "description": "Seeds of Crimson Bloodvine Heart King.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t3_seeds",
+      "name": "Nine-Petal Spirit Lotus King Seeds",
+      "category": "material",
+      "description": "Seeds of Nine-Petal Spirit Lotus King.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t3_seeds",
+      "name": "Soul Lantern Fungus King Seeds",
+      "category": "material",
+      "description": "Seeds of Soul Lantern Fungus King.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t3_seeds",
+      "name": "Golden Tonic Root King Seeds",
+      "category": "material",
+      "description": "Seeds of Golden Tonic Root King.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t3_seeds",
+      "name": "Yangfire Root King Seeds",
+      "category": "material",
+      "description": "Seeds of Yangfire Root King.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t3_seeds",
+      "name": "Lucid Mind Fungus King Seeds",
+      "category": "material",
+      "description": "Seeds of Lucid Mind Fungus King.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t3_seeds",
+      "name": "Tri-Essence Body Root King Seeds",
+      "category": "material",
+      "description": "Seeds of Tri-Essence Body Root King.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_cloud_flower_t3_seeds",
+      "name": "Cloud Flower Seeds",
+      "category": "material",
+      "description": "Seeds of Cloud Flower.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_widow_thorn_t3_seeds",
+      "name": "Widow Thorn Seeds",
+      "category": "material",
+      "description": "Seeds of Widow Thorn.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_vermilion_bloom_t3_seeds",
+      "name": "Vermilion Bloom Seeds",
+      "category": "material",
+      "description": "Seeds of Vermilion Bloom.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_heavenly_herb_t3_seeds",
+      "name": "Heavenly Herb Seeds",
+      "category": "material",
+      "description": "Seeds of Heavenly Herb.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 17,
+      "rarity": "rare",
+      "tier": 3,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.11
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_windwhisper_grass_t4_seeds",
+      "name": "Windwhisper Grass Ancestor Seeds",
+      "category": "material",
+      "description": "Seeds of Windwhisper Grass Ancestor.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_crimson_bloodvine_heart_t4_seeds",
+      "name": "Crimson Bloodvine Heart Ancestor Seeds",
+      "category": "material",
+      "description": "Seeds of Crimson Bloodvine Heart Ancestor.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_nine_petal_spirit_lotus_t4_seeds",
+      "name": "Nine-Petal Spirit Lotus Ancestor Seeds",
+      "category": "material",
+      "description": "Seeds of Nine-Petal Spirit Lotus Ancestor.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_soul_lantern_fungus_t4_seeds",
+      "name": "Soul Lantern Fungus Ancestor Seeds",
+      "category": "material",
+      "description": "Seeds of Soul Lantern Fungus Ancestor.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_golden_tonic_root_t4_seeds",
+      "name": "Golden Tonic Root Ancestor Seeds",
+      "category": "material",
+      "description": "Seeds of Golden Tonic Root Ancestor.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_yangfire_root_t4_seeds",
+      "name": "Yangfire Root Ancestor Seeds",
+      "category": "material",
+      "description": "Seeds of Yangfire Root Ancestor.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_lucid_mind_fungus_t4_seeds",
+      "name": "Lucid Mind Fungus Ancestor Seeds",
+      "category": "material",
+      "description": "Seeds of Lucid Mind Fungus Ancestor.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "sig_tri_body_root_t4_seeds",
+      "name": "Tri-Essence Body Root Ancestor Seeds",
+      "category": "material",
+      "description": "Seeds of Tri-Essence Body Root Ancestor.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_golden_vine_t4_seeds",
+      "name": "Golden Vine Seeds",
+      "category": "material",
+      "description": "Seeds of Golden Vine.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_venom_thorn_t4_seeds",
+      "name": "Venom Thorn Seeds",
+      "category": "material",
+      "description": "Seeds of Venom Thorn.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_blood_herb_t4_seeds",
+      "name": "Blood Herb Seeds",
+      "category": "material",
+      "description": "Seeds of Blood Herb.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    },
+    {
+      "id": "codex_plant_starfall_stalk_t4_seeds",
+      "name": "Starfall Stalk Seeds",
+      "category": "material",
+      "description": "Seeds of Starfall Stalk.",
+      "stackLimit": 99,
+      "weight": 0.02,
+      "value": 21,
+      "rarity": "precious",
+      "tier": 4,
+      "currency": "spirit_stones",
+      "toxins": {
+        "plant": 0.13
+      },
+      "organic": true
+    }
+  ]
+}

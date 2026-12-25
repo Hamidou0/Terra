@@ -73,6 +73,10 @@ struct AnatomyNodeDefinition {
     bool healthPool{true};
     bool targetable{true};
     bool meridianChannel{false};
+    // Explicit vitality (0 is a defined value for blood) + blood-pool flag.
+    double vitality{0.0};
+    bool vitalityDefined{false};
+    bool bloodNode{false};
     double baseMeridianQuality{1.0};
     std::unordered_map<std::string, double> effects;
 };
@@ -208,6 +212,9 @@ struct MethodDefinition {
     bool moonlightRequired{false};
     double qiSensitivity{1.0};
     double elementSensitivity{1.0};
+    // Per-hazard resistance fraction (0..0.8): each active hazard is mitigated
+    // independently, never aggregated across hazards.
+    std::unordered_map<std::string, double> hazardResistances;
     // Sunlight / Yang / Yin response. Positive favours the condition, negative
     // is drained by it; values are multiplied against the local balance.
     double sunlightAffinity{0.0};
@@ -313,6 +320,24 @@ struct TechniqueDefinition {
     double yangAffinity{0.0};
     double yinAffinity{0.0};
     bool hasEnvironmentProfile{false};
+    // Blood/toxin technique effects (v56).
+    double bleedChance{0.0};
+    double bleedAmount{0.0};
+    std::string toxinType;
+    double toxinChance{0.0};
+    double toxinAmount{0.0};
+    double bloodCostPercent{0.0};
+    double bloodRestorePercent{0.0};
+    double bloodDrainPercent{0.0};
+};
+
+struct ToxinTypeDefinition {
+    std::string id;
+    std::string name;
+    std::string description;
+    double bloodDamageRate{0.0};
+    double naturalClearPerTick{0.0};
+    std::string treatmentTag;
 };
 
 struct UtilitySkillDefinition {
@@ -426,7 +451,7 @@ struct CombatStyleUnlockDefinition {
 struct CombatStyleDefinition {
     std::string id;
     std::string name;
-    // weapon, unarmed, or elemental
+    // weapon, unarmed, elemental, or blood
     std::string category;
     std::string description;
     // Required element for elemental styles. Empty for weapon/unarmed styles.
@@ -445,6 +470,12 @@ struct WeaponProfileDefinition {
     std::string combatStyleId;
     double damageFactor{1.0};
     double speedFactor{1.0};
+    double bleedChance{0.0};
+    double bleedAmount{0.0};
+    std::string toxinType;
+    double toxinChance{0.0};
+    double toxinAmount{0.0};
+    double bloodSpellPower{0.0};
 };
 
 struct ActivityDefinition {
@@ -687,6 +718,8 @@ struct TownNpcDefinition {
     std::vector<std::string> teachingKnowledgeLists;
     // Combat styles this NPC formally trains, mapped to the NPC's rank.
     std::unordered_map<std::string, int> combatStyleLevels;
+    // Demonic-tainted: corpse yields demonic blood on harvest.
+    bool demonicBlood{false};
     // Explicit per-style training offers. These are the source of truth for
     // trainer currency, rank cap, and lesson costs.
     std::vector<CombatStyleTrainingOffer> combatStyleOffers;
@@ -844,6 +877,32 @@ struct LocationDefinition {
     std::vector<std::string> gatherPoolIds;
 };
 
+// Data-driven terrain hazard (data/terrain_hazards.json). Exposure effects
+// describe direct burn integrity damage and/or toxin load applied once per
+// 10-minute tick; all runtime tuning stays in data, never in engine code.
+struct HazardEffectDefinition {
+    std::string kind;                    // burn | toxin
+    std::string target{"all_anatomy"};   // all_anatomy | torso | node id
+    std::string injuryType{"environmental_burn"};
+    std::string toxinType;               // toxin_types.json id for toxin effects
+    double basePerTick{0.0};             // burn integrity damage per tick
+    double baseLoadPerTick{0.0};         // toxin load per tick
+};
+
+struct HazardDefinition {
+    std::string id;
+    std::string name;
+    std::string category{"environmental"}; // burn | toxin | mixed | environmental
+    std::vector<HazardEffectDefinition> effects;
+    double referenceQi{0.6};
+    double qiExponent{1.15};
+    double minQiMultiplier{0.35};
+    double maxQiMultiplier{2.5};
+    double minEntryTickFraction{1.0};
+    bool appliesWhileStanding{true};
+    bool appliesOnTraversal{true};
+};
+
 // Fantasy biome used by the regional world map and generated local wilds.
 struct BiomeDefinition {
     std::string id;
@@ -962,6 +1021,8 @@ struct EnemyProfileDefinition {
     int tierMax{0};
     double attributeScale{1.0};
     std::vector<std::string> techniqueIds;
+    // Demonic-tainted profile (data marker for demonic blood sources).
+    bool demonicBlood{false};
     std::string lootTableId;
     // Optional item budget used for generated gear/techniques (empty = derive
     // from kind, faction and clamped realm tier).

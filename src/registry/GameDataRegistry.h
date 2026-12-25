@@ -35,6 +35,8 @@ public:
     const std::vector<TechniqueDefinition>& techniques() const { return techniques_; }
     const std::vector<CombatStyleDefinition>& combatStyles() const { return combatStyles_; }
     const std::vector<WeaponProfileDefinition>& weaponProfiles() const { return weaponProfiles_; }
+    const std::vector<ToxinTypeDefinition>& toxinTypes() const { return toxinTypes_; }
+    const ToxinTypeDefinition* toxinType(const std::string& id) const;
     const WeaponProfileDefinition* weaponProfile(const std::string& id) const;
     const std::vector<UtilitySkillDefinition>& utilitySkills() const { return utilitySkills_; }
     const std::vector<OrganizationDefinition>& organizations() const { return organizations_; }
@@ -53,6 +55,8 @@ public:
     const LocationDefinition* location(const std::string& id) const;
     const std::vector<BiomeDefinition>& biomes() const { return biomes_; }
     const BiomeDefinition* biome(const std::string& id) const;
+    const std::vector<HazardDefinition>& hazards() const { return hazards_; }
+    const HazardDefinition* hazard(const std::string& id) const;
     const std::vector<QuestDefinition>& quests() const { return quests_; }
     const QuestDefinition* quest(const std::string& id) const;
     const std::vector<PropertyDefinition>& properties() const { return properties_; }
@@ -110,6 +114,7 @@ private:
     std::vector<TechniqueDefinition> techniques_;
     std::vector<CombatStyleDefinition> combatStyles_;
     std::vector<WeaponProfileDefinition> weaponProfiles_;
+    std::vector<ToxinTypeDefinition> toxinTypes_;
     std::vector<UtilitySkillDefinition> utilitySkills_;
     std::vector<OrganizationDefinition> organizations_;
     std::vector<RelationshipStateDefinition> relationshipStates_;
@@ -123,6 +128,7 @@ private:
     std::vector<TownInteriorDefinition> townInteriors_;
     std::vector<LocationDefinition> locations_;
     std::vector<BiomeDefinition> biomes_;
+    std::vector<HazardDefinition> hazards_;
     std::vector<QuestDefinition> quests_;
     std::vector<PropertyDefinition> properties_;
     std::vector<FacilityDefinition> facilities_;

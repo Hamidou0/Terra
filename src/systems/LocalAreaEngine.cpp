@@ -1,5 +1,6 @@
 #include "LocalAreaEngine.h"
 
+#include "systems/GridPath.h"
 #include "systems/WildernessEngine.h"
 
 #include <algorithm>
@@ -131,8 +132,8 @@ LocalArea LocalAreaEngine::generate(const registry::GameDataRegistry& data,
             LocalCell cell;
             cell.walkable = source->walkable;
             cell.qi = source->qi;
-            cell.element = source->element;
-            cell.elementWeight = source->elementWeight;
+            cell.elements = source->elements;
+            cell.hazards = source->hazards;
             switch (source->kind) {
             case WildernessCellKind::Grass: cell.kind = LocalCellKind::Grass; break;
             case WildernessCellKind::Path: cell.kind = LocalCellKind::Path; break;
@@ -178,51 +179,15 @@ LocalArea LocalAreaEngine::generate(const registry::GameDataRegistry& data,
 }
 
 bool LocalAreaEngine::path(const LocalArea& area, GridPoint from, GridPoint to,
-                           std::vector<GridPoint>& path) {
-    path.clear();
-    if (!area.walkable(from.x, from.y) || !area.walkable(to.x, to.y)) return false;
-    if (from == to) {
-        path.push_back(from);
-        return true;
-    }
-    const int width = area.width;
-    std::vector<int> parent(area.cells.size(), -1);
-    std::vector<char> seen(area.cells.size(), 0);
-    const auto indexOf = [width](int x, int y) { return y * width + x; };
-    std::deque<GridPoint> queue;
-    queue.push_back(from);
-    seen[static_cast<std::size_t>(indexOf(from.x, from.y))] = 1;
-    const int dx[4] = {1, -1, 0, 0};
-    const int dy[4] = {0, 0, 1, -1};
-    while (!queue.empty()) {
-        const GridPoint current = queue.front();
-        queue.pop_front();
-        if (current == to) break;
-        for (int direction = 0; direction < 4; ++direction) {
-            const int nx = current.x + dx[direction];
-            const int ny = current.y + dy[direction];
-            if (!area.walkable(nx, ny)) continue;
-            const int index = indexOf(nx, ny);
-            if (seen[static_cast<std::size_t>(index)]) continue;
-            seen[static_cast<std::size_t>(index)] = 1;
-            parent[static_cast<std::size_t>(index)] =
-                indexOf(current.x, current.y);
-            queue.push_back({nx, ny});
-        }
-    }
-    const int goalIndex = indexOf(to.x, to.y);
-    if (!seen[static_cast<std::size_t>(goalIndex)]) return false;
-    GridPoint cursor = to;
-    while (!(cursor == from)) {
-        path.push_back(cursor);
-        const int index = indexOf(cursor.x, cursor.y);
-        const int previous = parent[static_cast<std::size_t>(index)];
-        if (previous < 0) return false;
-        cursor = {previous % width, previous / width};
-    }
-    path.push_back(from);
-    std::reverse(path.begin(), path.end());
-    return true;
+                           std::vector<GridPoint>& path, bool avoidHazards,
+                           double hazardPathPenalty) {
+    return findWeightedGridPath(area.width, area.height, from, to,
+        [&area](int x, int y) { return area.walkable(x, y); },
+        [&area](int x, int y) {
+            const auto* cell = area.cell(x, y);
+            return cell != nullptr ? totalHazardIntensity(cell->hazards) : 0.0;
+        },
+        avoidHazards, hazardPathPenalty, path);
 }
 
 } // namespace terra::systems

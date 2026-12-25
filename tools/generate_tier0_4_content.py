@@ -10,6 +10,8 @@ import json
 import math
 from pathlib import Path
 
+from method_profiles import build_environment_profile
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 
@@ -605,6 +607,11 @@ def generate_methods(tier: int) -> list[dict]:
             body_map[node] = round(1.05 + 0.05 * ((idx + j) % 3), 3)
         soul_map = {node: round(1.10 + 0.20 * ((idx + j) % 3) / 2.0, 3)
                     for j, node in enumerate(soul_parts)}
+        # v56 anatomy includes the blood pool node; keep one body-role
+        # expansion method per tier covering it so all anatomy nodes remain
+        # collectively covered after regeneration.
+        if meta.get("nonElemental") and "body" in suffix:
+            body_map["blood"] = 1.10
         global_map = {attr: round(1.05 + 0.15 * ((idx + j) % 3) / 2.0, 3)
                       for j, attr in enumerate(global_attrs)}
         preferred = els[:]
@@ -650,16 +657,7 @@ def generate_methods(tier: int) -> list[dict]:
                 "opposedTags": opposed_tags,
                 "complementaryMethods": [],
             },
-            "environment": {
-                "terrain": {"mirror_lake": 1.1, "old_forest": 1.1, "mountain_pass": 1.15},
-                "layers": {"peak": 1.1, "cave": 1.0},
-                "time": {"dawn": 1.1, "day": 1.0, "night": 1.05},
-                "qiSensitivity": 1.0 + 0.05 * tier,
-                "elementSensitivity": 1.1 if els else 0.9,
-                "sunlightAffinity": 0.15 if "light" in els or "fire" in els else -0.05,
-                "yangAffinity": 0.15 if "fire" in els or "light" in els or "life" in els else 0.0,
-                "yinAffinity": 0.15 if "darkness" in els or "death" in els or "ice" in els else 0.0,
-            },
+            "environment": build_environment_profile(els, opposed, tier),
             "_valueWeight": round(1.0 + 0.15 * (BAND_VALUE_WEIGHT.get(
                 "legendary" if grade in ("S",) else "rare" if grade in ("A", "B") else "common", 1)), 3),
         }

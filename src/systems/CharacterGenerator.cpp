@@ -291,6 +291,8 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         state.baseHealth = definition->baseHealth > 0.0 ? definition->baseHealth : 50.0;
         state.healthGrowthRate = definition->healthGrowthRate;
         state.secondary = definition->secondary;
+        state.bloodNode = definition->bloodNode;
+        state.vitalityDefined = definition->vitalityDefined;
         state.protectedBy = definition->protectedBy;
         state.healthPool = definition->healthPool;
         state.targetable = definition->targetable;
@@ -311,8 +313,9 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         } else {
             state.integrity = state.baseHealth;
             state.maximumIntegrity = state.baseHealth;
-            state.vitality = definition->secondary
-                ? 0.0 : core::anatomyVitalityFor(definition->id);
+            state.vitality = definition->vitalityDefined ? definition->vitality
+                : (definition->secondary
+                    ? 0.0 : core::anatomyVitalityFor(definition->id));
         }
         if (state.meridianChannel) {
             const double spread = 0.05;
@@ -331,7 +334,7 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         }
         if (definition->id == "soul_sea")
             state.soulOutput = 5.0;
-        if (!definition->soulNode && !definition->secondary && state.healthPool) {
+        if (!definition->soulNode && !definition->secondary && !definition->bloodNode && state.healthPool) {
             const auto strIt = character.attributes.find("strength");
             const auto dexIt = character.attributes.find("dexterity");
             state.strengthOutput =
@@ -342,6 +345,33 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         state.efficiency = 1.0;
         state.effects = definition->effects;
         character.anatomy.nodes.emplace(state.id, std::move(state));
+    }
+    // Blood pool is universal anatomy (v56), even when a race baseline
+    // lists an explicit subset of nodes.
+    if (character.anatomy.nodes.count("blood") == 0) {
+        if (const auto* definition = data_.anatomyNode("blood")) {
+            core::AnatomyNodeState state;
+            state.id = definition->id;
+            state.name = definition->name;
+            state.category = definition->category;
+            state.weight = definition->weight;
+            state.baseHealth = definition->baseHealth > 0.0 ? definition->baseHealth : 100.0;
+            state.healthGrowthRate = definition->healthGrowthRate;
+            state.secondary = definition->secondary;
+            state.bloodNode = true;
+            state.vitalityDefined = true;
+            state.vitality = 0.0;
+            state.protectedBy = definition->protectedBy;
+            state.healthPool = true;
+            state.targetable = false;
+            state.meridianChannel = definition->meridianChannel;
+            state.defenseAllocation = 0.0;
+            state.integrity = state.baseHealth;
+            state.maximumIntegrity = state.baseHealth;
+            state.efficiency = 1.0;
+            state.effects = definition->effects;
+            character.anatomy.nodes.emplace(state.id, std::move(state));
+        }
     }
     // Sensory subparts are universal anatomy even when a race baseline lists
     // an explicit subset of nodes.

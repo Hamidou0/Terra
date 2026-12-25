@@ -290,15 +290,17 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomySecondary[id] = node.secondary;
         combatant.anatomyNames[id] = node.name;
         combatant.anatomyVitality[id] = node.healthPool
-            ? (node.secondary ? 0.0
-                : (node.vitality > 0.0 ? node.vitality : core::anatomyVitalityFor(id)))
+            ? (node.bloodNode ? 0.0
+                : (node.vitalityDefined ? node.vitality
+                    : (node.vitality > 0.0 ? node.vitality : core::anatomyVitalityFor(id))))
             : 0.0;
+        combatant.anatomyBloodNodes[id] = node.bloodNode;
         combatant.anatomyStrengthOutputs[id] =
-            (node.secondary || !node.healthPool) ? 0.0
+            (node.secondary || node.bloodNode || !node.healthPool) ? 0.0
                 : (node.strengthOutput > 0.0 ? node.strengthOutput
                                              : attribute(character, "strength"));
         combatant.anatomyDexterityOutputs[id] =
-            (node.secondary || !node.healthPool) ? 0.0
+            (node.secondary || node.bloodNode || !node.healthPool) ? 0.0
                 : (node.dexterityOutput > 0.0 ? node.dexterityOutput
                                               : attribute(character, "dexterity"));
         combatant.anatomyVisualOutputs[id] = node.visualOutput;
@@ -371,6 +373,11 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
     for (std::size_t i = 0; i < data_.realms().size(); ++i)
         if (data_.realms()[i].id == character.cultivation.realmId)
             combatant.realmRank = static_cast<int>(i);
+    combatant.bloodLossByPart = character.bloodState.bloodLossByPart;
+    combatant.toxinsByPart = character.bloodState.toxinsByPart;
+    combatant.agingFactor = core::agingPhysicalFactor(character, core::CharacterModifierParams{});
+    combatant.bloodFactorAtCreation =
+        core::bloodAttributeFactor(character, core::CharacterModifierParams{});
     combatant.powerRating = combatant.maximumPhysicalHp + combatant.maximumSoulHp +
         combatant.bodyDefense * 10.0 + combatant.soulDefense * 10.0 +
         combatant.maximumPhysicalStamina * 0.5 + combatant.strength * 5.0 +

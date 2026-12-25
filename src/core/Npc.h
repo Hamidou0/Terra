@@ -114,6 +114,9 @@ struct Npc {
     int courtship{0};
     long long lastCourtDay{-1};
     bool detailedSimulation{false};
+    // Demonic-tainted definition: harvesting this corpse yields demonic
+    // blood instead of generic blood (reconciled from town data).
+    bool demonicBlood{false};
     bool alive{true};
     // Autonomous-society state: a persisted plan and what this NPC knows.
     NpcPlanState plan;

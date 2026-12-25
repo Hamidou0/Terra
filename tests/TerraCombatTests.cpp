@@ -3507,6 +3507,9 @@ int runCombatSuite() {
             // Expansion techniques are pinned by their own tiered audits; this
             // fixture is literal parity for the original legacy set only.
             if (technique.id.rfind("exp_", 0) == 0) continue;
+            // Blood techniques have their own v56 audits; the literal golden
+            // fixture stays pinned to the original legacy set.
+            if (technique.id.rfind("blood_", 0) == 0) continue;
             const auto skill = goldenProg.combatSkill(snapshotCharacter, technique);
             json bonuses = json::object();
             for (const auto& [nodeId, bonus] : skill.targetingBonuses)
@@ -5285,6 +5288,241 @@ int runCombatSuite() {
                         std::string(legacyId));
             }
         }
+    }
+
+
+    // ---- Blood combat (v56): bleed procs, armor blocking, live delta, style ----
+    {
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        auto attackerChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 9001);
+        auto defenderChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 9002);
+        session.beginNewGame(attackerChar);
+        terra::systems::BloodEngine bloodEngine(data, fixture.balance);
+        bloodEngine.ensureBloodNode(attackerChar);
+        bloodEngine.ensureBloodNode(defenderChar);
+        auto makeAttacker = [&](terra::core::Character& owner, const std::string& name) {
+            return session.derived().makeCombatant(owner, name);
+        };
+
+        terra::core::CombatSkill bleedSkill;
+        bleedSkill.id = "test_bleed";
+        bleedSkill.name = "Test Bleed Strike";
+        bleedSkill.physicalDamage = 60.0;
+        bleedSkill.bleedChance = 1.0;
+        bleedSkill.bleedAmount = 2.0;
+        bleedSkill.toxinType = "venom";
+        bleedSkill.toxinChance = 1.0;
+        bleedSkill.toxinAmount = 0.7;
+
+        const auto setArmCondition = [](terra::core::Combatant& combatant, double fraction) {
+            auto& health = combatant.anatomyHealth.at("right_arm");
+            health = combatant.anatomyMaximumHealth.at("right_arm") * fraction;
+        };
+
+        // Pre-hit <80% rule: a 90%->below-80% hit does not proc; the next does.
+        {
+            auto attacker = makeAttacker(attackerChar, "Attacker");
+            auto defender = makeAttacker(defenderChar, "Defender");
+            attacker.targetAnatomy = "right_arm";
+            setArmCondition(defender, 0.95);
+            bleedSkill.physicalDamage = 30.0;
+            const auto first = session.combat().useOffensiveSkill(
+                attacker, defender, bleedSkill, terra::core::CombatAction::Endure);
+            check(defender.bloodLossByPart.empty() || defender.bloodLossByPart.count("right_arm") == 0,
+                "hit dropping a part below 80% does not proc bleed (pre-hit rule): " + first.message);
+            const auto second = session.combat().useOffensiveSkill(
+                attacker, defender, bleedSkill, terra::core::CombatAction::Endure);
+            check(defender.bloodLossByPart.contains("right_arm") &&
+                      defender.bloodLossByPart.at("right_arm") > 0.0,
+                "subsequent pre-hit <80% strike procs bleed");
+            check(second.bleedApplied > 0.0 && second.toxinApplied > 0.0,
+                "combat result reports bleed/toxin application");
+        }
+        // Armor covering the struck node blocks bleed until destroyed.
+        {
+            auto attacker = makeAttacker(attackerChar, "Attacker");
+            auto defender = makeAttacker(defenderChar, "Defender");
+            attacker.targetAnatomy = "right_arm";
+            setArmCondition(defender, 0.50);
+            terra::core::CombatArmorLayer layer;
+            layer.slot = "right_arm";
+            layer.itemId = "test_armor";
+            layer.durability = 5;
+            layer.maximumDurability = 5;
+            layer.physicalAbsorptionCap = 5.0;
+            defender.armorLayers.push_back(layer);
+            bleedSkill.physicalDamage = 15.0;
+            const auto blocked = session.combat().useOffensiveSkill(
+                attacker, defender, bleedSkill, terra::core::CombatAction::Endure);
+            check(blocked.armorCoveredBeforeHit && !defender.bloodLossByPart.contains("right_arm"),
+                "covering armor blocks bleed for the struck node");
+            defender.armorLayers.front().durability = 0;
+            session.combat().useOffensiveSkill(
+                attacker, defender, bleedSkill, terra::core::CombatAction::Endure);
+            check(defender.bloodLossByPart.contains("right_arm"),
+                "bleed procs once covering armor is destroyed");
+            // Cross-node: leg armor does not block a torso/leg-bleed question —
+            // leg-only coverage leaves the arm strike unblocked.
+            auto attacker2 = makeAttacker(attackerChar, "Attacker");
+            auto defender2 = makeAttacker(defenderChar, "Defender");
+            attacker2.targetAnatomy = "right_arm";
+            setArmCondition(defender2, 0.50);
+            terra::core::CombatArmorLayer legLayer;
+            legLayer.slot = "legs";
+            legLayer.itemId = "test_legs";
+            legLayer.durability = 5;
+            legLayer.maximumDurability = 5;
+            legLayer.coverage = {{"left_leg", 1.0}, {"right_leg", 1.0}};
+            defender2.armorLayers.push_back(legLayer);
+            session.combat().useOffensiveSkill(
+                attacker2, defender2, bleedSkill, terra::core::CombatAction::Endure);
+            check(defender2.bloodLossByPart.contains("right_arm"),
+                "leg armor does not block arm bleed (per-node coverage)");
+        }
+        // Live blood delta: mid-bout blood loss weakens the next strike.
+        {
+            bleedSkill.physicalDamage = 25.0;
+            bleedSkill.bleedChance = 0.0;
+            bleedSkill.toxinChance = 0.0;
+            auto healthyAttacker = makeAttacker(attackerChar, "Healthy");
+            auto healthyDefender = makeAttacker(defenderChar, "Target");
+            healthyAttacker.targetAnatomy = "right_arm";
+            healthyDefender.bodyDefense = 0.0;
+            healthyDefender.anatomyBodyDefense["right_arm"] = 0.0;
+            setArmCondition(healthyDefender, 1.0);
+            const double healthyBefore = healthyDefender.anatomyHealth.at("right_arm");
+            session.combat().useOffensiveSkill(
+                healthyAttacker, healthyDefender, bleedSkill, terra::core::CombatAction::Endure);
+            const double healthyLoss = healthyBefore - healthyDefender.anatomyHealth.at("right_arm");
+
+            auto bloodiedAttacker = makeAttacker(attackerChar, "Bloodied");
+            auto bloodiedDefender = makeAttacker(defenderChar, "Target");
+            bloodiedAttacker.targetAnatomy = "right_arm";
+            bloodiedDefender.bodyDefense = 0.0;
+            bloodiedDefender.anatomyBodyDefense["right_arm"] = 0.0;
+            setArmCondition(bloodiedDefender, 1.0);
+            bloodiedAttacker.bloodFactorAtCreation = 1.0;
+            auto& bloodHealth = bloodiedAttacker.anatomyHealth.at("blood");
+            bloodHealth = bloodiedAttacker.anatomyMaximumHealth.at("blood") * 0.50;
+            const double bloodiedBefore = bloodiedDefender.anatomyHealth.at("right_arm");
+            session.combat().useOffensiveSkill(
+                bloodiedAttacker, bloodiedDefender, bleedSkill, terra::core::CombatAction::Endure);
+            const double bloodiedLoss = bloodiedBefore - bloodiedDefender.anatomyHealth.at("right_arm");
+            check(bloodiedLoss < healthyLoss,
+                "mid-bout blood loss weakens subsequent attacks (live delta)");
+        }
+        // Blood style applicability: unarmed, blood weapon, other weapon.
+        {
+            terra::systems::CombatStyleEngine styleEngine(data, fixture.items, fixture.balance);
+            const auto* technique = data.technique("blood_t1_bleed_strike");
+            check(technique != nullptr && technique->combatStyleId == "blood",
+                "blood technique resolves to the blood style");
+            auto styled = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9003);
+            styled.combatStyles["blood"] = {"blood", 500.0, 5, 0};
+            terra::core::CombatSkill base;
+            base.physicalDamage = 10.0;
+            const auto unarmed = styleEngine.apply(styled, *technique, base);
+            check(unarmed.combatStyleId == "blood" && unarmed.physicalDamage > base.physicalDamage,
+                "blood style applies unarmed with level bonus");
+            const auto& bloodBlade = fixture.items.items().at("blood_blade_t1");
+            check(styled.inventory.add(bloodBlade, 1) &&
+                      styled.inventory.equip("main_hand", "blood_blade_t1",
+                          fixture.items.items()),
+                "blood blade can be equipped");
+            const auto armedBlood = styleEngine.apply(styled, *technique, base);
+            check(armedBlood.combatStyleId == "blood" &&
+                      armedBlood.physicalDamage > base.physicalDamage,
+                "blood style applies with a blood weapon");
+            auto otherWeapon = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9004);
+            otherWeapon.combatStyles["blood"] = {"blood", 500.0, 5, 0};
+            const auto& ironSword = fixture.items.items().at("iron_sword");
+            check(otherWeapon.inventory.add(ironSword, 1) &&
+                      otherWeapon.inventory.equip("main_hand", "iron_sword",
+                          fixture.items.items()),
+                "iron sword can be equipped");
+            const auto mismatched = styleEngine.apply(otherWeapon, *technique, base);
+            check(mismatched.combatStyleId != "blood",
+                "blood style bonus does not apply with a non-blood weapon");
+        }
+        // Blood weapons beat same-tier baselines (defined audit metric).
+        {
+            const auto* bloodProfile = data.weaponProfile("blood");
+            check(bloodProfile && bloodProfile->bleedChance > 0.0,
+                "blood weapon profile exists with bleed metadata");
+            for (int tier = 0; tier < 5; ++tier) {
+                for (const char* slug : {"blood_blade", "blood_thorn", "blood_focus"}) {
+                    const std::string id = std::string(slug) + "_t" + std::to_string(tier);
+                    const auto found = fixture.items.items().find(id);
+                    check(found != fixture.items.items().end() &&
+                              found->second.combatStyleId == "blood" &&
+                              found->second.physicalDamage > fixture.balance.combat.unarmedDamage,
+                        "blood weapon beats the unarmed baseline: " + id);
+                }
+                // Same-tier expansion sword baseline comparison.
+                double baseline = 0.0;
+                for (const auto& [id, item] : fixture.items.items()) {
+                    if (item.tier == tier && item.combatStyleId == "sword" &&
+                        item.category == "weapon")
+                        baseline = std::max(baseline, item.physicalDamage);
+                }
+                const auto& blade = fixture.items.items().at(
+                    "blood_blade_t" + std::to_string(tier));
+                check(blade.physicalDamage >= baseline * 0.8,
+                    "blood blade is competitive with same-tier swords at tier " +
+                        std::to_string(tier));
+            }
+        }
+        // Per-round blood tick on a combatant clots and can end the bout.
+        {
+            auto defender = makeAttacker(defenderChar, "Defender");
+            defender.bloodLossByPart["right_arm"] = 3.0;
+            const double before = defender.anatomyHealth.at("blood");
+            const auto outcome = bloodEngine.tickCombatant(defender);
+            check(outcome.damage > 0.0 && defender.anatomyHealth.at("blood") < before,
+                "combatant blood tick applies bleed damage");
+            check(!defender.bloodLossByPart.contains("right_arm") ||
+                      defender.bloodLossByPart.at("right_arm") < 3.0,
+                "combatant clotting reduces bleed per round");
+        }
+    }
+
+
+    // ---- Synthetic aggregate-armor bleed fallback ----
+    {
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        auto attackerChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 9101);
+        auto defenderChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 9102);
+        session.beginNewGame(attackerChar);
+        terra::core::CombatSkill skill;
+        skill.id = "test_synth_bleed";
+        skill.name = "Synthetic Bleed Strike";
+        skill.physicalDamage = 10.0;
+        skill.bleedChance = 1.0;
+        skill.bleedAmount = 2.0;
+        auto attacker = session.derived().makeCombatant(attackerChar, "Attacker");
+        auto defender = session.derived().makeCombatant(defenderChar, "Defender");
+        attacker.targetAnatomy = "right_arm";
+        defender.anatomyHealth["right_arm"] =
+            defender.anatomyMaximumHealth.at("right_arm") * 0.75;
+        defender.armorLayers.clear();
+        defender.armorDurability = 10;
+        defender.armorMaximumDurability = 10;
+        defender.armorPhysicalAbsorptionCap = 50.0;
+        const auto blocked = session.combat().useOffensiveSkill(
+            attacker, defender, skill, terra::core::CombatAction::Endure);
+        check(blocked.armorCoveredBeforeHit && !defender.bloodLossByPart.contains("right_arm"),
+            "synthetic aggregate armor blocks bleed (fallback)");
+        defender.armorDurability = 0;
+        session.combat().useOffensiveSkill(
+            attacker, defender, skill, terra::core::CombatAction::Endure);
+        check(defender.bloodLossByPart.contains("right_arm"),
+            "bleed procs after synthetic aggregate armor is gone");
     }
 
     return finishSuite("combat");

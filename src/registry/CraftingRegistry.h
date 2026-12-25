@@ -71,6 +71,9 @@ struct CraftingBalance {
     int divineSenseFeedbackMinimum{1};
     double appraisalBaseFee{5.0};
     double appraisalFeePerDifficulty{0.25};
+    double appraisalMaterialBaseFee{10.0};
+    double appraisalMaterialFeePerTier{5.0};
+    double appraisalMaterialValueFraction{0.10};
     std::vector<std::string> starterSchematicIds;
     std::vector<std::string> knownTags;
     std::vector<std::string> knownRoles;

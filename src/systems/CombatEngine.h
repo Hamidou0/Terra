@@ -21,6 +21,11 @@ struct DamageApplication {
     bool fallback{false};
     std::string spillNode;
     double spillAmount{0.0};
+    double preHitCondition{1.0};
+    bool armorCoveredBeforeHit{false};
+    double bleedApplied{0.0};
+    std::string toxinAppliedType;
+    double toxinApplied{0.0};
 };
 
 struct ReactionChancePreview {
@@ -45,7 +50,8 @@ public:
                                             double basePhysicalDamage,
                                             double baseSoulDamage,
                                             double damageScale = 1.0,
-                                            const std::string& elementId = {});
+                                            const std::string& elementId = {},
+                                            const terra::core::CombatSkill* skill = nullptr);
     bool canCatchFleeing(const terra::core::Combatant& runner,
                          const terra::core::Combatant& pursuer) const;
     double fleeCatchChance(const terra::core::Combatant& runner,
@@ -164,6 +170,21 @@ private:
     // and defensive poise for the defender, but no momentum for the defender.
     void onAttackFailed(terra::core::Combatant& attacker, terra::core::Combatant& defender);
     void onDefenseSucceeded(terra::core::Combatant& defender, double gain);
+
+    // Pending blood-strike context for the next applyDamage call (set by the
+    // offensive-skill entry points, consumed inside applyDamage).
+    struct PendingBloodStrike {
+        const terra::core::CombatSkill* skill{nullptr};
+        terra::core::Combatant* attacker{nullptr};
+        double bleedApplied{0.0};
+        std::string toxinAppliedType;
+        double toxinApplied{0.0};
+        double bloodCostSelf{0.0};
+        double bloodRestoredSelf{0.0};
+    };
+    mutable PendingBloodStrike pendingBlood_;
+    void applyPendingBloodStrike(terra::core::Combatant& target, DamageApplication& result);
+    double bloodDelta(const terra::core::Combatant& combatant) const;
 
     const config::BalanceConfig& balance_;
     mutable core::SeededRng* rng_{nullptr};

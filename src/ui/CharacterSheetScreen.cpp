@@ -101,6 +101,30 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     nullptr, tokens::Jade300);
                 statBar("Stamina", derived.physicalStamina, derived.physicalStamina,
                     nullptr, tokens::Warning);
+                {
+                    const auto bloodIt = character.anatomy.nodes.find("blood");
+                    const double bloodMax = bloodIt == character.anatomy.nodes.end()
+                        ? 0.0 : bloodIt->second.maximumIntegrity;
+                    const double bloodNow = bloodIt == character.anatomy.nodes.end()
+                        ? 0.0 : bloodIt->second.integrity;
+                    if (bloodMax > 0.0) {
+                        statBar("Blood", bloodNow, bloodMax, nullptr, tokens::Gold500);
+                        ImGui::TextDisabled("Toxicity %.2f | Bleeding %.2f",
+                            character.bloodState.totalToxicity(),
+                            character.bloodState.totalBleed());
+                        for (const auto& [part, loads] : character.bloodState.toxinsByPart) {
+                            for (const auto& [type, amount] : loads) {
+                                if (amount > 0.01)
+                                    ImGui::TextDisabled("  %s: %s %.2f",
+                                        part.c_str(), type.c_str(), amount);
+                            }
+                        }
+                        const double aging = terra::core::agingPhysicalFactor(
+                            character, terra::core::CharacterModifierParams{});
+                        if (aging < 0.999)
+                            ImGui::TextDisabled("Age slows the body (x%.2f)", aging);
+                    }
+                }
                 ImGui::Separator();
                 ImGui::TextDisabled("Travel mode");
                 {

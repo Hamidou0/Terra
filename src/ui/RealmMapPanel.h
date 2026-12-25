@@ -46,6 +46,7 @@ private:
     int selectedY_{-1};
     bool qiOverlay_{true};
     bool textures_{true};
+    bool avoidHazards_{true};
     const Assets* assets_{nullptr};
     float zoom_{1.0f};
     TownPoint pan_{0.0f, 0.0f};

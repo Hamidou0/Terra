@@ -1,343 +1,364 @@
 {
-    "schemaVersion":  1,
-    "enemies":  [
-                    {
-                        "id":  "road_bandit",
-                        "name":  "Road Bandit",
-                        "kind":  "bandit",
-                        "tierMin":  0,
-                        "tierMax":  1,
-                        "attributeScale":  1.0,
-                        "techniqueIds":  [
-                                             "basic_offense",
-                                             "iron_strike",
-                                             "dagger_feint",
-                                             "basic_parry",
-                                             "basic_evade"
-                                         ],
-                        "lootTableId":  "bandit_road"
-                    },
-                    {
-                        "id":  "wild_beast",
-                        "name":  "Wild Beast",
-                        "kind":  "beast",
-                        "tierMin":  0,
-                        "tierMax":  1,
-                        "attributeScale":  1.1,
-                        "techniqueIds":  [
-                                             "basic_offense",
-                                             "iron_fist"
-                                         ],
-                        "lootTableId":  "beast_wild"
-                    },
-                    {
-                        "id":  "rogue_cultivator",
-                        "itemBudgetId":  "rogue_cultivator",
-                        "name":  "Rogue Cultivator",
-                        "kind":  "rogue_cultivator",
-                        "tierMin":  2,
-                        "tierMax":  3,
-                        "attributeScale":  1.15,
-                        "techniqueIds":  [
-                                             "iron_strike",
-                                             "flame_palm",
-                                             "thunder_lance",
-                                             "sword_cleave"
-                                         ],
-                        "lootTableId":  "rogue_cultivator"
-                    },
-                    {
-                        "id":  "cave_guardian",
-                        "name":  "Cave Guardian",
-                        "kind":  "guardian",
-                        "tierMin":  1,
-                        "tierMax":  3,
-                        "attributeScale":  1.25,
-                        "techniqueIds":  [
-                                             "iron_strike",
-                                             "stone_guard",
-                                             "sword_cleave"
-                                         ],
-                        "lootTableId":  "cave_guardian"
-                    },
-                    {
-                        "id":  "ruin_guardian",
-                        "itemBudgetId":  "ruin_guardian_high",
-                        "name":  "Ruin Guardian",
-                        "kind":  "guardian",
-                        "tierMin":  3,
-                        "tierMax":  4,
-                        "attributeScale":  1.4,
-                        "techniqueIds":  [
-                                             "flame_palm",
-                                             "thunder_lance",
-                                             "piercing_dragon",
-                                             "mirror_aegis"
-                                         ],
-                        "lootTableId":  "ruin_guardian"
-                    },
-                    {
-                        "id":  "bandit_chief",
-                        "itemBudgetId":  "bandit_chief",
-                        "name":  "Bandit Chief",
-                        "kind":  "bandit",
-                        "tierMin":  1,
-                        "tierMax":  2,
-                        "attributeScale":  1.3,
-                        "techniqueIds":  [
-                                             "iron_strike",
-                                             "shadow_cut",
-                                             "sword_cleave",
-                                             "basic_parry",
-                                             "basic_evade"
-                                         ],
-                        "lootTableId":  "bandit_camp"
-                    },
-                    {
-                        "id":  "deer",
-                        "name":  "Deer",
-                        "kind":  "prey",
-                        "tierMin":  0,
-                        "tierMax":  0,
-                        "attributeScale":  0.7,
-                        "techniqueIds":  [
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "deer"
-                    },
-                    {
-                        "id":  "lone_traveler",
-                        "itemBudgetId":  "wanderer",
-                        "name":  "Lone Traveler",
-                        "kind":  "traveler",
-                        "tierMin":  0,
-                        "tierMax":  1,
-                        "attributeScale":  0.9,
-                        "techniqueIds":  [
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "traveler"
-                    },
-                    {
-                        "id":  "merchant_caravan",
-                        "itemBudgetId":  "traveling_merchant",
-                        "name":  "Merchant Caravan",
-                        "kind":  "merchant",
-                        "tierMin":  1,
-                        "tierMax":  2,
-                        "attributeScale":  1,
-                        "techniqueIds":  [
-                                             "basic_offense",
-                                             "iron_strike"
-                                         ],
-                        "lootTableId":  "merchant_caravan"
-                    },
-                    {
-                        "id":  "road_patrol",
-                        "itemBudgetId":  "elite_guard",
-                        "name":  "Road Patrol",
-                        "kind":  "patrol",
-                        "tierMin":  2,
-                        "tierMax":  3,
-                        "attributeScale":  1.3,
-                        "techniqueIds":  [
-                                             "iron_strike",
-                                             "sword_cleave",
-                                             "stone_guard",
-                                             "basic_parry",
-                                             "basic_evade"
-                                         ],
-                        "lootTableId":  "road_patrol"
-                    },
-                    {
-                        "id":  "wild_boar",
-                        "name":  "Wild Boar",
-                        "kind":  "beast",
-                        "tierMin":  0,
-                        "tierMax":  1,
-                        "attributeScale":  1.05,
-                        "techniqueIds":  [
-                                             "iron_fist",
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "boar"
-                    },
-                    {
-                        "id":  "hare",
-                        "name":  "Hare",
-                        "kind":  "prey",
-                        "tierMin":  0,
-                        "tierMax":  0,
-                        "attributeScale":  0.55,
-                        "techniqueIds":  [
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "hare"
-                    },
-                    {
-                        "id":  "wolf",
-                        "name":  "Wolf",
-                        "kind":  "beast",
-                        "tierMin":  0,
-                        "tierMax":  1,
-                        "attributeScale":  1,
-                        "techniqueIds":  [
-                                             "basic_offense",
-                                             "iron_fist"
-                                         ],
-                        "lootTableId":  "wolf"
-                    },
-                    {
-                        "id":  "fox",
-                        "name":  "Fox",
-                        "kind":  "beast",
-                        "tierMin":  0,
-                        "tierMax":  1,
-                        "attributeScale":  0.85,
-                        "techniqueIds":  [
-                                             "shadow_cut",
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "fox"
-                    },
-                    {
-                        "id":  "thunder_hare",
-                        "name":  "Thunder Hare",
-                        "kind":  "spirit_beast",
-                        "tierMin":  1,
-                        "tierMax":  2,
-                        "attributeScale":  0.8,
-                        "techniqueIds":  [
-                                             "basic_offense",
-                                             "wind_step"
-                                         ],
-                        "lootTableId":  "thunder_hare"
-                    },
-                    {
-                        "id":  "ironhide_boar",
-                        "name":  "Ironhide Boar",
-                        "kind":  "spirit_beast",
-                        "tierMin":  1,
-                        "tierMax":  2,
-                        "attributeScale":  1.3,
-                        "techniqueIds":  [
-                                             "stone_guard",
-                                             "iron_fist",
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "ironhide_boar"
-                    },
-                    {
-                        "id":  "jade_pheasant",
-                        "name":  "Jade Pheasant",
-                        "kind":  "spirit_beast",
-                        "tierMin":  1,
-                        "tierMax":  2,
-                        "attributeScale":  0.75,
-                        "techniqueIds":  [
-                                             "basic_offense",
-                                             "wind_step"
-                                         ],
-                        "lootTableId":  "jade_pheasant"
-                    },
-                    {
-                        "id":  "mist_fox",
-                        "name":  "Mist Fox",
-                        "kind":  "spirit_beast",
-                        "tierMin":  1,
-                        "tierMax":  2,
-                        "attributeScale":  0.95,
-                        "techniqueIds":  [
-                                             "shadow_cut",
-                                             "wind_step"
-                                         ],
-                        "lootTableId":  "mist_fox"
-                    },
-                    {
-                        "id":  "spirit_stag",
-                        "name":  "Spirit Stag",
-                        "kind":  "spirit_beast",
-                        "tierMin":  2,
-                        "tierMax":  3,
-                        "attributeScale":  1.25,
-                        "techniqueIds":  [
-                                             "basic_offense",
-                                             "thunder_lance",
-                                             "wind_step"
-                                         ],
-                        "lootTableId":  "spirit_stag"
-                    },
-                    {
-                        "id":  "stormwolf",
-                        "name":  "Stormwolf",
-                        "kind":  "spirit_beast",
-                        "tierMin":  2,
-                        "tierMax":  3,
-                        "attributeScale":  1.3,
-                        "techniqueIds":  [
-                                             "thunder_lance",
-                                             "shadow_cut",
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "stormwolf"
-                    },
-                    {
-                        "id":  "turtle",
-                        "name":  "River Turtle",
-                        "kind":  "prey",
-                        "tierMin":  0,
-                        "tierMax":  0,
-                        "attributeScale":  0.65,
-                        "techniqueIds":  [
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "turtle"
-                    },
-                    {
-                        "id":  "snake",
-                        "name":  "Viper",
-                        "kind":  "beast",
-                        "tierMin":  0,
-                        "tierMax":  1,
-                        "attributeScale":  0.8,
-                        "techniqueIds":  [
-                                             "shadow_cut",
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "snake"
-                    },
-                    {
-                        "id":  "duck",
-                        "name":  "Wild Duck",
-                        "kind":  "prey",
-                        "tierMin":  0,
-                        "tierMax":  0,
-                        "attributeScale":  0.5,
-                        "techniqueIds":  [
-                                             "basic_offense"
-                                         ],
-                        "lootTableId":  "duck"
-                    }
-                ,
-                    {
-                        "id":  "badger",
-                        "name":  "Burrow Badger",
-                        "kind":  "beast",
-                        "tierMin":  0,
-                        "tierMax":  1,
-                        "attributeScale":  0.95,
-                        "techniqueIds":  ["basic_offense", "iron_fist"],
-                        "lootTableId":  "badger"
-                    },
-                    {
-                        "id":  "crag_badger",
-                        "name":  "Crag Badger",
-                        "kind":  "spirit_beast",
-                        "tierMin":  1,
-                        "tierMax":  2,
-                        "attributeScale":  1.15,
-                        "techniqueIds":  ["basic_offense", "iron_fist", "stone_guard"],
-                        "lootTableId":  "crag_badger"
-                    }
-                ]
+  "schemaVersion": 1,
+  "enemies": [
+    {
+      "id": "road_bandit",
+      "name": "Road Bandit",
+      "kind": "bandit",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 1.0,
+      "techniqueIds": [
+        "basic_offense",
+        "iron_strike",
+        "dagger_feint",
+        "basic_parry",
+        "basic_evade"
+      ],
+      "lootTableId": "bandit_road"
+    },
+    {
+      "id": "wild_beast",
+      "name": "Wild Beast",
+      "kind": "beast",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 1.1,
+      "techniqueIds": [
+        "basic_offense",
+        "iron_fist"
+      ],
+      "lootTableId": "beast_wild"
+    },
+    {
+      "id": "rogue_cultivator",
+      "itemBudgetId": "rogue_cultivator",
+      "name": "Rogue Cultivator",
+      "kind": "rogue_cultivator",
+      "tierMin": 2,
+      "tierMax": 3,
+      "attributeScale": 1.15,
+      "techniqueIds": [
+        "iron_strike",
+        "flame_palm",
+        "thunder_lance",
+        "sword_cleave"
+      ],
+      "lootTableId": "rogue_cultivator"
+    },
+    {
+      "id": "cave_guardian",
+      "name": "Cave Guardian",
+      "kind": "guardian",
+      "tierMin": 1,
+      "tierMax": 3,
+      "attributeScale": 1.25,
+      "techniqueIds": [
+        "iron_strike",
+        "stone_guard",
+        "sword_cleave"
+      ],
+      "lootTableId": "cave_guardian"
+    },
+    {
+      "id": "ruin_guardian",
+      "itemBudgetId": "ruin_guardian_high",
+      "name": "Ruin Guardian",
+      "kind": "guardian",
+      "tierMin": 3,
+      "tierMax": 4,
+      "attributeScale": 1.4,
+      "techniqueIds": [
+        "flame_palm",
+        "thunder_lance",
+        "piercing_dragon",
+        "mirror_aegis"
+      ],
+      "lootTableId": "ruin_guardian"
+    },
+    {
+      "id": "bandit_chief",
+      "itemBudgetId": "bandit_chief",
+      "name": "Bandit Chief",
+      "kind": "bandit",
+      "tierMin": 1,
+      "tierMax": 2,
+      "attributeScale": 1.3,
+      "techniqueIds": [
+        "iron_strike",
+        "shadow_cut",
+        "sword_cleave",
+        "basic_parry",
+        "basic_evade"
+      ],
+      "lootTableId": "bandit_camp"
+    },
+    {
+      "id": "deer",
+      "name": "Deer",
+      "kind": "prey",
+      "tierMin": 0,
+      "tierMax": 0,
+      "attributeScale": 0.7,
+      "techniqueIds": [
+        "basic_offense"
+      ],
+      "lootTableId": "deer"
+    },
+    {
+      "id": "lone_traveler",
+      "itemBudgetId": "wanderer",
+      "name": "Lone Traveler",
+      "kind": "traveler",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 0.9,
+      "techniqueIds": [
+        "basic_offense"
+      ],
+      "lootTableId": "traveler"
+    },
+    {
+      "id": "merchant_caravan",
+      "itemBudgetId": "traveling_merchant",
+      "name": "Merchant Caravan",
+      "kind": "merchant",
+      "tierMin": 1,
+      "tierMax": 2,
+      "attributeScale": 1,
+      "techniqueIds": [
+        "basic_offense",
+        "iron_strike"
+      ],
+      "lootTableId": "merchant_caravan"
+    },
+    {
+      "id": "road_patrol",
+      "itemBudgetId": "elite_guard",
+      "name": "Road Patrol",
+      "kind": "patrol",
+      "tierMin": 2,
+      "tierMax": 3,
+      "attributeScale": 1.3,
+      "techniqueIds": [
+        "iron_strike",
+        "sword_cleave",
+        "stone_guard",
+        "basic_parry",
+        "basic_evade"
+      ],
+      "lootTableId": "road_patrol"
+    },
+    {
+      "id": "wild_boar",
+      "name": "Wild Boar",
+      "kind": "beast",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 1.05,
+      "techniqueIds": [
+        "iron_fist",
+        "basic_offense"
+      ],
+      "lootTableId": "boar"
+    },
+    {
+      "id": "hare",
+      "name": "Hare",
+      "kind": "prey",
+      "tierMin": 0,
+      "tierMax": 0,
+      "attributeScale": 0.55,
+      "techniqueIds": [
+        "basic_offense"
+      ],
+      "lootTableId": "hare"
+    },
+    {
+      "id": "wolf",
+      "name": "Wolf",
+      "kind": "beast",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 1,
+      "techniqueIds": [
+        "basic_offense",
+        "iron_fist"
+      ],
+      "lootTableId": "wolf"
+    },
+    {
+      "id": "fox",
+      "name": "Fox",
+      "kind": "beast",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 0.85,
+      "techniqueIds": [
+        "shadow_cut",
+        "basic_offense"
+      ],
+      "lootTableId": "fox"
+    },
+    {
+      "id": "thunder_hare",
+      "name": "Thunder Hare",
+      "kind": "spirit_beast",
+      "tierMin": 1,
+      "tierMax": 2,
+      "attributeScale": 0.8,
+      "techniqueIds": [
+        "basic_offense",
+        "wind_step"
+      ],
+      "lootTableId": "thunder_hare"
+    },
+    {
+      "id": "ironhide_boar",
+      "name": "Ironhide Boar",
+      "kind": "spirit_beast",
+      "tierMin": 1,
+      "tierMax": 2,
+      "attributeScale": 1.3,
+      "techniqueIds": [
+        "stone_guard",
+        "iron_fist",
+        "basic_offense"
+      ],
+      "lootTableId": "ironhide_boar"
+    },
+    {
+      "id": "jade_pheasant",
+      "name": "Jade Pheasant",
+      "kind": "spirit_beast",
+      "tierMin": 1,
+      "tierMax": 2,
+      "attributeScale": 0.75,
+      "techniqueIds": [
+        "basic_offense",
+        "wind_step"
+      ],
+      "lootTableId": "jade_pheasant"
+    },
+    {
+      "id": "mist_fox",
+      "name": "Mist Fox",
+      "kind": "spirit_beast",
+      "tierMin": 1,
+      "tierMax": 2,
+      "attributeScale": 0.95,
+      "techniqueIds": [
+        "shadow_cut",
+        "wind_step"
+      ],
+      "lootTableId": "mist_fox"
+    },
+    {
+      "id": "spirit_stag",
+      "name": "Spirit Stag",
+      "kind": "spirit_beast",
+      "tierMin": 2,
+      "tierMax": 3,
+      "attributeScale": 1.25,
+      "techniqueIds": [
+        "basic_offense",
+        "thunder_lance",
+        "wind_step"
+      ],
+      "lootTableId": "spirit_stag"
+    },
+    {
+      "id": "stormwolf",
+      "name": "Stormwolf",
+      "kind": "spirit_beast",
+      "tierMin": 2,
+      "tierMax": 3,
+      "attributeScale": 1.3,
+      "techniqueIds": [
+        "thunder_lance",
+        "shadow_cut",
+        "basic_offense"
+      ],
+      "lootTableId": "stormwolf"
+    },
+    {
+      "id": "turtle",
+      "name": "River Turtle",
+      "kind": "prey",
+      "tierMin": 0,
+      "tierMax": 0,
+      "attributeScale": 0.65,
+      "techniqueIds": [
+        "basic_offense"
+      ],
+      "lootTableId": "turtle"
+    },
+    {
+      "id": "snake",
+      "name": "Viper",
+      "kind": "beast",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 0.8,
+      "techniqueIds": [
+        "shadow_cut",
+        "basic_offense"
+      ],
+      "lootTableId": "snake"
+    },
+    {
+      "id": "duck",
+      "name": "Wild Duck",
+      "kind": "prey",
+      "tierMin": 0,
+      "tierMax": 0,
+      "attributeScale": 0.5,
+      "techniqueIds": [
+        "basic_offense"
+      ],
+      "lootTableId": "duck"
+    },
+    {
+      "id": "badger",
+      "name": "Burrow Badger",
+      "kind": "beast",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 0.95,
+      "techniqueIds": [
+        "basic_offense",
+        "iron_fist"
+      ],
+      "lootTableId": "badger"
+    },
+    {
+      "id": "crag_badger",
+      "name": "Crag Badger",
+      "kind": "spirit_beast",
+      "tierMin": 1,
+      "tierMax": 2,
+      "attributeScale": 1.15,
+      "techniqueIds": [
+        "basic_offense",
+        "iron_fist",
+        "stone_guard"
+      ],
+      "lootTableId": "crag_badger"
+    },
+    {
+      "id": "demonic_cultivator",
+      "name": "Demonic Cultivator",
+      "kind": "rogue_cultivator",
+      "tierMin": 1,
+      "tierMax": 4,
+      "attributeScale": 1.2,
+      "demonicBlood": true,
+      "techniqueIds": [
+        "iron_strike",
+        "flame_palm",
+        "shadow_cut"
+      ],
+      "lootTableId": "rogue_cultivator"
+    }
+  ]
 }

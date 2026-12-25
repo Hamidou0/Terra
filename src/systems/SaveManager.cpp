@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
@@ -1024,6 +1025,57 @@ void migrateV54ToV55(json& root) {
     }
 }
 
+void migrateV55ToV56(json& root) {
+    // Version 56 (blood/toxin/aging/alchemy): every stored character gains
+    // the blood pool at full plus empty bleed/toxin/ledger maps. Recursive
+    // walk covers the player and every embedded NPC character. Existing
+    // gear, stock, farm, crafting, and inventory records are untouched;
+    // computed aging/blood debuffs are never serialized.
+    const std::function<void(json&)> ensureCharacter = [&ensureCharacter](json& node) {
+        if (node.is_object()) {
+            const bool isCharacter = node.contains("anatomy") && node.at("anatomy").is_object() &&
+                node.contains("attributes");
+            if (isCharacter) {
+                auto& anatomy = node.at("anatomy");
+                if (!anatomy.contains("blood")) {
+                    anatomy["blood"] = {
+                        {"id", "blood"}, {"name", "Blood"}, {"category", "blood"},
+                        {"weight", 0.0}, {"soulNode", false}, {"integrity", 100.0},
+                        {"maximumIntegrity", 100.0}, {"efficiency", 1.0},
+                        {"effects", json::object()}, {"vitality", 0.0},
+                        {"vitalityDefined", true}, {"bloodNode", true},
+                        {"strengthOutput", 0.0}, {"dexterityOutput", 0.0},
+                        {"visualOutput", 0.0}, {"auditoryOutput", 0.0}, {"soulOutput", 0.0},
+                        {"healthTraining", 0.0}, {"baseHealth", 100.0},
+                        {"healthGrowthRate", 0.004}, {"secondary", true},
+                        {"protectedBy", ""}, {"defenseAllocation", 0.0},
+                        {"healthPool", true}, {"targetable", false},
+                        {"meridianChannel", false}, {"baseMeridianQuality", 1.0},
+                        {"meridianQuality", 1.0}, {"dismembered", false},
+                        {"destroyed", false}};
+                } else if (anatomy.at("blood").is_object()) {
+                    auto& blood = anatomy.at("blood");
+                    if (!blood.contains("vitalityDefined")) blood["vitalityDefined"] = true;
+                    if (!blood.contains("bloodNode")) blood["bloodNode"] = true;
+                    if (!blood.contains("vitality")) blood["vitality"] = 0.0;
+                }
+                if (!node.contains("bloodLossByPart")) node["bloodLossByPart"] = json::object();
+                if (!node.contains("toxinsByPart")) node["toxinsByPart"] = json::object();
+                if (!node.contains("medicineContribution")) node["medicineContribution"] = json::object();
+                if (!node.contains("bloodTickCarryHours")) node["bloodTickCarryHours"] = 0.0;
+                if (!node.contains("bloodHarvested")) node["bloodHarvested"] = false;
+            }
+            for (auto& [key, value] : node.items()) {
+                (void)key;
+                ensureCharacter(value);
+            }
+        } else if (node.is_array()) {
+            for (auto& value : node) ensureCharacter(value);
+        }
+    };
+    ensureCharacter(root);
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -1081,6 +1133,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 52: migrateV52ToV53(root); break;
             case 53: migrateV53ToV54(root); break;
             case 54: migrateV54ToV55(root); break;
+            case 55: migrateV55ToV56(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1664,7 +1717,8 @@ json toJson(const core::AnatomyNodeState& node) {
             {"defenseAllocation", node.defenseAllocation},
             {"healthPool", node.healthPool}, {"targetable", node.targetable},
             {"meridianChannel", node.meridianChannel},
-            {"baseMeridianQuality", node.baseMeridianQuality},
+            {"baseMeridianQuality", node.baseMeridianQuality}, {"vitalityDefined", node.vitalityDefined},
+            {"bloodNode", node.bloodNode},
             {"meridianQuality", node.meridianQuality},
             {"dismembered", node.dismembered}, {"destroyed", node.destroyed}};
 }
@@ -1696,6 +1750,8 @@ core::AnatomyNodeState anatomyNodeFromJson(const json& source) {
     node.healthPool = source.value("healthPool", core::defaultAnatomyHealthPool(node.id));
     node.targetable = source.value("targetable", core::defaultAnatomyTargetable(node.id));
     node.meridianChannel = source.value("meridianChannel", node.id == "meridians");
+    node.vitalityDefined = source.value("vitalityDefined", node.id == "blood");
+    node.bloodNode = source.value("bloodNode", node.id == "blood");
     node.baseMeridianQuality = source.value("baseMeridianQuality", 1.0);
     node.meridianQuality = source.value("meridianQuality", node.baseMeridianQuality);
     if (!node.healthPool) {
@@ -1941,6 +1997,11 @@ json toJson(const core::Character& character) {
         {"learnedCombatSkills", character.learnedCombatSkills},
         {"selectedTravelSkillId", character.selectedTravelSkillId},
         {"rememberedKnowledge", character.rememberedKnowledge},
+        {"bloodLossByPart", character.bloodState.bloodLossByPart},
+        {"toxinsByPart", character.bloodState.toxinsByPart},
+        {"medicineContribution", character.medicineContribution},
+        {"bloodTickCarryHours", character.bloodTickCarryHours},
+        {"bloodHarvested", character.bloodHarvested},
         {"legacyCount", character.legacyCount}
     };
 }
@@ -2116,6 +2177,29 @@ core::Character characterFromJson(const json& source) {
     if (source.contains("rememberedKnowledge"))
         character.rememberedKnowledge = source.at("rememberedKnowledge").get<std::vector<std::string>>();
     character.legacyCount = std::max(0, source.value("legacyCount", 0));
+    if (source.contains("bloodLossByPart") && source.at("bloodLossByPart").is_object())
+        character.bloodState.bloodLossByPart = source.at("bloodLossByPart")
+            .get<std::unordered_map<std::string, double>>();
+    if (source.contains("toxinsByPart") && source.at("toxinsByPart").is_object())
+        character.bloodState.toxinsByPart = source.at("toxinsByPart")
+            .get<std::unordered_map<std::string, std::unordered_map<std::string, double>>>();
+    if (source.contains("medicineContribution") && source.at("medicineContribution").is_object())
+        character.medicineContribution = source.at("medicineContribution")
+            .get<std::unordered_map<std::string, double>>();
+    character.bloodTickCarryHours = std::max(0.0, source.value("bloodTickCarryHours", 0.0));
+    character.bloodHarvested = source.value("bloodHarvested", false);
+    // Load-time blood normalization (v56): every deserialized character gets
+    // the blood pool at full if absent (existing saves default to full).
+    if (!character.anatomy.nodes.empty() && !character.anatomy.nodes.contains("blood")) {
+        core::AnatomyNodeState blood;
+        blood.id = "blood"; blood.name = "Blood"; blood.category = "blood";
+        blood.weight = 0.0; blood.baseHealth = 100.0; blood.healthGrowthRate = 0.004;
+        blood.vitality = 0.0; blood.vitalityDefined = true; blood.bloodNode = true;
+        blood.secondary = true; blood.healthPool = true; blood.targetable = false;
+        blood.defenseAllocation = 0.0;
+        blood.integrity = blood.baseHealth; blood.maximumIntegrity = blood.baseHealth;
+        character.anatomy.nodes.emplace(blood.id, std::move(blood));
+    }
     // Reconcile the cached effective cap with base x live Meridian multiplier
     // after anatomy and injuries are fully loaded.
     refreshEffectiveMaximumQi(character, false);

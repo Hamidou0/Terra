@@ -51,7 +51,8 @@ float uiScale();
 // Compact quantity control: a writable field with -/+ steps, a visible
 // "value / maximum" readout, and optional 1 / Half / All shortcuts. The value
 // is clamped to [1, maximum]. Returns true when the user changed it.
-bool amountInput(const char* id, int& amount, int maximum, bool quickButtons = true);
+bool amountInput(const char* id, int& amount, int maximum, bool quickButtons = true,
+                 float width = -1.0f);
 
 void statBar(const char* label, double current, double maximum,
              const char* text = nullptr, const ImVec4& color = tokens::Jade500);

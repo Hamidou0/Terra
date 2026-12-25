@@ -39,6 +39,7 @@ private:
     bool focusNext_{false};
     std::vector<char> selected_;
     int lastClickedIndex_{-1};
+    bool showAllSeeds_{false};
     std::string selectedSeedId_;
     std::string selectedFertilizerId_;
     bool confirmOpen_{false};

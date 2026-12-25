@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "methods": [
+    {
+      "id": "blood_t2_method_0",
+      "name": "Foundation Crimson Method 1",
+      "grade": "B",
+      "description": "A tier-1 cultivation method themed around earth.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.15,
+        "strength": 1.05
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.1,
+          "strength": 1.05
+        },
+        "bodyParts": {
+          "blood": 1.25,
+          "heart": 1.15,
+          "torso": 1.1,
+          "right_arm": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 0.95,
+      "qiRecoveryMultiplier": 1.0633,
+      "lifespanMultiplier": 1.02,
+      "requirements": {
+        "attributes": {
+          "constitution": 25
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "",
+        "minimumRootValue": 0.5
+      },
+      "tags": [
+        "fire",
+        "life",
+        "blood",
+        "tier2"
+      ],
+      "effects": {
+        "affinity_training": 1.05,
+        "comprehension": 1.04
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fire",
+          "life"
+        ],
+        "opposedElements": [
+          "water",
+          "ice"
+        ],
+        "preferredTags": [
+          "fire",
+          "life"
+        ],
+        "opposedTags": [
+          "water",
+          "ice"
+        ],
+        "complementaryMethods": []
+      },
+      "environment": {
+        "terrain": {
+          "river_meadow": 0.87,
+          "old_forest": 1.106,
+          "spirit_bamboo": 1.12,
+          "moonwell_glade": 0.83,
+          "fungal_hollow": 1.162,
+          "mirror_lake": 0.77,
+          "reed_marsh": 0.81,
+          "blood_marsh": 0.82,
+          "geyser_basin": 1.162,
+          "salt_flats": 0.87,
+          "moonlit_summit": 0.85,
+          "meteor_scar": 1.212,
+          "obsidian_caldera": 1.282,
+          "cinder_forest": 1.226,
+          "demon_forge": 1.24,
+          "worldroot_hollow": 1.218,
+          "magma_chamber": 1.282,
+          "fungal_cavern": 1.162,
+          "underground_river": 0.77,
+          "root_cavern": 1.204,
+          "aurora_ridge": 0.8,
+          "poison_fen": 0.79,
+          "ashfall_waste": 1.226,
+          "glacial_fissure": 0.71,
+          "cursed_orchard": 1.162,
+          "lava_tubes": 1.268,
+          "sulfur_springs": 1.148,
+          "glowcap_grotto": 1.176,
+          "sunken_aquifer": 0.72,
+          "root_tunnel": 1.176,
+          "frost_undercrypt": 0.74,
+          "buried_forge": 1.226,
+          "miasma_hollow": 0.82,
+          "dream_grotto": 0.83,
+          "ember_hive": 1.32,
+          "storm_spire": 0.85,
+          "starfall_crater": 1.17
+        },
+        "layers": {
+          "surface": 1.07,
+          "cave": 1.12,
+          "peak": 0.94
+        },
+        "time": {
+          "dawn": 1.045,
+          "day": 1.06,
+          "dusk": 1.01,
+          "night": 0.92
+        },
+        "qiSensitivity": 1.13,
+        "elementSensitivity": 1.26,
+        "sunlightAffinity": 0.255,
+        "yangAffinity": 0.375,
+        "yinAffinity": -0.18,
+        "hazardPenalty": {
+          "beast": 1.14,
+          "cold": 0.85,
+          "disease": 0.9,
+          "drown": 0.9,
+          "freezing_mist": 0.85,
+          "guardian": 1.14,
+          "heat": 1.22,
+          "lava": 1.22,
+          "lightning": 1.22,
+          "mirage": 1.14,
+          "mud": 0.9,
+          "poison_mist": 0.9,
+          "smoke": 1.22,
+          "spore": 1.14,
+          "steam": 1.22,
+          "blight_mold": 0.9
+        },
+        "hazardResistance": {
+          "beast": 0.3,
+          "guardian": 0.3,
+          "heat": 0.4,
+          "lava": 0.4,
+          "lightning": 0.4,
+          "mirage": 0.3,
+          "smoke": 0.4,
+          "spore": 0.3,
+          "steam": 0.4
+        }
+      }
+    },
+    {
+      "id": "blood_t2_method_1",
+      "name": "Foundation Crimson Method 2",
+      "grade": "B",
+      "description": "A tier-1 cultivation method themed around earth.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.15,
+        "strength": 1.05
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.1,
+          "strength": 1.05
+        },
+        "bodyParts": {
+          "blood": 1.25,
+          "heart": 1.15,
+          "torso": 1.1,
+          "right_arm": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 0.95,
+      "qiRecoveryMultiplier": 1.0633,
+      "lifespanMultiplier": 1.02,
+      "requirements": {
+        "attributes": {
+          "constitution": 25
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "",
+        "minimumRootValue": 0.5
+      },
+      "tags": [
+        "fire",
+        "life",
+        "blood",
+        "tier2"
+      ],
+      "effects": {
+        "affinity_training": 1.05,
+        "comprehension": 1.04
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fire",
+          "life"
+        ],
+        "opposedElements": [
+          "water",
+          "ice"
+        ],
+        "preferredTags": [
+          "fire",
+          "life"
+        ],
+        "opposedTags": [
+          "water",
+          "ice"
+        ],
+        "complementaryMethods": []
+      },
+      "environment": {
+        "terrain": {
+          "river_meadow": 0.97,
+          "old_forest": 1.156,
+          "spirit_bamboo": 1.17,
+          "blossom_grove": 1.05,
+          "moonwell_glade": 0.88,
+          "fungal_hollow": 1.212,
+          "petrified_forest": 1.05,
+          "mirror_lake": 0.82,
+          "reed_marsh": 0.91,
+          "blood_marsh": 0.87,
+          "geyser_basin": 1.162,
+          "salt_flats": 0.92,
+          "moonlit_summit": 0.86,
+          "meteor_scar": 1.162,
+          "obsidian_caldera": 1.232,
+          "cinder_forest": 1.226,
+          "demon_forge": 1.19,
+          "worldroot_hollow": 1.268,
+          "magma_chamber": 1.232,
+          "fungal_cavern": 1.212,
+          "abandoned_mine": 0.96,
+          "underground_river": 0.82,
+          "root_cavern": 1.254,
+          "aurora_ridge": 0.81,
+          "poison_fen": 0.89,
+          "ashfall_waste": 1.176,
+          "glacial_fissure": 0.72,
+          "geode_valley": 0.96,
+          "cursed_orchard": 1.212,
+          "lava_tubes": 1.218,
+          "sulfur_springs": 1.148,
+          "glowcap_grotto": 1.226,
+          "sunken_aquifer": 0.73,
+          "crystal_vein": 0.96,
+          "root_tunnel": 1.226,
+          "frost_undercrypt": 0.75,
+          "buried_forge": 1.136,
+          "miasma_hollow": 0.92,
+          "dream_grotto": 0.88,
+          "ember_hive": 1.32,
+          "storm_spire": 0.9,
+          "starfall_crater": 1.12
+        },
+        "layers": {
+          "surface": 1.1,
+          "cave": 1.08,
+          "peak": 0.92
+        },
+        "time": {
+          "dawn": 1.045,
+          "day": 1.06,
+          "dusk": 1.01,
+          "night": 0.92
+        },
+        "qiSensitivity": 1.13,
+        "elementSensitivity": 1.26,
+        "sunlightAffinity": 0.255,
+        "yangAffinity": 0.375,
+        "yinAffinity": -0.18,
+        "hazardPenalty": {
+          "beast": 1.22,
+          "cold": 0.85,
+          "disease": 0.9,
+          "drown": 0.9,
+          "freezing_mist": 0.85,
+          "guardian": 1.22,
+          "heat": 1.14,
+          "lava": 1.14,
+          "lightning": 1.14,
+          "mirage": 1.14,
+          "mud": 0.9,
+          "poison_mist": 0.9,
+          "smoke": 1.14,
+          "spore": 1.22,
+          "steam": 1.14,
+          "blight_mold": 0.9
+        },
+        "hazardResistance": {
+          "beast": 0.4,
+          "guardian": 0.4,
+          "heat": 0.3,
+          "lava": 0.3,
+          "lightning": 0.3,
+          "mirage": 0.3,
+          "smoke": 0.3,
+          "spore": 0.4,
+          "steam": 0.3
+        }
+      }
+    }
+  ]
+}

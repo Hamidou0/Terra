@@ -2,6 +2,14 @@
 
 This file records the changes made during the current implementation session so they can be reviewed and tracked. It covers the Milestone A foundation work, the combat sandbox / two-phase combat work, Master Mode character setup, and the cultivation realm/talent/cost/difficulty overhaul.
 
+## 0. Environment, dangerous terrain, 60-biome coverage, and Routes quotes (latest)
+
+- Added `src/systems/CellEnvironment.h` (per-cell Qi/elements/hazard lists), `src/systems/MethodAlignment.h` (deduped alignment, max-weight saturation, active-hazard affinity), `src/systems/TerrainHazardEngine.{h,cpp}`, and `InjuryEngine::applyEnvironmentalBurn` (environmental_burn injuries with Critical treatment gate and no new Ailment kinds).
+- Added `data/terrain_hazards.json` (34 hazards) and expanded `data/biomes.json` to 60 biomes (34 surface / 22 cave / 4 peak) with fixed `underground_river` and `aurora_ridge` links. Added `tools/method_profiles.py` and generated profiles for all 141 methods; loader validation now enforces hazard/biome references, coverage invariants, access links, and blood option-B shape.
+- Reworked `WorldRegionEngine`, `WildernessEngine`, `LocalAreaEngine`, and `GameSession` for deterministic palette coverage, guaranteed cave/peak access, hazard clusters/exclusions, hidden rewards in hazard pockets, 10-minute hazard ticks, suppressed abstract/transit exposure, deferred single-death traversal aggregate clock semantics, sleep/activity interruption, hazard-aware Dijkstra pathing with `avoidHazards`, cave/peak standing-marker contract, and shared Routes `TravelQuote` execution/UI (including `LeaveLocation` transit/rope/DS fallback).
+- UI: `LocalAreaPanel` and `RealmMapPanel` now show hazard overlays/estimates/affinity/resistance, path-preview warnings and hazard-cell highlights, and default-on avoidance checkboxes; `WorldScreen` Routes buttons/hover/inspector/return-to-town use effective quotes.
+- Tests: World suite expanded with coverage, alignment, hazard runtime, injury thresholds, sleep interruption, save round-trip, auto-path, marker/cave contract, and Routes quote checks; Core suite adds loader rejection for broken access links. Final counts: Core 25,770 / Combat 1,299 / Cultivation 840 / World 8,310 (36,219 checks). Save schema unchanged (v56).
+
 ## 1. Build, project structure, and tooling
 
 - Split the build into three CMake targets:
@@ -1997,3 +2005,24 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Minigame popup fixed size 1040x700 -> 1280x540 (wider, shorter; still display-clamped).
 - Crafting layout is now two columns: Materials runs the full height of the left half (extending into the space below the old top row), while Process plan (42% of height) and the Workbench (remainder, right half) stack on the right. The Workbench is therefore half its former width.
 - Verification: build clean, 4/4 CTest suites pass, UI smoke 11/11 exit 0.
+
+## 242. Blood, toxins, aging, and alchemy (save v56)
+
+- Aging physical degradation from 50% lifespan via a single needs x aging x blood modifier pipeline (core CharacterModifierParams + systems CharacterModifiers); raw presentation storage untouched.
+- Blood anatomy node (explicit vitality 0, bloodNode flag) excluded from physical HP/presentation/meridian/targeting/default XP; localized bleed + typed toxin loads (plant/venom/rot/mineral/demonic) with Constitution-scaled damage, per-part clotting/clearance, world-clock fractional ticks and per-round combat ticks (auto-bout, group, Sparring/Debug with practice floors).
+- Pre-hit <80% bleed procs blocked by pre-hit covering armor per node (breaking hit blocked; synthetic aggregate fallback); live combatant blood delta applied once and synced per round.
+- ConsumableEngine + per-character medicine ledger caps for pills/Eat/breakthrough-item permanent gains (training uncapped); 125 tier 0-4 pills/antidotes, typed toxins pinned on all organic items (tools/generate_blood_content.py).
+- Blood combat style (unarmed or blood weapons), 15 blood weapons, 23 blood techniques, 10 blood methods, blood_harvesting utility proficiency + HarvestBlood command yielding blood_tier_0..4.
+- Save v56: migrateV55ToV56 + load normalization (full blood pool, empty ledger/maps for player and NPCs); v56 round-trips blood/toxin/ledger state.
+- Verification: build clean, 4/4 CTest suites pass (Core 24,099 / Combat 1,299 / Cultivation 841 / World 756 = 26,995 checks), UI smoke 11/11 exit 0.
+
+## 243. Pill crafting and material codex expansion (no save bump)
+
+- `tools/generate_material_codex.py` (idempotent; `tools/generate_blood_content.py` patched to not re-add stale blood-recovery schematic clones): expands `data/materials.json` 33 -> 345 entries (69/tier: 12 signature + 22 plants + 16 minerals/metals + 17 primary + blood + demonic blood), matching items in `data/items/codex_materials.json` (baseline-scaled common-band values, gold currency, explicit toxins), `blood_tier_0..4` registry promotions, and new `demonic_blood_tier_0..4` (rot+demonic).
+- Knowledge lists extended by category (`fungus`/`blood`, `metal`/`mineral`, beast-part categories) with explicit per-material `knowledgeListId`; Cloudstep/Stonebridge librarians teach all basic lists; Green River unchanged.
+- All 125 tier pills get recipes (tier-scaled ingredient counts, themed ingredients) and schematics with dense windows centred on the simulated recipe batch (operations + trait interactions replicated in the generator). `MaterialProfile.signatureLineage` + `SchematicDefinition.requiredSignatureLineages` hard-gate the 60 attribute-pill schematics in selected and free-craft paths; successful free crafts discover their schematic; four tier-0 pill schematics are starters. Pill schematics precede legacy schematics in file order so free-craft ties resolve to the intended pill.
+- Acquisition: 60 farm crops (8 plant-typed signature lineages + 4 shared plants per tier) with seed items and tier-gated fixed stock (Green River general t0; Cloudstep/Stonebridge exchanges t1-2; Azure alchemy t3-4), dedicated `codex_*` gathering pools (spirit-spring `spirit_pearl` featured pin protects the pinned gather), FarmPanel owned-seeds default filter with "Show all seeds" toggle.
+- Appraisal: `AppraiseItem` material branch + `CraftingKnowledgeEngine::observeMaterialFull` fully identifies held samples (all traits incl. hidden) for a tier-scaled fee from `minigame_balance.json` appraisal material fields; domain by material category (alchemy/forging); Inventory Appraisal tab lists unknown materials. Study-sample path unchanged (DS-gated hidden traits).
+- Demonic blood: `demonicBlood` flags on town NPC/enemy definitions (Azure `demonic_cultivator` NPC; `demonic_shrine` hidden-site guardian) and `blood.demonicHarvestToxinThreshold` toxin-load routing in `HarvestBlood`; tier demonic antidotes consume `demonic_blood_tier_N`.
+- Save schema stays v56: data-only content plus existing persisted crafting-knowledge fields (`knownMaterials`, `observedMaterialTraits`, `discoveredSchematics`).
+- Verification: build clean; 4/4 CTest suites pass (Core 25,766 / Combat 1,299 / Cultivation 841 / World 775 = 28,681 checks), UI smoke 11/11 exit 0; generator reruns (codex + blood) are byte-idempotent. New coverage includes the 345-entry budget/per-tier counts, knowledge-list and explicit-toxin audits, signature-lineage uniqueness, crop/seed wiring, recipe tier-scaling, end-to-end selected+free craft for all 125 pills, the signature gate, material-appraisal refusals/full identification, demonic harvest by flag and by toxin load, and free-craft schematic discovery.

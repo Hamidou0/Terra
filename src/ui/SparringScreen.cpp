@@ -1053,6 +1053,28 @@ void SparringScreen::restoreAfterRound(app::GameSession& session) {
         roundActionOpponent_.kind == ActionKind::DefensiveTechnique;
     session.combat().restoreStaminaAfterRound(player_, defenseVsDefense);
     session.combat().restoreStaminaAfterRound(opponent_, defenseVsDefense);
+    // Per-round blood tick (v56); practice floor keeps a spar nonlethal:
+    // blood loss ends the bout as defeat/yield, never permanent death.
+    {
+        auto practiceFloor = [&session](core::Combatant& fighter) {
+            auto& engine = session.bloodEngine();
+            engine.tickCombatant(fighter);
+            const auto maximum = fighter.anatomyMaximumHealth.find("blood");
+            const auto health = fighter.anatomyHealth.find("blood");
+            if (maximum != fighter.anatomyMaximumHealth.end() &&
+                health != fighter.anatomyHealth.end() && maximum->second > 0.0) {
+                const double floorBlood =
+                    (session.balance().blood.deathThreshold + 0.05) * maximum->second;
+                if (health->second < floorBlood) {
+                    health->second = floorBlood;
+                    fighter.alive = fighter.physicalHp > 0.0 && fighter.soulHp > 0.0;
+                }
+            }
+            fighter.bloodFactorAtCreation = engine.combatantBloodFactor(fighter);
+        };
+        practiceFloor(player_);
+        practiceFloor(opponent_);
+    }
     if (!player_.pendingArmorDurabilityLossBySlot.empty()) {
         session.equipment().applyDurabilityLoss(session.character(),
             player_.pendingArmorDurabilityLossBySlot);
@@ -1066,7 +1088,9 @@ void SparringScreen::restoreAfterRound(app::GameSession& session) {
     if (duelActive_ && opponentCharacter_ != nullptr) {
         // Keep the duel opponent owner's anatomy live for next round's skills.
         auto* mutableOpponent = const_cast<core::Character*>(opponentCharacter_);
+        session.bloodEngine().syncToCharacter(opponent_, *mutableOpponent);
         for (auto& [nodeId, node] : mutableOpponent->anatomy.nodes) {
+            if (node.bloodNode) continue;
             if (const auto found = opponent_.anatomyHealth.find(nodeId);
                 found != opponent_.anatomyHealth.end()) {
                 node.integrity = std::clamp(found->second, 0.0, node.maximumIntegrity);

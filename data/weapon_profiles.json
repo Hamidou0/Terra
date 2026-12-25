@@ -5,25 +5,33 @@
       "id": "sword",
       "combatStyleId": "sword",
       "damageFactor": 1.0,
-      "speedFactor": 1.0
+      "speedFactor": 1.0,
+      "bleedChance": 0.35,
+      "bleedAmount": 1.0
     },
     {
       "id": "spear",
       "combatStyleId": "spear",
       "damageFactor": 1.08,
-      "speedFactor": 0.92
+      "speedFactor": 0.92,
+      "bleedChance": 0.3,
+      "bleedAmount": 1.0
     },
     {
       "id": "dagger",
       "combatStyleId": "dagger",
       "damageFactor": 0.72,
-      "speedFactor": 1.35
+      "speedFactor": 1.35,
+      "bleedChance": 0.45,
+      "bleedAmount": 0.8
     },
     {
       "id": "saber",
       "combatStyleId": "saber",
       "damageFactor": 1.22,
-      "speedFactor": 0.85
+      "speedFactor": 0.85,
+      "bleedChance": 0.4,
+      "bleedAmount": 1.2
     },
     {
       "id": "staff",
@@ -35,7 +43,9 @@
       "id": "halberd",
       "combatStyleId": "halberd",
       "damageFactor": 1.38,
-      "speedFactor": 0.72
+      "speedFactor": 0.72,
+      "bleedChance": 0.3,
+      "bleedAmount": 1.4
     },
     {
       "id": "fan",
@@ -47,13 +57,17 @@
       "id": "whip",
       "combatStyleId": "whip",
       "damageFactor": 0.82,
-      "speedFactor": 1.22
+      "speedFactor": 1.22,
+      "bleedChance": 0.4,
+      "bleedAmount": 0.9
     },
     {
       "id": "claw",
       "combatStyleId": "claw",
       "damageFactor": 0.93,
-      "speedFactor": 1.12
+      "speedFactor": 1.12,
+      "bleedChance": 0.5,
+      "bleedAmount": 0.8
     },
     {
       "id": "hammer",
@@ -65,7 +79,21 @@
       "id": "twin_blades",
       "combatStyleId": "twin_blades",
       "damageFactor": 0.78,
-      "speedFactor": 1.3
+      "speedFactor": 1.3,
+      "bleedChance": 0.5,
+      "bleedAmount": 0.7
+    },
+    {
+      "id": "blood",
+      "combatStyleId": "blood",
+      "damageFactor": 1.15,
+      "speedFactor": 1.0,
+      "bleedChance": 0.5,
+      "bleedAmount": 1.2,
+      "toxinType": "demonic",
+      "toxinChance": 0.2,
+      "toxinAmount": 0.4,
+      "bloodSpellPower": 0.15
     }
   ]
 }

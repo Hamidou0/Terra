@@ -20,6 +20,8 @@ struct AnatomyNodeState {
     // per-part strength/dexterity output (presentation globals are means of
     // physical parts), accumulated health training, dismemberment at 0 HP.
     double vitality{0.0};
+    bool vitalityDefined{false};
+    bool bloodNode{false};
     double strengthOutput{0.0};
     double dexterityOutput{0.0};
     // Sensory/soul trainable channels. Perception outputs live on Head and
@@ -107,6 +109,7 @@ inline double anatomyVitalityFor(const std::string& id) {
     if (id == "tail") return 0.05;
     if (id == "wings" || id == "horns") return 0.1;
     if (id == "soul_sea" || id == "third_eye" || id == "eyes" || id == "ears") return 0.0;
+    if (id == "blood") return 0.0;
     return 0.25;
 }
 
@@ -131,7 +134,7 @@ struct AnatomyState {
         double weighted = 0.0;
         for (const auto& [id, node] : nodes) {
             (void)id;
-            if (node.soulNode != soulNodes || !node.healthPool) continue;
+            if (node.soulNode != soulNodes || !node.healthPool || node.bloodNode) continue;
             weighted += node.weight * (node.maximumIntegrity > 0.0
                 ? node.integrity / node.maximumIntegrity : 0.0);
         }
@@ -144,13 +147,14 @@ struct AnatomyState {
         double loss = 0.0;
         bool any = false;
         for (const auto& [id, node] : nodes) {
-            if (node.soulNode || !node.healthPool) continue;
+            if (node.soulNode || !node.healthPool || node.bloodNode) continue;
             any = true;
             const double maximum = std::max(0.001, node.maximumIntegrity);
             const double fraction = std::clamp(
                 1.0 - node.integrity / maximum, 0.0, 1.0);
-            loss += fraction * (node.vitality > 0.0 ? node.vitality
-                                                     : anatomyVitalityFor(id));
+            const double vitality = node.vitalityDefined ? node.vitality
+                : (node.vitality > 0.0 ? node.vitality : anatomyVitalityFor(id));
+            loss += fraction * vitality;
         }
         if (!any) return 1.0;
         return std::clamp(1.0 - loss, 0.0, 1.0);
@@ -165,7 +169,7 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode || node.secondary || !node.healthPool) continue;
+                if (node.soulNode || node.secondary || !node.healthPool || node.bloodNode) continue;
                 if (!node.incapacitated())
                     total += attributeId == "strength" ? node.strengthOutput
                                                        : node.dexterityOutput;
@@ -179,7 +183,7 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode || node.secondary || !node.healthPool) continue;
+                if (node.soulNode || node.secondary || !node.healthPool || node.bloodNode) continue;
                 if (!node.incapacitated()) total += node.maximumIntegrity;
                 ++count;
             }
@@ -191,7 +195,7 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode || node.secondary || !node.healthPool) continue;
+                if (node.soulNode || node.secondary || !node.healthPool || node.bloodNode) continue;
                 if (!node.incapacitated())
                     total += (node.strengthOutput + node.dexterityOutput) * 0.5;
                 ++count;
@@ -202,11 +206,17 @@ struct AnatomyState {
         return -1.0;
     }
 
+    double bloodPercent() const {
+        const auto found = nodes.find("blood");
+        if (found == nodes.end() || found->second.maximumIntegrity <= 0.0) return 1.0;
+        return std::clamp(found->second.integrity / found->second.maximumIntegrity, 0.0, 1.0);
+    }
+
     double effect(const std::string& stat, bool soulNodes = false) const {
         double total = 0.0;
         for (const auto& [id, node] : nodes) {
             (void)id;
-            if (node.soulNode != soulNodes || !node.healthPool) continue;
+            if (node.soulNode != soulNodes || !node.healthPool || node.bloodNode) continue;
             const auto found = node.effects.find(stat);
             if (found == node.effects.end()) continue;
             const double condition = node.maximumIntegrity > 0.0

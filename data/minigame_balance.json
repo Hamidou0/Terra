@@ -10,11 +10,11 @@
     "dangerousOvershootScale": 1.5,
     "catalystConsumptionFraction": 0.5,
     "repeatedOperationEfficiency": 0.75,
-    "maximumRefinementBonus": 0.30
+    "maximumRefinementBonus": 0.3
   },
   "output": {
     "highFitThreshold": 0.75,
-    "mediumFitThreshold": 0.50,
+    "mediumFitThreshold": 0.5,
     "lowFitThreshold": 0.25,
     "defectContaminationThreshold": 0.25,
     "defectVolatilityThreshold": 5.0
@@ -25,11 +25,14 @@
   },
   "forging": {
     "failureThreshold": 0.5,
-    "overworkPenalty": 0.10
+    "overworkPenalty": 0.1
   },
   "appraisal": {
     "baseFee": 5.0,
-    "feePerDifficulty": 0.25
+    "feePerDifficulty": 0.25,
+    "materialBaseFee": 10.0,
+    "materialFeePerTier": 5.0,
+    "materialValueFraction": 0.1
   },
   "autoCraft": {
     "successesRequired": 10.0,
@@ -42,15 +45,58 @@
     "recipeEvolutionMaximumLevel": 2,
     "insightFeedbackMinimum": 4,
     "divineSenseFeedbackMinimum": 1,
-    "starterSchematicIds": ["qi_gathering_pill", "iron_blade", "nascent_qi_pill", "nascent_star_blade", "nascent_void_robe"]
+    "starterSchematicIds": [
+      "qi_gathering_pill",
+      "iron_blade",
+      "nascent_qi_pill",
+      "nascent_star_blade",
+      "nascent_void_robe",
+      "schematic_pill_focused_strength_t0",
+      "schematic_pill_grouped_body_t0",
+      "schematic_pill_qi_recovery_t0",
+      "schematic_antidote_plant_t0"
+    ]
   },
   "perception": {
     "insightPredictionBase": 0.35,
     "insightPredictionPerPoint": 0.02,
     "insightMinimumRange": 0.05,
-    "divineSenseRevealPerPoint": 0.10,
+    "divineSenseRevealPerPoint": 0.1,
     "divineSenseBindingPerPoint": 0.05
   },
-  "knownTags": ["herb", "ore", "hide", "core", "crystal", "volatile", "fire-aligned", "water-aligned", "spirit-aligned", "toxic", "edible", "magical", "refined", "raw", "beast", "metal"],
-  "knownRoles": ["metalSubstrate", "medicinalIngredient", "catalyst", "binder", "flux", "quenchingMedium", "fuel", "abrasive", "runeMedium", "poisonBase"]
+  "knownTags": [
+    "herb",
+    "ore",
+    "hide",
+    "core",
+    "crystal",
+    "volatile",
+    "fire-aligned",
+    "water-aligned",
+    "spirit-aligned",
+    "toxic",
+    "edible",
+    "magical",
+    "refined",
+    "raw",
+    "beast",
+    "metal",
+    "blood",
+    "demonic",
+    "fungus",
+    "mineral",
+    "venom"
+  ],
+  "knownRoles": [
+    "metalSubstrate",
+    "medicinalIngredient",
+    "catalyst",
+    "binder",
+    "flux",
+    "quenchingMedium",
+    "fuel",
+    "abrasive",
+    "runeMedium",
+    "poisonBase"
+  ]
 }

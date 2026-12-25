@@ -1073,6 +1073,24 @@ void DebugCombatScreen::finishExchange(app::GameSession& session) {
         // Qi recovery parity with Sparring: every exchange type restores Qi.
         session.combat().restoreQiAfterRound(fighterA_, maxQiA_);
         session.combat().restoreQiAfterRound(fighterB_, maxQiB_);
+        auto practiceFloor = [&session](core::Combatant& fighter) {
+            auto& engine = session.bloodEngine();
+            engine.tickCombatant(fighter);
+            const auto maximum = fighter.anatomyMaximumHealth.find("blood");
+            const auto health = fighter.anatomyHealth.find("blood");
+            if (maximum != fighter.anatomyMaximumHealth.end() &&
+                health != fighter.anatomyHealth.end() && maximum->second > 0.0) {
+                const double floorBlood =
+                    (session.balance().blood.deathThreshold + 0.05) * maximum->second;
+                if (health->second < floorBlood) {
+                    health->second = floorBlood;
+                    fighter.alive = fighter.physicalHp > 0.0 && fighter.soulHp > 0.0;
+                }
+            }
+            fighter.bloodFactorAtCreation = engine.combatantBloodFactor(fighter);
+        };
+        practiceFloor(fighterA_);
+        practiceFloor(fighterB_);
     }
     if (session.hasCharacter() && !fighterA_.pendingArmorDurabilityLossBySlot.empty()) {
         session.equipment().applyDurabilityLoss(session.character(),

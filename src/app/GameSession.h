@@ -21,6 +21,9 @@
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
 #include "systems/FarmSystem.h"
+#include "systems/BloodEngine.h"
+#include "systems/TerrainHazardEngine.h"
+#include "systems/ConsumableEngine.h"
 #include "systems/InjuryEngine.h"
 #include "systems/NeedsEngine.h"
 #include "systems/PerceptionEngine.h"
@@ -66,6 +69,10 @@ enum class AppScreen {
     DebugCombat,
     UiGallery
 };
+
+// Hazard exposure mode for time advance. Suppressed disables only standing-
+// cell hazard exposure; blood ticks, injuries, needs, NPCs and time still run.
+enum class HazardTickMode { Standing, Suppressed };
 
 // Resolved training environment for an activity: town arena, home gym, or
 // open wilderness. The fee and XP multiplier are captured when the run starts.
@@ -190,6 +197,8 @@ public:
     systems::ActivityEngine& activities() { return activityEngine_; }
     systems::EquipmentEngine& equipment() { return equipmentEngine_; }
     systems::InjuryEngine& injuries() { return injuryEngine_; }
+    systems::BloodEngine& bloodEngine() { return bloodEngine_; }
+    systems::ConsumableEngine& consumables() { return consumableEngine_; }
     systems::NeedsEngine& needs() { return needsEngine_; }
     systems::PerceptionEngine& perception() { return perceptionEngine_; }
     systems::TownEngine& towns() { return townEngine_; }
@@ -250,6 +259,30 @@ public:
     // Divine Sense cost of deliberately sustaining the best movement art
     // for a trip of the given minutes (0 when no art applies).
     double movementTravelDivineSenseCost(double minutes) const;
+    // Shared pure travel quote: execution and UI both consume this so
+    // displayed durations can never diverge from actual travel time.
+    struct TravelQuote {
+        bool valid{false};
+        std::string destinationId;
+        bool toTown{false};
+        int baseMinutes{0};
+        double weatherMultiplier{1.0};
+        double mountMultiplier{1.0};
+        double movementMultiplier{1.0};       // after DS-affordability fallback
+        double ropeMultiplier{1.0};
+        int effectiveMinutes{0};
+        double divineSenseCost{0.0};          // 0 when the art is blocked
+        bool usesMovementArt{false};
+        bool movementArtBlocked{false};       // mounted or insufficient Divine Sense
+        bool usesTransit{false};
+    };
+    TravelQuote quoteTravelToTown(const std::string& townId) const;
+    TravelQuote quoteTravelToLocation(const std::string& locationId) const;
+    // Return travel from the current location back to the current town.
+    // Rope factor applies when the current location is cliffside/peak.
+    TravelQuote quoteLeaveLocation() const;
+    // Legacy alias kept for existing callers/tests.
+    TravelQuote quoteReturnToTown() const { return quoteLeaveLocation(); }
     // Real seconds per in-game minute while walking a transit leg (0 when
     // not in transit); used by the app's real-time clock pacing.
     double transitRealSecondsPerGameMinute() const;
@@ -512,6 +545,12 @@ public:
     std::string craftingDomainForItem(const core::CraftedItemInstance& item) const;
     // Service fee for appraising a crafted item at a crafting NPC.
     int appraisalFee(const core::CraftedItemInstance& item) const;
+    // Crafting domain that appraises a raw material, by registry category.
+    std::string craftingDomainForMaterial(const std::string& category) const;
+    // Service fee for full material appraisal (0 if not a known material).
+    int appraisalFeeForMaterial(const std::string& materialId) const;
+    // True when the material is known and every trait has been observed.
+    bool isMaterialFullyIdentified(const std::string& materialId) const;
     // Technique stats with mastery, affinity, equipped-weapon, and combat-style effects.
     core::CombatSkill combatSkill(const core::Character& character,
                                   const registry::TechniqueDefinition& technique) const;
@@ -600,6 +639,7 @@ public:
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
                       bool masterMode = false, bool hardcoreMode = false);
+    using HazardTickMode = terra::app::HazardTickMode;
     // Clear the live run before character creation so a new game cannot inherit
     // the previous run's world, NPCs, clock, activity, or events.
     void resetForNewGame();
@@ -608,7 +648,9 @@ public:
     core::CommandResult execute(const core::Command& command);
     // Advances the in-game clock by whole hours, rolling complete days through
     // the normal day-advance path.
-    void advanceHours(double hours, bool allowSleepDeprivationNap = true);
+    void advanceHours(double hours, bool allowSleepDeprivationNap = true,
+                      HazardTickMode hazardMode = HazardTickMode::Standing,
+                      bool pendingBurnLethal = false);
     // Clock cost of a manual/physical act after physicalLaborSpeed. The floor
     // keeps high-realm crafting/repairs from becoming zero-time.
     double physicalDurationHours(double baseHours,
@@ -651,6 +693,21 @@ public:
     double currentAmbientDensity() const;
     double currentElementalFactor() const;
     double methodEnvironmentFactor() const;
+    // Active method definition/resistance query used by hazard telemetry/UI.
+    const registry::MethodDefinition* activeMethodDefinition() const;
+    double activeHazardResistance(const std::string& hazardId) const;
+    struct HazardEstimate {
+        std::string id;
+        std::string name;
+        double burnPerTick{0.0};   // estimated total integrity damage per 10m tick
+        double toxinPerTick{0.0};  // estimated total toxin load per 10m tick
+        double resistance{0.0};    // active method mitigation applied
+        double affinity{1.0};      // active method cultivation hazard affinity
+        double qiScale{1.0};
+    };
+    std::vector<HazardEstimate> estimateHazards(
+        const std::vector<systems::HazardInstance>& hazards,
+        double cellQi) const;
 
 private:
     void advanceDay();
@@ -697,7 +754,17 @@ private:
     systems::GatherEnvironment gatherEnvironmentFor(const std::string& townId) const;
     void appendEquippedLoot(const core::Character& character);
     const registry::LocationDefinition* currentLocation() const;
-    void advanceHoursStep(double hours, bool allowSleepDeprivationNap);
+    std::vector<systems::HazardInstance> playerCellHazards() const;
+    double playerCellHazardQi() const;
+    void recordHazardExposure(const systems::HazardExposureResult& result,
+                              const std::vector<systems::HazardInstance>& hazards);
+    void advanceHoursStep(double hours, bool allowSleepDeprivationNap,
+                          HazardTickMode hazardMode = HazardTickMode::Standing,
+                          bool pendingBurnLethal = false);
+    // Traversal aggregate advance: resolves lethal outcomes only after the
+    // full traversed prefix has advanced the world clock, needs, cultivation
+    // and NPCs, so death never truncates the elapsed prefix.
+    void advanceHoursTraversalAggregate(double hours, bool pendingBurnLethal);
     bool sleepDeprived() const;
     bool maybeBeginSleepDeprivationNap(double hours);
     void ensureTownContent();
@@ -746,6 +813,7 @@ private:
     int townTierIndex(const std::string& townId) const;
     std::string weatherKindFor(const std::string& townId) const;
     double weatherTravelMultiplier(const std::string& townId) const;
+    TravelQuote finishTravelQuote(TravelQuote quote) const;
     bool banditSuppressed(const std::string& townId) const;
     // Physical-town helpers: escalate detection while intruding and raise the
     // town alarm after loud or alarmed actions.
@@ -803,6 +871,8 @@ private:
     systems::FarmSystem farmSystem_;
     systems::EquipmentEngine equipmentEngine_;
     systems::InjuryEngine injuryEngine_;
+    systems::BloodEngine bloodEngine_;
+    systems::ConsumableEngine consumableEngine_;
     systems::NeedsEngine needsEngine_;
     systems::PerceptionEngine perceptionEngine_;
     systems::TownEngine townEngine_;
@@ -838,6 +908,15 @@ private:
     // leaving, travel, town change and never serialized.
     std::string presentPropertyId_;
     bool traveling_{false};
+    // One-shot state bridges hazard/animation call sites into the aggregate
+    // time advance without changing saved state.
+    bool lethalAdvanceStop_{false};
+    bool deferLethalResolution_{false};
+    bool deferredLethalPending_{false};
+    std::string deferredLethalCause_;
+    bool hazardActivityInterrupted_{false};
+    int hazardInterruptedCompleted_{0};
+    int hazardInterruptedTotal_{0};
     int lastMindHour_{-1};
     bool updateNpcExhaustion(core::Npc& npc);
     std::string activityInterruptReason_;

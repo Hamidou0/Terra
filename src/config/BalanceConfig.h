@@ -114,6 +114,11 @@ struct CultivationBalance {
     double passiveMaxQiFractionPerDay{0.001};
     // Meditation bonus per matching elemental lean at a location.
     double ambientElementalBonusPerLean{0.15};
+    // Unified element alignment (plan §3.2). Saturation is max-weight based,
+    // not summed-lean based, to remove preferred-element-count bias.
+    double preferredMatchReference{0.75};
+    double preferredMismatchPenalty{0.20};
+    double opposedPenaltyPerLean{0.35};
     // Dynamic breakthrough threshold adjustments.
     double breakthroughThresholdRootGradeScale{0.02};
     double breakthroughThresholdTalentDivisor{10.0};
@@ -250,6 +255,23 @@ struct MindBalance {
     int deathStrikes{6};
     double strikeClearHunger{70.0};
     int maxDailyPurchases{2};
+};
+
+// Dangerous terrain exposure + hazard-aware auto-path tuning (plan §4).
+struct HazardBalance {
+    // Defaults used when a hazard omits its own exposure tuning.
+    double referenceQi{0.6};
+    double qiExponent{1.15};
+    double minQiMultiplier{0.35};
+    double maxQiMultiplier{2.5};
+    double minEntryTickFraction{1.0};
+    // Auto-path entry cost for a hazardous cell:
+    // 1.0 + hazardPathPenalty * sum(active hazard intensities).
+    double hazardPathPenalty{4.0};
+    // Sleep/camping interruption threshold (blood health fraction).
+    double interruptBloodPercent{0.40};
+    // Resistance clamp ceiling for method hazardResistance values.
+    double maxResistance{0.8};
 };
 
 // Living Towns: chronicle size, favor tiers, conversation gains, and NPC
@@ -731,11 +753,55 @@ struct FoodBalance {
     std::vector<double> pillBenefitByTier{20.0, 35.0, 55.0, 90.0, 140.0};
 };
 
+struct AgingBalance {
+    double physicalDebuffStartFraction{0.5};
+    double physicalDebuffMaxPenalty{0.35};
+    double physicalDebuffExponent{1.5};
+};
+
+struct BloodBalance {
+    double noDebuffAbove{0.95};
+    double moderateThreshold{0.40};
+    double deathThreshold{0.20};
+    double moderateMaxPenalty{0.35};
+    double greatMaxPenalty{0.60};
+    double referenceConstitution{10.0};
+    double damageFactorMin{0.1};
+    double damageFactorMax{5.0};
+    double baseClotPerTick{0.5};
+    double recoveryPerTick{0.2};
+    double bleedProcConditionBelow{0.80};
+    // Total demonic toxin load in a corpse at/above which harvesting it
+    // yields demonic blood instead of generic blood.
+    double demonicHarvestToxinThreshold{1.0};
+};
+
+struct AlchemyBalance {
+    // Per-tier (0..4) permanent-gain caps tied to expected attribute curve.
+    std::vector<double> attributeCapByTier{2.0, 6.0, 18.0, 54.0, 162.0};
+    std::vector<double> maximumQiCapByTier{5.0, 20.0, 80.0, 320.0, 1280.0};
+    std::vector<double> bodyTemperingCapByTier{10.0, 40.0, 160.0, 640.0, 2560.0};
+    std::vector<double> bloodTemperingCapByTier{10.0, 40.0, 160.0, 640.0, 2560.0};
+    std::vector<double> meridianCapByTier{0.5, 2.0, 8.0, 32.0, 128.0};
+    std::vector<double> groupedGainByTier{0.5, 1.5, 4.5, 13.5, 40.5};
+    double focusedMultiplier{1.4};
+    double overcapToxinMultiplier{4.5};
+    double overcapFallbackFraction{0.15};
+    double multiTypeCureDiminish{0.25};
+    double tierFor(const std::vector<double>& caps, int tier) const {
+        if (caps.empty()) return 0.0;
+        const int idx = tier < 0 ? 0 : (tier >= static_cast<int>(caps.size())
+            ? static_cast<int>(caps.size()) - 1 : tier);
+        return caps[static_cast<std::size_t>(idx)];
+    }
+};
+
 struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
     NeedsBalance needs;
     WorldBalance world;
+    HazardBalance hazard;
     PerceptionBalance perception;
     TownBalance town;
     EquipmentBalance equipment;
@@ -753,6 +819,9 @@ struct BalanceConfig {
     TownSpaceBalance townSpace;
     SocietyBalance society;
     FoodBalance food;
+    AgingBalance aging;
+    BloodBalance blood;
+    AlchemyBalance alchemy;
 
     bool load(const std::string& path, std::string& error);
 };

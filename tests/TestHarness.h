@@ -22,6 +22,8 @@
 #include "systems/FireSystem.h"
 #include "systems/WildernessMotion.h"
 #include "systems/InjuryEngine.h"
+#include "systems/MethodAlignment.h"
+#include "systems/TerrainHazardEngine.h"
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
 #include "systems/CombatAIEngine.h"
@@ -44,6 +46,9 @@
 #include "systems/NpcLoadoutGenerator.h"
 #include "systems/TownWalkController.h"
 #include "systems/AnatomyOutput.h"
+#include "systems/BloodEngine.h"
+#include "systems/CharacterModifiers.h"
+#include "systems/ConsumableEngine.h"
 #include "systems/PlacePopulation.h"
 #include "systems/TownLayoutEngine.h"
 #include "systems/TownPulseEngine.h"
@@ -82,6 +87,8 @@ inline int checks = 0;
 
 inline void check(bool condition, const std::string& label) {
     ++checks;
+    if (std::getenv("TERRA_TEST_TRACE") != nullptr)
+        std::cerr << "[trace] " << checks << ": " << label << std::endl;
     if (condition) return;
     ++failures;
     std::cerr << "FAIL: " << label << '\n';

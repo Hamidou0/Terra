@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "techniques": [
+    {
+      "id": "blood_t0_bleed_strike",
+      "name": "Mortal Blood Bleed Strike",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 0.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 4.0,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 3
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "bleedChance": 0.55,
+      "bleedAmount": 1.0
+    },
+    {
+      "id": "blood_t0_toxin_strike",
+      "name": "Mortal Blood Toxin Strike",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 2,
+      "elementId": "",
+      "qiCost": 0.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 3.2,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 3
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "toxinType": "venom",
+      "toxinChance": 0.5,
+      "toxinAmount": 0.6,
+      "bleedChance": 0.3,
+      "bleedAmount": 0.7
+    },
+    {
+      "id": "blood_t0_blood_shroud",
+      "name": "Mortal Blood Blood Shroud",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 4,
+      "elementId": "",
+      "qiCost": 0.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 0.0,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 3
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 2.4,
+      "soulDefense": 1.2,
+      "defenseKind": "guard",
+      "requiresFreeHand": false,
+      "bloodRestorePercent": 5.0
+    }
+  ]
+}

@@ -2482,8 +2482,8 @@ int runWorldSuite() {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
         auto hero = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
         session.beginNewGame(hero);
-        check(session.state().world.npcs.size() == 57,
-            "new game spawns fifty-seven persistent town NPCs");
+        check(session.state().world.npcs.size() == 58,
+            "new game spawns fifty-eight persistent town NPCs");
         check(session.state().townStock.size() == 4, "new game initializes all four town stocks");
         session.state().hoursIntoDay = 12.0;
         session.character().goldCoins = 1000;
@@ -3070,8 +3070,8 @@ int runWorldSuite() {
     {
         // World immersion: fantasy biomes, regional walking, generated local
         // wilderness, environment methods, and real visitors.
-        check(terra::systems::SaveManager::SchemaVersion == 55,
-            "save schema is v55");
+        check(terra::systems::SaveManager::SchemaVersion == 56,
+            "save schema is v56");
         check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
         const auto* oldForest = data.biome("old_forest");
         check(oldForest != nullptr && oldForest->caveAccess &&
@@ -3318,20 +3318,49 @@ int runWorldSuite() {
             terra::core::Command enter;
             enter.type = terra::core::CommandType::EnterWorldCell;
             worldSession.execute(enter);
+            // v56 cave contract: descend only while standing on the surface
+            // CaveMouth marker paired with this cave-access cell.
+            int mouthX = -1, mouthY = -1;
+            {
+                const auto& surfaceArea = worldSession.localArea();
+                for (int y = 0; y < surfaceArea.height && mouthX < 0; ++y)
+                    for (int x = 0; x < surfaceArea.width && mouthX < 0; ++x) {
+                        const auto* localCell = surfaceArea.cell(x, y);
+                        if (localCell != nullptr &&
+                            localCell->kind == terra::systems::LocalCellKind::CaveMouth) {
+                            mouthX = x;
+                            mouthY = y;
+                        }
+                    }
+            }
+            check(mouthX >= 0, "cave-access surface local map carries a CaveMouth marker");
             terra::core::Command descend;
             descend.type = terra::core::CommandType::ChangeLocalLayer;
             descend.customName = "cave";
+            check(!worldSession.execute(descend).success,
+                "descending away from the cave mouth is refused");
+            if (mouthX >= 0) worldSession.setLocalPlayerCell(mouthX, mouthY);
             const auto descended = worldSession.execute(descend);
             check(descended.success &&
                     worldSession.state().localAreaLayer == "cave" &&
                     worldSession.localArea().layer == "cave",
                 "cave access switches the local wilderness layer");
+            {
+                const auto* here = worldSession.localArea().cell(
+                    worldSession.state().localPlayerX,
+                    worldSession.state().localPlayerY);
+                check(here != nullptr &&
+                        here->kind == terra::systems::LocalCellKind::Exit,
+                    "descending lands on the paired cave exit");
+            }
             terra::core::Command surface;
             surface.type = terra::core::CommandType::ChangeLocalLayer;
             surface.customName = "surface";
             check(worldSession.execute(surface).success &&
-                    worldSession.state().localAreaLayer == "surface",
-                "surface layer can be restored");
+                    worldSession.state().localAreaLayer == "surface" &&
+                    worldSession.state().localPlayerX == mouthX &&
+                    worldSession.state().localPlayerY == mouthY,
+                "surface layer is restored standing on the cave mouth");
             terra::core::Command leave;
             leave.type = terra::core::CommandType::LeaveLocalArea;
             worldSession.execute(leave);
@@ -5375,6 +5404,1287 @@ int runWorldSuite() {
                 "v55 organization political event round-trips");
         }
         std::filesystem::remove(roundtripPath);
+    }
+
+
+    // ---- Blood/toxin v56: migration, blood death routing, harvest, Eat ----
+    {
+        // v55 -> v56 migration gives player + NPC blood pools at full.
+        const auto migrationPath = uniqueTempPath("terra_v55_to_v56.json");
+        json legacy;
+        legacy["schemaVersion"] = 55;
+        legacy["hasCharacter"] = true;
+        const auto legacyAnatomy = [] {
+            return json{{"heart", {{"id", "heart"}, {"name", "Heart"},
+                {"category", "vital"}, {"weight", 1.0}, {"soulNode", false},
+                {"integrity", 40.0}, {"maximumIntegrity", 50.0},
+                {"efficiency", 1.0}, {"effects", json::object()},
+                {"vitality", 2.0}, {"strengthOutput", 5.0},
+                {"dexterityOutput", 5.0}, {"visualOutput", 0.0},
+                {"auditoryOutput", 0.0}, {"soulOutput", 0.0},
+                {"healthTraining", 0.0}, {"baseHealth", 50.0},
+                {"healthGrowthRate", 0.004}, {"secondary", false},
+                {"dismembered", false}, {"destroyed", false}}}};
+        };
+        legacy["character"] = {{"name", "Legacy Cultivator"},
+            {"attributes", json::object()}, {"cultivation", json::object()},
+            {"anatomy", legacyAnatomy()}};
+        legacy["world"] = {{"day", 3},
+            {"npcs", json::array({{{"persistentId", "legacy_npc"}, {"alive", true},
+                {"character", {{"name", "Legacy NPC"},
+                    {"attributes", json::object()}, {"cultivation", json::object()},
+                    {"anatomy", legacyAnatomy()}}}}})}};
+        {
+            std::ofstream output(migrationPath);
+            output << legacy.dump(2);
+        }
+        terra::core::GameState migrated;
+        std::string error;
+        check(terra::systems::SaveManager::load(migrated, migrationPath, error),
+            "v55 save migrates to v56: " + error);
+        check(migrated.character.anatomy.nodes.contains("blood") &&
+                  migrated.character.anatomy.nodes.at("blood").integrity ==
+                      migrated.character.anatomy.nodes.at("blood").maximumIntegrity,
+            "v55 player gains a full blood pool at v56");
+        check(!migrated.world.npcs.empty() &&
+                  migrated.world.npcs.front().character.anatomy.nodes.contains("blood"),
+            "v55 NPCs gain blood pools at v56");
+        check(migrated.character.medicineContribution.empty() &&
+                  migrated.character.bloodState.toxinsByPart.empty(),
+            "v55 characters start with an empty medicine ledger");
+        std::filesystem::remove(migrationPath);
+
+        // v56 round-trip persists blood/toxin/ledger state.
+        const auto roundtripPath = uniqueTempPath("terra_v56_roundtrip.json");
+        auto& bloodNode = migrated.character.anatomy.nodes.at("blood");
+        bloodNode.integrity = bloodNode.maximumIntegrity * 0.55;
+        migrated.character.bloodState.bloodLossByPart["left_arm"] = 1.5;
+        migrated.character.bloodState.toxinsByPart["torso"]["venom"] = 0.8;
+        migrated.character.medicineContribution["attribute:strength"] = 3.25;
+        std::string saveError;
+        const bool saved = terra::systems::SaveManager::save(
+            migrated, roundtripPath, saveError);
+        terra::core::GameState roundTripped;
+        const bool reloaded = saved &&
+            terra::systems::SaveManager::load(roundTripped, roundtripPath, saveError);
+        check(reloaded, "v56 blood fields save and reload: " + saveError);
+        if (reloaded) {
+            checkNear(roundTripped.character.anatomy.nodes.at("blood").integrity,
+                bloodNode.integrity, 1.0e-9, "v56 blood pool round-trips");
+            checkNear(roundTripped.character.bloodState.bloodLossByPart.at("left_arm"),
+                1.5, 1.0e-9, "v56 localized bleed round-trips");
+            checkNear(roundTripped.character.bloodState.toxinsByPart.at("torso").at("venom"),
+                0.8, 1.0e-9, "v56 localized toxins round-trip");
+            checkNear(roundTripped.character.medicineContribution.at("attribute:strength"),
+                3.25, 1.0e-9, "v56 medicine ledger round-trips");
+        }
+        std::filesystem::remove(roundtripPath);
+
+        // Out-of-combat blood death routes through handleLethalDeath.
+        {
+            terra::app::GameSession session(data, fixture.items, fixture.balance);
+            auto character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 31337);
+            session.beginNewGame(character);
+            auto& playerBlood = session.character().anatomy.nodes.at("blood");
+            playerBlood.integrity = playerBlood.maximumIntegrity * 0.15;
+            // No checkpoint: the lethal branch must delete/clear (permadeath
+            // routing), proving the blood tick reaches handleLethalDeath.
+            session.state().checkpoint.has = false;
+            session.advanceHours(1.0 / 6.0);
+            check(session.state().deathPending || !session.hasCharacter(),
+                "blood below 20% out of combat triggers death routing");
+            check(session.state().deathCause != "old age",
+                "blood death is never classified as old age");
+        }
+
+        // Blood harvesting: skill gate, one-time yield, no-skill refusal.
+        {
+            terra::app::GameSession session(data, fixture.items, fixture.balance);
+            auto character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 31338);
+            session.beginNewGame(character);
+            check(!session.state().world.npcs.empty(), "world has NPCs for harvest test");
+            if (!session.state().world.npcs.empty()) {
+                auto& victim = session.state().world.npcs.front();
+                victim.alive = false;
+                const std::string victimId = victim.persistentId;
+                terra::core::Command refused;
+                refused.type = terra::core::CommandType::HarvestBlood;
+                refused.targetId = victimId;
+                check(!session.execute(refused).success,
+                    "harvest without the skill is refused");
+                session.character().utilityProficiency["blood_harvesting"] = 25.0;
+                const auto harvested = session.execute(refused);
+                check(harvested.success, "harvest with the skill succeeds: " + harvested.message);
+                bool gotBlood = false;
+                for (const auto& stack : session.character().inventory.stacks)
+                    if (stack.itemId.rfind("blood_tier_", 0) == 0 && stack.quantity > 0)
+                        gotBlood = true;
+                check(gotBlood, "harvest yields a tiered blood material");
+                check(!session.execute(refused).success,
+                    "a corpse cannot be harvested twice");
+            }
+        }
+
+        // Eat applies typed torso toxins without the old generic ailment.
+        {
+            terra::app::GameSession session(data, fixture.items, fixture.balance);
+            auto character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 31339);
+            session.beginNewGame(character);
+            std::string foodId;
+            for (const auto& [id, item] : fixture.items.items()) {
+                if (item.category == "food" && !item.toxins.empty()) { foodId = id; break; }
+            }
+            check(!foodId.empty(), "found a toxin-profiled food item");
+            if (!foodId.empty()) {
+                const auto& food = fixture.items.items().at(foodId);
+                check(session.character().inventory.add(food, 1), "test food added");
+                terra::core::Command eat;
+                eat.type = terra::core::CommandType::Eat;
+                eat.targetId = foodId;
+                const auto eaten = session.execute(eat);
+                check(eaten.success, "test food eaten: " + eaten.message);
+                double torsoLoad = 0.0;
+                if (const auto part = session.character().bloodState.toxinsByPart.find("torso");
+                    part != session.character().bloodState.toxinsByPart.end())
+                    for (const auto& [type, amount] : part->second) torsoLoad += amount;
+                check(torsoLoad > 0.0, "Eat applies typed toxins to the torso");
+                bool genericAilment = false;
+                for (const auto& ailment : session.character().ailments)
+                    if (ailment.kind == "toxin" && ailment.source.rfind("raw:", 0) == 0)
+                        genericAilment = true;
+                check(!genericAilment, "Eat no longer double-applies the generic toxin ailment");
+            }
+        }
+    }
+
+    // Material appraisal: expert full identification, domain/fee refusals.
+    {
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        session.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 424242));
+        session.state().currentTownId = "azure_cloud_city";
+        const std::string materialId = "sig_soul_lantern_fungus_t0";
+        check(data.crafting().material(materialId) != nullptr,
+            "appraisal test signature material is registered");
+        check(addItemToCharacter(session.character(), materialId, 1),
+            "appraisal test receives a signature sample");
+        for (auto& npc : session.state().world.npcs) {
+            if (npc.persistentId == "azure_alchemist" ||
+                npc.persistentId == "azure_forgemaster")
+                npc.currentLocationId = npc.workplaceId;
+        }
+        terra::core::Command appraise;
+        appraise.type = terra::core::CommandType::AppraiseItem;
+        appraise.targetId = materialId;
+        appraise.actorId = "azure_forgemaster";
+        const auto wrongDomain = session.execute(appraise);
+        check(!wrongDomain.success &&
+              wrongDomain.message.find("does not have the right crafting skill") !=
+                  std::string::npos,
+            "wrong-domain appraiser refuses a fungus sample: " + wrongDomain.message);
+        appraise.actorId = "azure_alchemist";
+        session.character().spiritStones = 0;
+        const auto tooPoor = session.execute(appraise);
+        check(!tooPoor.success &&
+              tooPoor.message.find("cannot afford") != std::string::npos,
+            "unaffordable material appraisal is refused: " + tooPoor.message);
+        const int fee = session.appraisalFeeForMaterial(materialId);
+        session.character().spiritStones = fee + 50;
+        const auto accepted = session.execute(appraise);
+        check(accepted.success, "material appraisal succeeds: " + accepted.message);
+        check(session.character().spiritStones == 50,
+            "material appraisal charges the tier-scaled fee");
+        check(session.isMaterialFullyIdentified(materialId),
+            "appraisal fully identifies the material");
+        const auto& observed = session.state().crafting.knowledge.observedMaterialTraits;
+        check(std::find(observed.begin(), observed.end(),
+                materialId + ":corruption") != observed.end() &&
+              std::find(observed.begin(), observed.end(),
+                materialId + ":spiritualDensity") != observed.end(),
+            "appraisal reveals hidden traits without Divine Sense");
+        bool sampleKept = false;
+        for (const auto& stack : session.character().inventory.stacks)
+            if (stack.itemId == materialId && stack.quantity > 0) sampleKept = true;
+        check(sampleKept, "material appraisal does not consume the sample");
+        const auto repeated = session.execute(appraise);
+        check(!repeated.success &&
+              repeated.message.find("already fully identified") != std::string::npos,
+            "fully identified material appraisal is refused: " + repeated.message);
+    }
+
+    // Demonic blood harvest: definition flag and demonic toxin load paths.
+    {
+        const auto harvestVictim = [&](bool demonicFlag, bool demonicLoad,
+                                       const std::string& expectedPrefix) {
+            terra::app::GameSession session(data, fixture.items, fixture.balance);
+            session.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 777001));
+            auto& victim = session.state().world.npcs.front();
+            victim.alive = false;
+            victim.demonicBlood = demonicFlag;
+            if (demonicLoad)
+                victim.character.bloodState.toxinsByPart["torso"]["demonic"] = 2.0;
+            session.character().utilityProficiency["blood_harvesting"] = 25.0;
+            terra::core::Command harvest;
+            harvest.type = terra::core::CommandType::HarvestBlood;
+            harvest.targetId = victim.persistentId;
+            const auto result = session.execute(harvest);
+            bool gotExpected = false;
+            for (const auto& stack : session.character().inventory.stacks)
+                if (stack.itemId.rfind(expectedPrefix, 0) == 0 && stack.quantity > 0)
+                    gotExpected = true;
+            return result.success && gotExpected;
+        };
+        check(harvestVictim(true, false, "demonic_blood_tier_"),
+            "demonicBlood-flagged corpse yields demonic blood");
+        check(harvestVictim(false, true, "demonic_blood_tier_"),
+            "demonic toxin load above threshold yields demonic blood");
+        check(harvestVictim(false, false, "blood_tier_"),
+            "ordinary corpse yields generic blood");
+    }
+
+    // Schematic learnability: a successful free craft discovers its schematic.
+    {
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        session.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 60606));
+        session.state().currentTownId = "azure_cloud_city";
+        check(addItemToCharacter(session.character(), "star_cauldron", 1),
+            "free-craft session carries a cauldron");
+        const terra::registry::RecipeDefinition* recipe = nullptr;
+        for (const auto& candidate : data.recipes())
+            if (candidate.outputItemId == "pill_qi_recovery_t0") recipe = &candidate;
+        check(recipe != nullptr, "tier-0 qi recovery recipe exists for free craft");
+        if (recipe != nullptr) {
+            terra::core::CraftRequest request;
+            request.domain = "alchemy";
+            request.freeCraft = true;
+            request.plan.operations = {"grind", "boil", "infuse_qi"};
+            request.plan.operationAmounts = {3.0, 2.0, 500.0};
+            request.plan.scores = {0.9, 0.9, 0.9, 0.9, 0.9, 0.0};
+            request.skillLevel = 6.0;
+            request.realmTier = 4;
+            for (const auto& ingredient : recipe->ingredients) {
+                request.lots.push_back({ingredient.itemId,
+                    static_cast<double>(ingredient.quantity)});
+                check(addItemToCharacter(session.character(), ingredient.itemId,
+                    ingredient.quantity), "free-craft session receives " + ingredient.itemId);
+            }
+            const auto crafted = session.craft(request);
+            check(crafted.success && crafted.matchedSchematicId ==
+                    "schematic_pill_qi_recovery_t0",
+                "session free craft matches the intended schematic: " +
+                    (crafted.valid ? crafted.failureReason : crafted.error));
+            check(std::find(session.state().crafting.knowledge.discoveredSchematics.begin(),
+                    session.state().crafting.knowledge.discoveredSchematics.end(),
+                    "schematic_pill_qi_recovery_t0") !=
+                    session.state().crafting.knowledge.discoveredSchematics.end(),
+                "successful free craft discovers its schematic");
+        }
+    }
+
+
+    // ---- Environment, hazards, 60-biome coverage, and Routes quotes ----
+    {
+        // Data completeness: 60 biomes (34 surface / 22 cave / 4 peak),
+        // 34 hazards, complete method environment profiles, blood option B.
+        check(data.biomes().size() == 60, "biome registry has 60 biomes");
+        check(data.hazards().size() == 34, "terrain hazard registry has 34 hazards");
+        int surfaceBiomes = 0, caveBiomes = 0, peakBiomes = 0;
+        std::set<std::string> allBiomeIds;
+        for (const auto& biome : data.biomes()) {
+            allBiomeIds.insert(biome.id);
+            if (biome.layer == "surface") ++surfaceBiomes;
+            else if (biome.layer == "cave") ++caveBiomes;
+            else if (biome.layer == "peak") ++peakBiomes;
+            check(!biome.resources.empty(), "biome has resources: " + biome.id);
+            for (const auto& hazardId : biome.hazards)
+                check(data.hazard(hazardId) != nullptr,
+                    "biome hazard id resolves: " + biome.id + "/" + hazardId);
+        }
+        check(surfaceBiomes == 34 && caveBiomes == 22 && peakBiomes == 4,
+            "biome layer split is 34 surface / 22 cave / 4 peak");
+        for (const auto& biome : data.biomes()) {
+            if (biome.layer == "surface") {
+                bool positiveWeight = false;
+                for (const auto& [townId, weight] : biome.regionWeights) {
+                    (void)townId;
+                    if (weight > 0.0) positiveWeight = true;
+                }
+                check(positiveWeight, "surface biome has positive region weight: " + biome.id);
+                if (biome.caveAccess) {
+                    check(!biome.caveBiome.empty() &&
+                            data.biome(biome.caveBiome) != nullptr &&
+                            data.biome(biome.caveBiome)->layer == "cave",
+                        "cave access has explicit valid cave link: " + biome.id);
+                }
+                if (biome.peakAccess) {
+                    check(!biome.peakBiome.empty() &&
+                            data.biome(biome.peakBiome) != nullptr,
+                        "peak access has explicit valid peak link: " + biome.id);
+                }
+            } else {
+                bool incoming = false;
+                for (const auto& parent : data.biomes()) {
+                    if (parent.layer != "surface") continue;
+                    if (biome.layer == "cave" && parent.caveAccess &&
+                        parent.caveBiome == biome.id) incoming = true;
+                    if (biome.layer == "peak" && parent.peakAccess &&
+                        parent.peakBiome == biome.id) incoming = true;
+                }
+                check(incoming, "cave/peak biome has an incoming access link: " + biome.id);
+            }
+        }
+        const auto* reedMarsh = data.biome("reed_marsh");
+        const auto* moonlitSummit = data.biome("moonlit_summit");
+        check(reedMarsh != nullptr && reedMarsh->caveBiome == "underground_river",
+            "underground_river is linked from reed_marsh");
+        check(moonlitSummit != nullptr && moonlitSummit->peakBiome == "aurora_ridge",
+            "aurora_ridge is linked from moonlit_summit");
+
+        int methodCount = 0, bloodMethodCount = 0;
+        std::set<std::string> profileBiomes;
+        for (const auto& method : data.methods()) {
+            ++methodCount;
+            check(!method.biomeMultipliers.empty(),
+                "method has non-empty environment terrain profile: " + method.id);
+            for (const auto& [biomeId, multiplier] : method.biomeMultipliers) {
+                (void)multiplier;
+                check(data.biome(biomeId) != nullptr,
+                    "method terrain profile names existing biome: " + method.id + "/" + biomeId);
+                profileBiomes.insert(biomeId);
+            }
+            const bool isBlood = method.id.rfind("blood_", 0) == 0 ||
+                std::find(method.tags.begin(), method.tags.end(), "blood") !=
+                    method.tags.end();
+            if (!isBlood) continue;
+            ++bloodMethodCount;
+            const std::set<std::string> fireLife = {"fire", "life"};
+            const std::set<std::string> waterIce = {"water", "ice"};
+            const std::set<std::string> pref(method.preferredElements.begin(),
+                method.preferredElements.end());
+            const std::set<std::string> opp(method.opposedElements.begin(),
+                method.opposedElements.end());
+            const auto hasTag = [&method](const std::string& tag) {
+                return std::find(method.tags.begin(), method.tags.end(), tag) !=
+                    method.tags.end();
+            };
+            check(method.requirements.elements.empty() &&
+                    pref == fireLife && opp == waterIce &&
+                    hasTag("fire") && hasTag("life") && hasTag("blood"),
+                "blood method uses locked option B compatibility: " + method.id);
+            const auto layerValue = [&method](const std::string& id, double fallback) {
+                const auto found = method.layerMultipliers.find(id);
+                return found == method.layerMultipliers.end() ? fallback : found->second;
+            };
+            const auto timeValue = [&method](const std::string& id, double fallback) {
+                const auto found = method.timeMultipliers.find(id);
+                return found == method.timeMultipliers.end() ? fallback : found->second;
+            };
+            check(layerValue("surface", 1.0) >= 1.0 &&
+                    layerValue("cave", 1.0) >= 1.0 &&
+                    layerValue("peak", 1.0) < 1.0 &&
+                    timeValue("dawn", 1.0) > timeValue("night", 1.0) &&
+                    timeValue("day", 1.0) > timeValue("night", 1.0) &&
+                    method.sunlightAffinity > 0.0 && method.yangAffinity > 0.0 &&
+                    method.yinAffinity < 0.0,
+                "blood method layers, time, and light affinities follow option B: " + method.id);
+            const auto hpHeat = method.hazardPenalties.find("heat");
+            const auto hpLava = method.hazardPenalties.find("lava");
+            const auto hpSpore = method.hazardPenalties.find("spore");
+            const auto hrHeat = method.hazardResistances.find("heat");
+            const auto hrLava = method.hazardResistances.find("lava");
+            const auto hrSpore = method.hazardResistances.find("spore");
+            check(hpHeat != method.hazardPenalties.end() && hpHeat->second > 1.0 &&
+                    hpLava != method.hazardPenalties.end() && hpLava->second > 1.0 &&
+                    hpSpore != method.hazardPenalties.end() && hpSpore->second > 1.0 &&
+                    hrHeat != method.hazardResistances.end() && hrHeat->second > 0.0 &&
+                    hrLava != method.hazardResistances.end() && hrLava->second > 0.0 &&
+                    hrSpore != method.hazardResistances.end() && hrSpore->second > 0.0,
+                "blood method fire/life hazard specialization: " + method.id);
+        }
+        check(methodCount == 141, "method registry contains all 141 methods");
+        check(bloodMethodCount == 10, "all 10 blood methods are present");
+        check(profileBiomes == allBiomeIds,
+            "all 60 biomes appear in generated method environment profiles");
+
+        // Alignment formula: deduped preferred ids, max-weight saturation,
+        // opposed penalty, neutral default, and clamp boundaries.
+        const auto& cultivationBalance = fixture.balance.cultivation;
+        terra::registry::MethodDefinition alignMethod;
+        alignMethod.id = "test_alignment";
+        alignMethod.requirements.elements = {"fire"};
+        alignMethod.preferredElements = {"fire"};
+        alignMethod.preferredTags = {"fire"};
+        alignMethod.tags = {"fire"};
+        terra::registry::MethodDefinition plainMethod = alignMethod;
+        plainMethod.requirements.elements.clear();
+        plainMethod.preferredTags.clear();
+        plainMethod.tags.clear();
+        const std::unordered_map<std::string, double> fireHalf = {{"fire", 0.5}};
+        const auto deduped = terra::systems::computeElementAlignment(
+            alignMethod, data, fireHalf, fixture.balance);
+        const auto single = terra::systems::computeElementAlignment(
+            plainMethod, data, fireHalf, fixture.balance);
+        checkNear(deduped.preferredLean, 0.5, 1.0e-9,
+            "preferred element repeated across requirement/list/tags is deduped");
+        checkNear(deduped.alignment, single.alignment, 1.0e-9,
+            "deduped alignment matches single declared preferred element");
+
+        terra::registry::MethodDefinition fireWater;
+        fireWater.id = "test_fire_water";
+        fireWater.preferredElements = {"fire"};
+        fireWater.opposedElements = {"water"};
+        const auto high = terra::systems::computeElementAlignment(
+            fireWater, data, {{"fire", 0.75}}, fixture.balance);
+        const auto neutral = terra::systems::computeElementAlignment(
+            fireWater, data, {}, fixture.balance);
+        const auto opposed = terra::systems::computeElementAlignment(
+            fireWater, data, {{"water", 1.0}}, fixture.balance);
+        check(high.alignment > neutral.alignment && neutral.alignment > opposed.alignment,
+            "preferred high weight beats neutral beats opposed weight");
+        terra::registry::MethodDefinition noLean;
+        noLean.id = "test_neutral";
+        const auto noLeanResult = terra::systems::computeElementAlignment(
+            noLean, data, {{"fire", 1.0}, {"water", 1.0}}, fixture.balance);
+        checkNear(noLeanResult.alignment, 1.0, 1.0e-9,
+            "method without lean is neutral in any elements");
+
+        terra::registry::MethodDefinition clamped = fireWater;
+        clamped.elementSensitivity = 10.0;
+        clamped.qiSensitivity = 10.0;
+        const auto upperClamp = terra::systems::computeElementAlignment(
+            clamped, data, {{"fire", 1.0}}, fixture.balance);
+        const auto lowerClamp = terra::systems::computeElementAlignment(
+            clamped, data, {{"water", 1.0}}, fixture.balance);
+        checkNear(upperClamp.alignment, 2.50, 1.0e-9, "alignment clamps at 2.50");
+        checkNear(lowerClamp.alignment, 0.30, 1.0e-9, "alignment clamps at 0.30");
+
+        const auto singleLow = terra::systems::computeElementAlignment(
+            plainMethod, data, {{"fire", 0.2}}, fixture.balance);
+        terra::registry::MethodDefinition triple;
+        triple.id = "test_triple";
+        triple.preferredElements = {"fire", "life", "death"};
+        const auto tripleLow = terra::systems::computeElementAlignment(
+            triple, data, {{"fire", 0.2}, {"life", 0.2}, {"death", 0.2}},
+            fixture.balance);
+        checkNear(singleLow.saturation, tripleLow.saturation, 1.0e-9,
+            "max-weight saturation is independent of preferred element count");
+        check(tripleLow.saturation < 1.0,
+            "multi-element method does not saturate trivially from summed weight");
+        const auto singleReference = terra::systems::computeElementAlignment(
+            plainMethod, data, {{"fire", cultivationBalance.preferredMatchReference}},
+            fixture.balance);
+        checkNear(singleReference.saturation, 1.0, 1.0e-9,
+            "single-element method saturates at the configured reference weight");
+
+        // Active-hazard affinity uses strongest deviation and ignores list order.
+        terra::registry::MethodDefinition affinityMethod;
+        affinityMethod.hazardPenalties = {{"heat", 0.8}, {"lava", 1.25}, {"cold", 1.1}};
+        std::vector<terra::systems::HazardInstance> activeA = {
+            {"heat", 1.0}, {"lava", 1.0}, {"cold", 1.0}};
+        std::vector<terra::systems::HazardInstance> activeB = {
+            {"cold", 1.0}, {"lava", 1.0}, {"heat", 1.0}};
+        checkNear(terra::systems::activeHazardAffinityMultiplier(
+                      affinityMethod, activeA), 1.25, 1.0e-9,
+            "hazard affinity picks the strongest absolute deviation");
+        checkNear(terra::systems::activeHazardAffinityMultiplier(
+                      affinityMethod, activeB), 1.25, 1.0e-9,
+            "hazard affinity is independent of active hazard order");
+        checkNear(terra::systems::activeHazardAffinityMultiplier(
+                      affinityMethod, {}), 1.0, 1.0e-9,
+            "no active hazards yields no hazard affinity");
+        checkNear(terra::systems::activeHazardAffinityMultiplier(
+                      affinityMethod, {{"spore", 1.0}}), 1.0, 1.0e-9,
+            "unmatched active hazard yields no hazard affinity");
+
+        // All four town regions cover their palettes, guarantee access to
+        // linked cave/peak parents, keep anchors hazard-free, and make all
+        // 60 biomes reachable.
+        std::set<std::string> reachedSurface, reachedCave, reachedPeak;
+        int regionSeed = 61000;
+        for (const auto& town : data.towns()) {
+            terra::app::GameSession regionSession(data, fixture.items, fixture.balance);
+            regionSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, ++regionSeed));
+            regionSession.state().currentTownId = town.id;
+            regionSession.state().worldRegionTownId = town.id;
+            regionSession.state().inLocalArea = false;
+            const auto& region = regionSession.worldRegion();
+            check(region.width == 25 && region.height == 19,
+                "regional grid stays 25x19: " + town.id);
+            int paletteCount = 0;
+            for (const auto& biome : data.biomes()) {
+                if (biome.layer != "surface") continue;
+                const auto weightIt = biome.regionWeights.find(town.id);
+                if (weightIt == biome.regionWeights.end() || weightIt->second <= 0.0)
+                    continue;
+                ++paletteCount;
+                bool anyCell = false, safeCell = false, accessCave = false, accessPeak = false;
+                int bestX = -1, bestY = -1;
+                for (int y = 0; y < region.height; ++y) {
+                    for (int x = 0; x < region.width; ++x) {
+                        const auto* cell = region.cell(x, y);
+                        if (cell == nullptr || !cell->inRegion ||
+                            cell->biomeId != biome.id)
+                            continue;
+                        anyCell = true;
+                        if (cell->walkable && cell->hazards.empty()) {
+                            safeCell = true;
+                            if (bestX < 0) { bestX = x; bestY = y; }
+                        }
+                        if (cell->caveAccess) accessCave = true;
+                        if (cell->peakAccess) accessPeak = true;
+                    }
+                }
+                check(anyCell, "palette biome appears in region: " + town.id + "/" + biome.id);
+                check(safeCell, "palette coverage cell is walkable and hazard-free: " +
+                    town.id + "/" + biome.id);
+                reachedSurface.insert(biome.id);
+                if (bestX >= 0) {
+                    std::vector<terra::systems::GridPoint> reachPath;
+                    check(terra::systems::WorldRegionEngine::path(region,
+                            {region.townX, region.townY}, {bestX, bestY}, reachPath),
+                        "palette coverage cell is enterable from town: " +
+                            town.id + "/" + biome.id);
+                }
+                if (biome.caveAccess && !biome.caveBiome.empty()) {
+                    check(accessCave, "cave-linked palette parent has guaranteed access: " +
+                        town.id + "/" + biome.id);
+                    if (accessCave) reachedCave.insert(biome.caveBiome);
+                }
+                if (biome.peakAccess && !biome.peakBiome.empty()) {
+                    check(accessPeak, "peak-linked palette parent has guaranteed access: " +
+                        town.id + "/" + biome.id);
+                    if (accessPeak) {
+                        const auto* linkedPeak = data.biome(biome.peakBiome);
+                        if (linkedPeak != nullptr && linkedPeak->layer == "peak")
+                            reachedPeak.insert(biome.peakBiome);
+                    }
+                }
+            }
+            check(paletteCount > 0, "region palette is non-empty: " + town.id);
+            for (const auto& cell : region.cells) {
+                if (!cell.inRegion) continue;
+                if (cell.hasTown || !cell.locationId.empty())
+                    check(cell.hazards.empty(),
+                        "town/location/waystation anchor is hazard-free: " + town.id);
+            }
+        }
+        std::set<std::string> reachedAll = reachedSurface;
+        reachedAll.insert(reachedCave.begin(), reachedCave.end());
+        reachedAll.insert(reachedPeak.begin(), reachedPeak.end());
+        check(reachedSurface.size() == 34, "all 34 surface biomes are reachable in new games");
+        check(reachedCave.size() == 22, "all 22 cave biomes are reachable through linked parents");
+        check(reachedPeak.size() == 4, "all 4 peak biomes are reachable through linked parents");
+        check(reachedAll == allBiomeIds, "all 60 biomes are accounted for across regions");
+
+        // Local hazard-free markers/trails + hidden rewards + cave connection.
+        {
+            terra::app::GameSession localSession(data, fixture.items, fixture.balance);
+            localSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 61500));
+            localSession.state().currentTownId = "stonebridge_city";
+            localSession.state().worldRegionTownId = "stonebridge_city";
+            localSession.state().inLocalArea = false;
+            const auto& region = localSession.worldRegion();
+            int targetX = -1, targetY = -1;
+            for (int y = 0; y < region.height && targetX < 0; ++y)
+                for (int x = 0; x < region.width && targetX < 0; ++x) {
+                    const auto* cell = region.cell(x, y);
+                    if (cell != nullptr && cell->inRegion && cell->walkable &&
+                        cell->caveAccess && cell->locationId.empty() && !cell->hasTown) {
+                        targetX = x; targetY = y;
+                    }
+                }
+            check(targetX >= 0, "a cave-access surface cell exists for local hazard checks");
+            if (targetX >= 0) {
+                localSession.state().worldGridX = targetX;
+                localSession.state().worldGridY = targetY;
+                terra::core::Command enter;
+                enter.type = terra::core::CommandType::EnterWorldCell;
+                check(localSession.execute(enter).success && localSession.state().inLocalArea,
+                    "entering cave-access surface cell opens local area");
+                const auto& surfaceArea = localSession.localArea();
+                const auto* entranceCell = surfaceArea.cell(surfaceArea.entrance.x,
+                    surfaceArea.entrance.y);
+                check(entranceCell != nullptr && entranceCell->hazards.empty(),
+                    "local entrance cell is hazard-free");
+                bool hasMouth = false, hasHazardCell = false;
+                int hiddenOnHazard = 0, hiddenTotal = 0;
+                for (int y = 0; y < surfaceArea.height; ++y)
+                    for (int x = 0; x < surfaceArea.width; ++x) {
+                        const auto* cell = surfaceArea.cell(x, y);
+                        if (cell == nullptr) continue;
+                        if (!cell->hazards.empty()) hasHazardCell = true;
+                        if (cell->kind == terra::systems::LocalCellKind::CaveMouth) {
+                            hasMouth = true;
+                            check(cell->hazards.empty(), "CaveMouth cell is hazard-free");
+                        }
+                        if (cell->kind == terra::systems::LocalCellKind::Path ||
+                            cell->kind == terra::systems::LocalCellKind::Exit ||
+                            cell->kind == terra::systems::LocalCellKind::PeakTrail)
+                            check(cell->hazards.empty(),
+                                "local trail/Exit/PeakTrail cell is hazard-free");
+                    }
+                check(hasMouth, "cave-access local surface has a CaveMouth marker");
+                for (const auto& prop : surfaceArea.props) {
+                    if (!prop.hidden) continue;
+                    ++hiddenTotal;
+                    const auto* under = surfaceArea.cell(prop.x, prop.y);
+                    if (under != nullptr && !under->hazards.empty()) ++hiddenOnHazard;
+                }
+                check(hiddenTotal > 0, "local area carries hidden resource nodes");
+                if (hasHazardCell)
+                    check(hiddenOnHazard > 0,
+                        "hidden local rewards prefer hazard pockets");
+                // Descend through the actual marker and check cave markers.
+                int mouthX = -1, mouthY = -1;
+                for (int y = 0; y < surfaceArea.height && mouthX < 0; ++y)
+                    for (int x = 0; x < surfaceArea.width && mouthX < 0; ++x) {
+                        const auto* cell = surfaceArea.cell(x, y);
+                        if (cell != nullptr &&
+                            cell->kind == terra::systems::LocalCellKind::CaveMouth) {
+                            mouthX = x; mouthY = y;
+                        }
+                    }
+                if (mouthX >= 0) {
+                    localSession.setLocalPlayerCell(mouthX, mouthY);
+                    terra::core::Command descend;
+                    descend.type = terra::core::CommandType::ChangeLocalLayer;
+                    descend.customName = "cave";
+                    const auto descended = localSession.execute(descend);
+                    check(descended.success && localSession.state().localAreaLayer == "cave",
+                        "descending from CaveMouth enters the paired cave");
+                    if (descended.success) {
+                        const auto& caveArea = localSession.localArea();
+                        const auto* caveExit = caveArea.cell(localSession.state().localPlayerX,
+                            localSession.state().localPlayerY);
+                        check(caveExit != nullptr &&
+                                caveExit->kind == terra::systems::LocalCellKind::Exit &&
+                                caveExit->hazards.empty(),
+                            "cave Exit landing cell exists and is hazard-free");
+                        std::vector<terra::systems::GridPoint> cavePath;
+                        check(terra::systems::LocalAreaEngine::path(caveArea,
+                                caveArea.entrance,
+                                {localSession.state().localPlayerX,
+                                 localSession.state().localPlayerY},
+                                cavePath),
+                            "cave entrance connects to its exit");
+                    }
+                }
+            }
+        }
+
+        // Hazard-aware auto-path: weighted detour vs unweighted straight path
+        // on both local and regional grids.
+        {
+            const double penalty = fixture.balance.hazard.hazardPathPenalty;
+            terra::systems::LocalArea local;
+            local.width = 5;
+            local.height = 3;
+            local.cells.resize(static_cast<std::size_t>(local.width * local.height));
+            local.cells[static_cast<std::size_t>(1 * local.width + 2)].hazards = {
+                {"lava", 1.0}};
+            std::vector<terra::systems::GridPoint> weighted, unweighted, hazardTarget;
+            check(terra::systems::LocalAreaEngine::path(local, {0, 1}, {4, 1},
+                      weighted, true, penalty),
+                "weighted local path reaches the destination");
+            check(terra::systems::LocalAreaEngine::path(local, {0, 1}, {4, 1},
+                      unweighted, false, penalty),
+                "unweighted local path reaches the destination");
+            bool weightedCrossesHazard = false, unweightedCrossesHazard = false;
+            for (const auto& point : weighted)
+                if (point.x == 2 && point.y == 1) weightedCrossesHazard = true;
+            for (const auto& point : unweighted)
+                if (point.x == 2 && point.y == 1) unweightedCrossesHazard = true;
+            check(!weightedCrossesHazard && unweightedCrossesHazard,
+                "avoidHazards selects safe local detour while toggle off takes shortest path");
+            check(terra::systems::LocalAreaEngine::path(local, {0, 1}, {2, 1},
+                      hazardTarget, true, penalty) && hazardTarget.size() >= 2,
+                "hazard-only local destination remains reachable with avoidance on");
+
+            terra::systems::WorldRegion region;
+            region.width = 5;
+            region.height = 3;
+            region.townId = "test";
+            for (int y = 0; y < region.height; ++y) {
+                for (int x = 0; x < region.width; ++x) {
+                    terra::systems::WorldCell cell;
+                    cell.x = x; cell.y = y; cell.inRegion = true; cell.walkable = true;
+                    if (x == 2 && y == 1) cell.hazards = {{"lava", 1.0}};
+                    region.cells.push_back(cell);
+                }
+            }
+            std::vector<terra::systems::GridPoint> worldWeighted, worldUnweighted,
+                worldHazardTarget;
+            check(terra::systems::WorldRegionEngine::path(region, {0, 1}, {4, 1},
+                      worldWeighted, true, penalty),
+                "weighted regional path reaches destination");
+            check(terra::systems::WorldRegionEngine::path(region, {0, 1}, {4, 1},
+                      worldUnweighted, false, penalty),
+                "unweighted regional path reaches destination");
+            bool worldWeightedHazard = false, worldUnweightedHazard = false;
+            for (const auto& point : worldWeighted)
+                if (point.x == 2 && point.y == 1) worldWeightedHazard = true;
+            for (const auto& point : worldUnweighted)
+                if (point.x == 2 && point.y == 1) worldUnweightedHazard = true;
+            check(!worldWeightedHazard && worldUnweightedHazard,
+                "world path toggles between safe detour and unweighted shortest route");
+            check(terra::systems::WorldRegionEngine::path(region, {0, 1}, {2, 1},
+                      worldHazardTarget, true, penalty) && worldHazardTarget.size() >= 2,
+                "hazard-only regional destination remains reachable");
+        }
+
+        // Direct hazard runtime: non-blood targets, burn/toxin effects, no new
+        // Ailment kind, and independent per-hazard resistance.
+        {
+            terra::systems::InjuryEngine injuries(data, fixture.balance);
+            terra::systems::BloodEngine blood(data, fixture.balance);
+            terra::systems::TerrainHazardEngine hazardRuntime(data, fixture.balance,
+                injuries, blood);
+            auto baseChar = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 61600);
+            const auto targets = hazardRuntime.resolveTargets(baseChar, "all_anatomy");
+            bool excludesBlood = true;
+            int nonBloodNodes = 0;
+            for (const auto& [nodeId, node] : baseChar.anatomy.nodes) {
+                if (node.bloodNode || nodeId == "blood") continue;
+                ++nonBloodNodes;
+                if (std::find(targets.begin(), targets.end(), nodeId) == targets.end())
+                    excludesBlood = false;
+            }
+            check(excludesBlood &&
+                    targets.size() == static_cast<std::size_t>(nonBloodNodes) &&
+                    std::find(targets.begin(), targets.end(), "blood") == targets.end(),
+                "all_anatomy burn/toxin targets exclude the blood node");
+
+            auto exposed = baseChar;
+            const double bloodBefore = exposed.anatomy.nodes.at("blood").integrity;
+            const std::vector<terra::systems::HazardInstance> both = {
+                {"lava", 1.0}, {"poison_mist", 1.0}};
+            const auto plainResult = hazardRuntime.applyExposure(exposed, both,
+                0.6, 1.0, nullptr, false);
+            check(plainResult.anyExposure && plainResult.burnDamage > 0.0 &&
+                    plainResult.toxinLoad > 0.0,
+                "dangerous terrain applies burn damage and toxin load");
+            checkNear(exposed.anatomy.nodes.at("blood").integrity, bloodBefore, 1.0e-9,
+                "hazard exposure never damages the blood resource node");
+            bool allBurnInjuries = !exposed.injuries.empty();
+            for (const auto& injury : exposed.injuries)
+                if (injury.type != "environmental_burn") allBurnInjuries = false;
+            check(allBurnInjuries, "hazard burn creates environmental_burn injuries");
+            bool allowedAilments = true;
+            for (const auto& ailment : exposed.ailments) {
+                if (ailment.kind != "soul" && ailment.kind != "sickness" &&
+                    ailment.kind != "toxin" && ailment.kind != "curse")
+                    allowedAilments = false;
+                if (ailment.kind == "burn") allowedAilments = false;
+            }
+            check(allowedAilments, "hazards never invent a burn/toxin Ailment kind");
+
+            auto resisted = baseChar;
+            terra::registry::MethodDefinition resistanceMethod;
+            resistanceMethod.hazardResistances = {{"lava", 0.5}};
+            const auto resistedResult = hazardRuntime.applyExposure(resisted, both,
+                0.6, 1.0, &resistanceMethod, false);
+            checkNear(resistedResult.burnDamage / plainResult.burnDamage, 0.5, 1.0e-9,
+                "lava resistance halves lava burn independent of other hazards");
+            checkNear(resistedResult.toxinLoad, plainResult.toxinLoad, 1.0e-9,
+                "unrelated hazard resistance does not change another hazard's toxin");
+
+            // Traversal floor: even a sub-tick cell entry charges one tick.
+            auto traversed = baseChar;
+            const auto traversalResult = hazardRuntime.applyTraversalExposure(traversed,
+                {{"lava", 1.0}}, 0.6, 0.75, nullptr);
+            const auto oneTickResult = hazardRuntime.applyExposure(baseChar,
+                {{"lava", 1.0}}, 0.6, 1.0, nullptr, false);
+            checkNear(traversalResult.burnDamage, oneTickResult.burnDamage, 1.0e-9,
+                "traversal exposure enforces the minimum entry tick fraction");
+
+            // Injury severity/healing thresholds and treatment gate.
+            auto burnChar = baseChar;
+            burnChar.injuries.clear();
+            burnChar.ailments.clear();
+            const double torsoMax = burnChar.anatomy.nodes.at("torso").maximumIntegrity;
+            const int burnAilmentsBefore = static_cast<int>(burnChar.ailments.size());
+            check(!injuries.applyEnvironmentalBurn(burnChar, "lava", "torso", torsoMax * 0.04),
+                "minor environmental burn does not require treatment");
+            check(burnChar.injuries.size() == 1 &&
+                    burnChar.injuries.front().severity == terra::core::InjurySeverity::Minor &&
+                    burnChar.injuries.front().type == "environmental_burn" &&
+                    burnChar.injuries.front().healingHoursRemaining ==
+                        fixture.balance.injury.minorHealingHours &&
+                    static_cast<int>(burnChar.ailments.size()) == burnAilmentsBefore,
+                "minor burn uses minor healing hours without adding an Ailment");
+            burnChar.injuries.clear();
+            burnChar.anatomy.nodes.at("torso").integrity = torsoMax;
+            injuries.applyEnvironmentalBurn(burnChar, "lava", "torso", torsoMax * 0.80);
+            check(!burnChar.injuries.empty() &&
+                    burnChar.injuries.front().severity == terra::core::InjurySeverity::Severe &&
+                    burnChar.injuries.front().healingHoursRemaining ==
+                        fixture.balance.injury.severeHealingHours,
+                "severe burn uses severe healing threshold and hours");
+            burnChar.injuries.clear();
+            burnChar.anatomy.nodes.at("torso").integrity = torsoMax;
+            const bool becameCritical = injuries.applyEnvironmentalBurn(
+                burnChar, "lava", "torso", torsoMax * 0.95);
+            check(becameCritical && burnChar.injuries.size() == 1 &&
+                    burnChar.injuries.front().severity == terra::core::InjurySeverity::Critical &&
+                    burnChar.injuries.front().requiresTreatment &&
+                    burnChar.injuries.front().healingHoursRemaining ==
+                        fixture.balance.injury.criticalHealingHours,
+                "critical burn requires treatment and critical healing hours");
+            injuries.advanceHours(burnChar, fixture.balance.injury.criticalHealingHours);
+            check(!burnChar.injuries.empty() &&
+                    burnChar.injuries.front().healingHoursRemaining ==
+                        fixture.balance.injury.criticalHealingHours,
+                "untreated critical burn does not heal down by time alone");
+            burnChar.injuries.front().treated = true;
+            injuries.advanceHours(burnChar, fixture.balance.injury.criticalHealingHours);
+            check(burnChar.injuries.empty(),
+                "treated critical burn heals through the normal injury clock");
+        }
+
+        // Session hazard tick modes, sleep interruption, and save round-trip.
+        {
+            terra::app::GameSession hazardSession(data, fixture.items, fixture.balance);
+            hazardSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 61700));
+            bool foundHazardCell = false;
+            std::string hazardTown;
+            int hx = -1, hy = -1;
+            for (const auto& town : data.towns()) {
+                hazardSession.state().currentTownId = town.id;
+                hazardSession.state().worldRegionTownId = town.id;
+                hazardSession.state().inLocalArea = false;
+                const auto& region = hazardSession.worldRegion();
+                for (const auto& cell : region.cells) {
+                    if (!cell.inRegion || !cell.walkable || cell.hasTown ||
+                        !cell.locationId.empty() || cell.hazards.empty())
+                        continue;
+                    bool damaging = false;
+                    for (const auto& hazard : cell.hazards) {
+                        const auto* def = data.hazard(hazard.id);
+                        if (def != nullptr && !def->effects.empty()) damaging = true;
+                    }
+                    if (!damaging) continue;
+                    foundHazardCell = true;
+                    hazardTown = town.id;
+                    hx = cell.x; hy = cell.y;
+                    break;
+                }
+                if (foundHazardCell) break;
+            }
+            check(foundHazardCell, "a damaging world hazard cell exists for session tests");
+            if (foundHazardCell) {
+                hazardSession.state().currentTownId = hazardTown;
+                hazardSession.state().worldRegionTownId = hazardTown;
+                hazardSession.state().currentLocationId.clear();
+                hazardSession.state().inLocalArea = false;
+                hazardSession.state().worldGridX = hx;
+                hazardSession.state().worldGridY = hy;
+
+                // Standing hazard applies; Suppressed skips only standing cells.
+                hazardSession.advanceHours(1.0 / 6.0, false,
+                    terra::app::GameSession::HazardTickMode::Suppressed);
+                check(hazardSession.character().injuries.empty() &&
+                        hazardSession.character().bloodState.toxinsByPart.empty(),
+                    "suppressed hazard tick applies no standing-cell exposure");
+                hazardSession.advanceHours(1.0 / 6.0, false,
+                    terra::app::GameSession::HazardTickMode::Standing);
+                const bool standingExposed = !hazardSession.character().injuries.empty() ||
+                    !hazardSession.character().bloodState.toxinsByPart.empty();
+                check(standingExposed, "standing hazard tick applies cell exposure");
+
+                // Sleep interruption on critical blood in an active hazard cell.
+                terra::app::GameSession sleepSession(data, fixture.items, fixture.balance);
+                sleepSession.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 61701));
+                sleepSession.state().currentTownId = hazardTown;
+                sleepSession.state().worldRegionTownId = hazardTown;
+                sleepSession.state().currentLocationId.clear();
+                sleepSession.state().inLocalArea = false;
+                sleepSession.state().worldGridX = hx;
+                sleepSession.state().worldGridY = hy;
+                auto& bloodNode = sleepSession.character().anatomy.nodes.at("blood");
+                bloodNode.integrity = bloodNode.maximumIntegrity * 0.35;
+                sleepSession.character().bloodState.toxinsByPart.clear();
+                sleepSession.character().injuries.clear();
+                terra::core::ActivityState sleep;
+                sleep.active = true;
+                sleep.kind = terra::core::ActivityKind::Sleep;
+                sleep.totalHours = 8;
+                sleep.completedHours = 0;
+                sleep.locationId = hazardTown;
+                sleepSession.state().activity = sleep;
+                const double clockBefore = static_cast<double>(
+                    sleepSession.state().world.day) * 24.0 +
+                    sleepSession.state().hoursIntoDay;
+                terra::core::Command advanceSleep;
+                advanceSleep.type = terra::core::CommandType::AdvanceActivity;
+                advanceSleep.amount = 8.0;
+                const auto sleepResult = sleepSession.execute(advanceSleep);
+                const double elapsed = static_cast<double>(
+                    sleepSession.state().world.day) * 24.0 +
+                    sleepSession.state().hoursIntoDay - clockBefore;
+                bool warning = false;
+                for (const auto& event : sleepSession.events())
+                    if (event.message.find("Hazardous terrain forces you to stop") !=
+                        std::string::npos)
+                        warning = true;
+                check(sleepResult.success && !sleepSession.state().activity.active &&
+                        elapsed <= 1.0 / 6.0 + 1.0e-6 && warning &&
+                        sleepSession.character().anatomy.nodes.contains("blood") &&
+                        sleepSession.character().anatomy.nodes.at("blood").integrity > 0.0,
+                    "hazardous sleep interrupts at the critical blood band and stays alive");
+
+                // Save round-trip preserves environmental injuries and toxins.
+                TempDir hazardSaveDir("terra_hazard_save");
+                const std::string hazardSavePath =
+                    (hazardSaveDir.path / "hazard.json").string();
+                hazardSession.setSavePath(hazardSavePath);
+                std::string hazardSaveMessage;
+                check(hazardSession.save(hazardSaveMessage),
+                    "hazard consequences save: " + hazardSaveMessage);
+                terra::app::GameSession hazardLoaded(data, fixture.items, fixture.balance);
+                hazardLoaded.setSavePath(hazardSavePath);
+                std::string hazardLoadMessage;
+                const bool hazardLoadedOk = hazardLoaded.load(hazardLoadMessage);
+                check(hazardLoadedOk, "hazard consequences load: " + hazardLoadMessage);
+                if (hazardLoadedOk) {
+                    check(hazardLoaded.character().injuries.size() ==
+                            hazardSession.character().injuries.size() &&
+                            hazardLoaded.character().bloodState.toxinsByPart.size() ==
+                            hazardSession.character().bloodState.toxinsByPart.size(),
+                        "environmental injuries and toxin loads survive save/load");
+                }
+            }
+        }
+
+        // Local traversal lethality: lethal burn on the entered cell advances
+        // exactly the traversed prefix and resolves death once with cause burn.
+        {
+            terra::app::GameSession walkSession(data, fixture.items, fixture.balance);
+            walkSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 61800));
+            walkSession.state().autoResolveFights = true;
+            walkSession.state().currentTownId = "stonebridge_city";
+            walkSession.state().worldRegionTownId = "stonebridge_city";
+            walkSession.state().checkpoint.has = false;
+            const auto& region = walkSession.worldRegion();
+            int hazardX = -1, hazardY = -1, startX = -1, startY = -1;
+            for (const auto& cell : region.cells) {
+                if (!cell.inRegion || !cell.walkable || cell.hasTown ||
+                    !cell.locationId.empty())
+                    continue;
+                const auto* biome = data.biome(cell.biomeId);
+                if (biome == nullptr) continue;
+                bool hasBurn = false;
+                for (const auto& hazardId : biome->hazards) {
+                    const auto* def = data.hazard(hazardId);
+                    if (def == nullptr) continue;
+                    for (const auto& effect : def->effects)
+                        if (effect.kind == "burn") hasBurn = true;
+                }
+                if (!hasBurn) continue;
+                walkSession.state().inLocalArea = false;
+                walkSession.state().currentLocationId.clear();
+                walkSession.state().worldGridX = cell.x;
+                walkSession.state().worldGridY = cell.y;
+                terra::core::Command enter;
+                enter.type = terra::core::CommandType::EnterWorldCell;
+                if (!walkSession.execute(enter).success || !walkSession.state().inLocalArea)
+                    continue;
+                const auto& local = walkSession.localArea();
+                const int dx[4] = {1, -1, 0, 0};
+                const int dy[4] = {0, 0, 1, -1};
+                for (int y = 0; y < local.height && hazardX < 0; ++y) {
+                    for (int x = 0; x < local.width && hazardX < 0; ++x) {
+                        const auto* localCell = local.cell(x, y);
+                        if (localCell == nullptr || localCell->hazards.empty())
+                            continue;
+                        bool burnCell = false;
+                        for (const auto& hazard : localCell->hazards) {
+                            const auto* def = data.hazard(hazard.id);
+                            if (def == nullptr) continue;
+                            for (const auto& effect : def->effects)
+                                if (effect.kind == "burn") burnCell = true;
+                        }
+                        if (!burnCell) continue;
+                        for (int dir = 0; dir < 4; ++dir) {
+                            const int nx = x + dx[dir];
+                            const int ny = y + dy[dir];
+                            if (!local.walkable(nx, ny)) continue;
+                            hazardX = x; hazardY = y;
+                            startX = nx; startY = ny;
+                            break;
+                        }
+                    }
+                }
+                if (hazardX >= 0) break;
+            }
+            check(hazardX >= 0 && startX >= 0,
+                "a generated local burn hazard cell and neighbor exist");
+            if (hazardX >= 0) {
+                for (auto& [nodeId, node] : walkSession.character().anatomy.nodes) {
+                    if (node.bloodNode || nodeId == "blood") continue;
+                    node.integrity = std::max(0.0001, node.maximumIntegrity * 0.0001);
+                }
+                walkSession.character().injuries.clear();
+                walkSession.character().ailments.clear();
+                walkSession.character().bloodState.toxinsByPart.clear();
+                walkSession.setLocalPlayerCell(startX, startY);
+                const double clockBefore = static_cast<double>(
+                    walkSession.state().world.day) * 24.0 +
+                    walkSession.state().hoursIntoDay;
+                terra::core::Command walk;
+                walk.type = terra::core::CommandType::WalkLocal;
+                walk.gridX = hazardX;
+                walk.gridY = hazardY;
+                walk.avoidHazards = false;
+                const auto walked = walkSession.execute(walk);
+                const double elapsedMinutes = (static_cast<double>(
+                    walkSession.state().world.day) * 24.0 +
+                    walkSession.state().hoursIntoDay - clockBefore) * 60.0;
+                int burnEvents = 0;
+                for (const auto& event : walkSession.events())
+                    if (event.message.find("succumbs to burn") != std::string::npos)
+                        ++burnEvents;
+                check(walked.success && burnEvents == 1,
+                    "lethal burn traversal resolves one burn death");
+                int diedEvents = 0;
+                for (const auto& event : walkSession.events())
+                    if (event.message.find("has died (burn)") != std::string::npos)
+                        ++diedEvents;
+                check((!walkSession.hasCharacter() ||
+                       walkSession.state().deathCause == "burn") &&
+                        diedEvents == 1 && elapsedMinutes > 0.0 &&
+                        elapsedMinutes <= 1.25 + 1.0e-6,
+                    "lethal burn traversal advances only the entered prefix clock");
+            }
+        }
+
+        // Routes travel quotes: helper matches actual execution minutes and is
+        // sensitive to weather/gear/mount/movement art/DS fallback/rope.
+        {
+            auto freshTravelSession = [&](int seed) {
+                terra::app::GameSession session(data, fixture.items, fixture.balance);
+                session.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, seed));
+                session.state().autoResolveFights = true;
+                session.character().needs.hunger = 0.0;
+                session.character().needs.physicalFatigue = 100.0;
+                session.character().needs.mentalFatigue = 100.0;
+                session.character().needs.hoursAwake = 0.0;
+                return session;
+            };
+            auto consumedMinutes = [](const terra::core::GameState& state,
+                                      double dayBefore, double hoursBefore) {
+                return ((static_cast<double>(state.world.day) - dayBefore) * 24.0 +
+                        state.hoursIntoDay - hoursBefore) * 60.0;
+            };
+
+            // Base clear weather travel-to-town quote matches actual instant trip.
+            {
+                auto session = freshTravelSession(62001);
+                session.state().currentTownId = "stonebridge_city";
+                const auto quote = session.quoteTravelToTown("cloudstep_market");
+                const double dayBefore = static_cast<double>(session.state().world.day);
+                const double hoursBefore = session.state().hoursIntoDay;
+                terra::core::Command travel;
+                travel.type = terra::core::CommandType::TravelToTown;
+                travel.locationId = "cloudstep_market";
+                const auto result = session.execute(travel);
+                check(result.success && quote.valid && quote.usesTransit &&
+                        session.state().transit.active &&
+                        session.state().transit.totalMinutes == quote.effectiveMinutes &&
+                        consumedMinutes(session.state(), dayBefore, hoursBefore) == 0.0,
+                    "town quote matches committed transit duration and commits no instant clock");
+                check(session.quoteTravelToTown("cloudstep_market").effectiveMinutes ==
+                        quote.effectiveMinutes,
+                    "pure town quote repeats identically while transit is pending");
+            }
+            // Storm weather with/without rain cloak changes the quote immediately.
+            {
+                auto session = freshTravelSession(62002);
+                session.state().currentTownId = "stonebridge_city";
+                session.state().townPulse["stonebridge_city"].weatherKind = "storm";
+                const auto exposedQuote = session.quoteTravelToTown("cloudstep_market");
+                checkNear(exposedQuote.weatherMultiplier, 1.5, 1.0e-9,
+                    "storm weather applies without a rain cloak");
+                check(addItemToCharacter(session.character(), "rain_cloak", 1),
+                    "rain cloak packed");
+                const auto* cloakInstance =
+                    session.character().inventory.stackFor("rain_cloak");
+                if (cloakInstance != nullptr)
+                    session.character().inventory.equipmentSlots["body"] =
+                        cloakInstance->instanceId;
+                const auto coveredQuote = session.quoteTravelToTown("cloudstep_market");
+                checkNear(coveredQuote.weatherMultiplier, 1.25, 1.0e-9,
+                    "rain cloak softens storm weather multiplier");
+                check(coveredQuote.effectiveMinutes < exposedQuote.effectiveMinutes,
+                    "weather gear changes quote immediately");
+            }
+            // Mounted travel: faster quote, and movement art is inactive.
+            {
+                auto session = freshTravelSession(62003);
+                check(addItemToCharacter(session.character(), "riding_horse", 1),
+                    "riding horse packed");
+                session.character().learnedCombatSkills.push_back("cloud_stride");
+                session.character().selectedTravelSkillId = "cloud_stride";
+                session.character().attributes["dexterity"].value = 30.0;
+                session.character().attributes["qi_control"].value = 30.0;
+                const auto quote = session.quoteTravelToTown("cloudstep_market");
+                check(quote.valid && quote.mountMultiplier < 1.0 &&
+                        quote.movementMultiplier == 1.0 &&
+                        !quote.usesMovementArt && !quote.movementArtBlocked,
+                    "mounted combat movement art is inactive; mount factor applies");
+            }
+            // Movement art with sufficient Divine Sense spends the quoted cost.
+            {
+                auto session = freshTravelSession(62004);
+                session.state().currentTownId = "cloudstep_market";
+                session.character().learnedCombatSkills.push_back("gale_rush");
+                session.character().selectedTravelSkillId = "gale_rush";
+                session.character().attributes["dexterity"].value = 30.0;
+                session.character().attributes["qi_control"].value = 30.0;
+                const double dsMax = session.needs().divineSenseMaximum(
+                    session.character());
+                session.character().divineSense.maximum = dsMax;
+                session.character().divineSense.current = dsMax;
+                const auto quote = session.quoteTravelToLocation("cloudstep_cliffside");
+                const double dsBefore = session.character().divineSense.current;
+                const double dayBefore = static_cast<double>(session.state().world.day);
+                const double hoursBefore = session.state().hoursIntoDay;
+                terra::core::Command travel;
+                travel.type = terra::core::CommandType::TravelToLocation;
+                travel.targetId = "cloudstep_cliffside";
+                check(quote.valid && quote.usesMovementArt && quote.divineSenseCost > 0.0 &&
+                        session.execute(travel).success,
+                    "movement art travel resolves and spends Divine Sense");
+                const double elapsedHours = consumedMinutes(session.state(),
+                    dayBefore, hoursBefore) / 60.0;
+                const double regen = fixture.balance.perception
+                    .divineSenseRecoveryPerHour * elapsedHours;
+                const double spent = dsBefore - session.character().divineSense.current;
+                check(spent > 0.0 && spent <= quote.divineSenseCost + 1.0e-6 &&
+                        spent >= quote.divineSenseCost - regen - 1.0e-6,
+                    "movement art spends the quoted Divine Sense once (net of recovery)");
+                checkNear(consumedMinutes(session.state(), dayBefore, hoursBefore),
+                    quote.effectiveMinutes, 1.0e-6,
+                    "movement art quote matches actual travel minutes");
+            }
+            // Insufficient Divine Sense falls back to walking with no spend.
+            {
+                auto session = freshTravelSession(62005);
+                session.state().currentTownId = "cloudstep_market";
+                session.character().learnedCombatSkills.push_back("cloud_stride");
+                session.character().selectedTravelSkillId = "cloud_stride";
+                session.character().attributes["dexterity"].value = 30.0;
+                session.character().attributes["qi_control"].value = 30.0;
+                const double dsMax = session.needs().divineSenseMaximum(
+                    session.character());
+                session.character().divineSense.maximum = dsMax;
+                session.character().divineSense.current = 0.6;
+                const auto quote = session.quoteTravelToLocation("cloudpass_waystation");
+                check(quote.movementArtBlocked && !quote.usesMovementArt &&
+                        quote.movementMultiplier == 1.0 && quote.divineSenseCost == 0.0,
+                    "insufficient Divine Sense quote falls back to walking");
+                const double dayBefore = static_cast<double>(session.state().world.day);
+                const double hoursBefore = session.state().hoursIntoDay;
+                terra::core::Command travel;
+                travel.type = terra::core::CommandType::TravelToLocation;
+                travel.targetId = "cloudpass_waystation";
+                check(session.execute(travel).success &&
+                        session.character().divineSense.current == 0.6,
+                    "fallback travel executes without spending Divine Sense");
+                if (quote.usesTransit) {
+                    check(session.state().transit.active &&
+                            session.state().transit.totalMinutes == quote.effectiveMinutes,
+                        "fallback transit quote matches committed walking duration");
+                } else {
+                    checkNear(consumedMinutes(session.state(), dayBefore, hoursBefore),
+                        quote.effectiveMinutes, 1.0e-6,
+                        "fallback quote matches actual walking minutes");
+                }
+            }
+            // Rope applies to cliffside location/leave quotes, never town-to-town.
+            {
+                auto session = freshTravelSession(62006);
+                session.state().currentTownId = "cloudstep_market";
+                check(addItemToCharacter(session.character(), "climbing_rope", 1),
+                    "climbing rope packed");
+                const auto* ropeStack =
+                    session.character().inventory.stackFor("climbing_rope");
+                if (ropeStack != nullptr)
+                    session.character().inventory.equipmentSlots["tool_climbing"] =
+                        ropeStack->instanceId;
+                const auto cliffQuote = session.quoteTravelToLocation("cloudstep_cliffside");
+                const auto townQuote = session.quoteTravelToTown("stonebridge_city");
+                check(ropeStack != nullptr && ropeStack->durability > 0,
+                    "climbing tool is equipped and durable for rope quote check");
+                checkNear(cliffQuote.ropeMultiplier, 0.8, 1.0e-9,
+                    "rope reduces cliffside TravelToLocation quote");
+                checkNear(townQuote.ropeMultiplier, 1.0, 1.0e-9,
+                    "town-to-town quote excludes rope even with climbing tool");
+            }
+            // LeaveLocation quote includes rope/DS fallback and matches actual time.
+            {
+                auto session = freshTravelSession(62007);
+                session.state().currentTownId = "cloudstep_market";
+                session.state().currentLocationId = "cloudstep_cliffside";
+                session.character().learnedCombatSkills.push_back("cloud_stride");
+                session.character().selectedTravelSkillId = "cloud_stride";
+                session.character().attributes["dexterity"].value = 30.0;
+                session.character().attributes["qi_control"].value = 30.0;
+                const double dsMax = session.needs().divineSenseMaximum(
+                    session.character());
+                session.character().divineSense.maximum = dsMax;
+                session.character().divineSense.current = dsMax;
+                const auto quote = session.quoteLeaveLocation();
+                const double dsBefore = session.character().divineSense.current;
+                const double dayBefore = static_cast<double>(session.state().world.day);
+                const double hoursBefore = session.state().hoursIntoDay;
+                terra::core::Command leave;
+                leave.type = terra::core::CommandType::LeaveLocation;
+                const auto result = session.execute(leave);
+                check(quote.valid && result.success &&
+                        session.state().currentLocationId.empty() &&
+                        session.state().transit.active == quote.usesTransit,
+                    "LeaveLocation quote transit flag matches execution outcome");
+                if (!quote.usesTransit) {
+                    const double elapsedHours = consumedMinutes(session.state(),
+                        dayBefore, hoursBefore) / 60.0;
+                    const double regen = fixture.balance.perception
+                        .divineSenseRecoveryPerHour * elapsedHours;
+                    const double spent = dsBefore - session.character().divineSense.current;
+                    check(spent <= quote.divineSenseCost + 1.0e-6 &&
+                            spent >= quote.divineSenseCost - regen - 1.0e-6,
+                        "LeaveLocation spends quoted Divine Sense once (net of recovery)");
+                    checkNear(consumedMinutes(session.state(), dayBefore, hoursBefore),
+                        quote.effectiveMinutes, 1.0e-6,
+                        "LeaveLocation quote matches actual return time");
+                }
+            }
+            // Mid-route waystation remaining segments alter town quote.
+            {
+                auto session = freshTravelSession(62008);
+                session.state().currentTownId = "green_river_town";
+                const auto initialQuote = session.quoteTravelToTown("cloudstep_market");
+                session.state().roadSegmentFromTown = "green_river_town";
+                session.state().roadSegmentToTown = "cloudstep_market";
+                session.state().roadSegmentTraveledMinutes = 1440;
+                const auto remainingQuote = session.quoteTravelToTown("cloudstep_market");
+                check(initialQuote.valid && remainingQuote.valid &&
+                        remainingQuote.baseMinutes < initialQuote.baseMinutes &&
+                        remainingQuote.baseMinutes >= 30,
+                    "mid-route waystation remaining segment shortens town quote");
+            }
+        }
     }
 
     return finishSuite("world");

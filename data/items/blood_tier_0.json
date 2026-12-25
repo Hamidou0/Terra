@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "blood_tier_0",
+      "name": "Tier 0 Blood Essence",
+      "category": "material",
+      "tier": 0,
+      "description": "Harvested, preserved blood.",
+      "stackLimit": 50,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.2
+      },
+      "organic": true
+    },
+    {
+      "id": "blood_blade_t0",
+      "name": "Mortal Crimson Bleeding Blade",
+      "category": "weapon",
+      "tier": 0,
+      "description": "A blood-aspected weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.1
+      },
+      "organic": true,
+      "combatStyleId": "blood",
+      "weaponProfileId": "blood",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "physicalDamage": 10.35,
+      "maximumDurability": 100,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.02,
+      "runeSlots": 1,
+      "bleedChance": 0.5,
+      "bleedAmount": 1.0
+    },
+    {
+      "id": "blood_thorn_t0",
+      "name": "Mortal Thornblood Piercer",
+      "category": "weapon",
+      "tier": 0,
+      "description": "A blood-aspected weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "venom": 0.3
+      },
+      "organic": true,
+      "combatStyleId": "blood",
+      "weaponProfileId": "blood",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "physicalDamage": 10.35,
+      "maximumDurability": 100,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.02,
+      "runeSlots": 1,
+      "bleedChance": 0.4,
+      "bleedAmount": 0.8,
+      "toxinChance": 0.35,
+      "toxinAmount": 0.5
+    },
+    {
+      "id": "blood_focus_t0",
+      "name": "Mortal Blood Focus Relic",
+      "category": "weapon",
+      "tier": 0,
+      "description": "A blood-aspected weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.1
+      },
+      "organic": true,
+      "combatStyleId": "blood",
+      "weaponProfileId": "blood",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "physicalDamage": 10.35,
+      "maximumDurability": 100,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.02,
+      "runeSlots": 1,
+      "bloodSpellPower": 0.15,
+      "bleedChance": 0.2,
+      "bleedAmount": 0.5
+    }
+  ]
+}

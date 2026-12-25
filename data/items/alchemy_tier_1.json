@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "pill_focused_strength_t1",
+      "name": "Qi Condensation Strength Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused strength pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "strength": 2.1
+      }
+    },
+    {
+      "id": "pill_focused_dexterity_t1",
+      "name": "Qi Condensation Dexterity Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused dexterity pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "venom": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "dexterity": 2.1
+      }
+    },
+    {
+      "id": "pill_focused_constitution_t1",
+      "name": "Qi Condensation Constitution Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused constitution pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "constitution": 2.1
+      }
+    },
+    {
+      "id": "pill_focused_spiritual_essence_t1",
+      "name": "Qi Condensation Spiritual Essence Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused spiritual_essence pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "spiritual_essence": 2.1
+      }
+    },
+    {
+      "id": "pill_focused_divine_sense_t1",
+      "name": "Qi Condensation Divine Sense Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused divine_sense pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "divine_sense": 2.1
+      }
+    },
+    {
+      "id": "pill_focused_qi_control_t1",
+      "name": "Qi Condensation Qi Control Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused qi_control pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "qi_control": 2.1
+      }
+    },
+    {
+      "id": "pill_focused_physical_stamina_t1",
+      "name": "Qi Condensation Physical Stamina Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused physical_stamina pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "physical_stamina": 2.1
+      }
+    },
+    {
+      "id": "pill_focused_qi_stamina_t1",
+      "name": "Qi Condensation Qi Stamina Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused qi_stamina pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "qi_stamina": 2.1
+      }
+    },
+    {
+      "id": "pill_focused_insight_t1",
+      "name": "Qi Condensation Insight Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Focused insight pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 80,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.15
+      },
+      "organic": true,
+      "attributeGain": {
+        "insight": 2.1
+      }
+    },
+    {
+      "id": "pill_grouped_body_t1",
+      "name": "Qi Condensation Body Group Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Grouped strength/dexterity/constitution/physical_stamina pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 180,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "strength": 1.5,
+        "dexterity": 1.5,
+        "constitution": 1.5,
+        "physical_stamina": 1.5
+      }
+    },
+    {
+      "id": "pill_grouped_qi_t1",
+      "name": "Qi Condensation Qi Group Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Grouped spiritual_essence/qi_control/qi_stamina pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 180,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "spiritual_essence": 1.5,
+        "qi_control": 1.5,
+        "qi_stamina": 1.5
+      }
+    },
+    {
+      "id": "pill_grouped_mind_t1",
+      "name": "Qi Condensation Mind Group Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Grouped insight/divine_sense pill (tier 1).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 180,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.2
+      },
+      "organic": true,
+      "attributeGain": {
+        "insight": 1.5,
+        "divine_sense": 1.5
+      }
+    },
+    {
+      "id": "pill_qi_recovery_t1",
+      "name": "Qi Condensation Qi Recovery Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Restores current Qi.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 120,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true,
+      "pillEffects": {
+        "qiRestorePercent": 25
+      }
+    },
+    {
+      "id": "pill_qi_buff_t1",
+      "name": "Qi Condensation Qi Gathering Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Quickens cultivation for a time.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 140,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true,
+      "pillEffects": {
+        "cultivationBuffMultiplier": 1.5,
+        "cultivationBuffHours": 6
+      }
+    },
+    {
+      "id": "pill_max_qi_t1",
+      "name": "Qi Condensation Max Qi Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Permanently raises base maximum Qi (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 240,
+      "rarity": "common",
+      "toxins": {
+        "mineral": 0.16
+      },
+      "organic": true,
+      "pillEffects": {
+        "baseMaximumQiGain": 5.0
+      }
+    },
+    {
+      "id": "pill_body_tempering_t1",
+      "name": "Qi Condensation Body Tempering Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Tempers the physical body (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 220,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.16
+      },
+      "organic": true,
+      "pillEffects": {
+        "bodyTemperingGain": 10.0
+      }
+    },
+    {
+      "id": "pill_blood_recovery_t1",
+      "name": "Qi Condensation Blood Recovery Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Restores blood health.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 160,
+      "rarity": "common",
+      "toxins": {
+        "rot": 0.14
+      },
+      "organic": true,
+      "pillEffects": {
+        "bloodRestorePercent": 30
+      }
+    },
+    {
+      "id": "pill_blood_tempering_t1",
+      "name": "Qi Condensation Blood Tempering Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Tempers the blood pool (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 220,
+      "rarity": "common",
+      "toxins": {
+        "demonic": 0.16
+      },
+      "organic": true,
+      "pillEffects": {
+        "bloodTemperingGain": 10.0
+      }
+    },
+    {
+      "id": "pill_meridian_t1",
+      "name": "Qi Condensation Meridian Pill",
+      "category": "pill",
+      "tier": 1,
+      "description": "Improves meridian quality (capped).",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 200,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.14
+      },
+      "organic": true,
+      "meridianQuality": 0.4
+    },
+    {
+      "id": "antidote_plant_t1",
+      "name": "Qi Condensation Plant Antidote",
+      "category": "pill",
+      "tier": 1,
+      "description": "Purges plant toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 100,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "plant": 0.75
+      }
+    },
+    {
+      "id": "antidote_venom_t1",
+      "name": "Qi Condensation Venom Antidote",
+      "category": "pill",
+      "tier": 1,
+      "description": "Purges venom toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 100,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "venom": 0.75
+      }
+    },
+    {
+      "id": "antidote_rot_t1",
+      "name": "Qi Condensation Rot Antidote",
+      "category": "pill",
+      "tier": 1,
+      "description": "Purges rot toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 100,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "rot": 0.75
+      }
+    },
+    {
+      "id": "antidote_mineral_t1",
+      "name": "Qi Condensation Mineral Antidote",
+      "category": "pill",
+      "tier": 1,
+      "description": "Purges mineral toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 100,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "mineral": 0.75
+      }
+    },
+    {
+      "id": "antidote_demonic_t1",
+      "name": "Qi Condensation Demonic Antidote",
+      "category": "pill",
+      "tier": 1,
+      "description": "Purges demonic toxins.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 100,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.05
+      },
+      "organic": true,
+      "toxinCures": {
+        "demonic": 0.75
+      }
+    },
+    {
+      "id": "antidote_multi_t1",
+      "name": "Qi Condensation Broad Antidote",
+      "category": "pill",
+      "tier": 1,
+      "description": "Purges all toxin types with diminished effect.",
+      "stackLimit": 20,
+      "weight": 0.05,
+      "value": 180,
+      "rarity": "common",
+      "toxins": {
+        "plant": 0.08
+      },
+      "organic": true,
+      "toxinCures": {
+        "plant": 0.6,
+        "venom": 0.6,
+        "rot": 0.6,
+        "mineral": 0.6,
+        "demonic": 0.6
+      }
+    }
+  ]
+}

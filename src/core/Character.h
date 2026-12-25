@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -23,6 +24,24 @@ struct AttributeState {
 };
 
 // Breakthrough gains tied to a cultivation method only count while that method is active.
+// Localized blood loss and toxin loads (blood/toxin plan v56). Blood health
+// itself lives on the `blood` anatomy node; these maps track per-part sources.
+struct BloodState {
+    std::unordered_map<std::string, double> bloodLossByPart;
+    std::unordered_map<std::string, std::unordered_map<std::string, double>> toxinsByPart;
+    double totalToxicity() const {
+        double total = 0.0;
+        for (const auto& [part, loads] : toxinsByPart)
+            for (const auto& [type, amount] : loads) total += amount;
+        return total;
+    }
+    double totalBleed() const {
+        double total = 0.0;
+        for (const auto& [part, amount] : bloodLossByPart) total += amount;
+        return total;
+    }
+};
+
 using MethodAttributeValues = std::unordered_map<std::string, std::unordered_map<std::string, double>>;
 
 // Per-character technique progress. The definition supplies the base rank and
@@ -149,7 +168,86 @@ struct Character {
     // Completed ascension cycles (post-Dao-Ancestor prestige). Each grants a
     // permanent cultivation bonus that survives the realm reset.
     int legacyCount{0};
+    // Blood/toxin v56 state + per-character permanent medicine ledger.
+    BloodState bloodState;
+    std::unordered_map<std::string, double> medicineContribution;
+    // Fractional out-of-combat blood-tick carry (hours), so partial
+    // 10-minute quanta accumulate instead of double-ticking.
+    double bloodTickCarryHours{0.0};
+    bool bloodHarvested{false};
 };
+
+// Single modifier pipeline (plan §3.2/§4/§5.3): needs x aging (physical
+// attributes only) x blood (all attributes), applied exactly once. Defaults
+// mirror data/balance.json `aging`/`blood` sections; systems with a
+// BalanceConfig construct matching params via CharacterModifiers.
+struct CharacterModifierParams {
+    double agingStartFraction{0.5};
+    double agingMaxPenalty{0.35};
+    double agingExponent{1.5};
+    double bloodNoDebuffAbove{0.95};
+    double bloodModerateThreshold{0.40};
+    double bloodDeathThreshold{0.20};
+    double bloodModerateMaxPenalty{0.35};
+    double bloodGreatMaxPenalty{0.60};
+};
+
+inline bool isAgingPhysicalAttribute(const std::string& id) {
+    return id == "strength" || id == "dexterity" || id == "constitution" ||
+        id == "physical_stamina";
+}
+
+inline double agingPhysicalFactor(const Character& character,
+                                  const CharacterModifierParams& params) {
+    const double lifespan = std::max(1, character.maximumLifespan);
+    const double ratio = std::clamp(
+        static_cast<double>(character.age) / static_cast<double>(lifespan), 0.0, 1.0);
+    const double start = std::clamp(params.agingStartFraction, 0.0, 0.99);
+    if (ratio <= start) return 1.0;
+    const double t = std::clamp((ratio - start) / (1.0 - start), 0.0, 1.0);
+    const double penalty = std::clamp(params.agingMaxPenalty, 0.0, 1.0) *
+        std::pow(t, std::max(0.0, params.agingExponent));
+    return std::clamp(1.0 - penalty, 0.0, 1.0);
+}
+
+inline double bloodFactorFromPercent(double percent,
+                                     const CharacterModifierParams& params) {
+    const double p = std::clamp(percent, 0.0, 1.0);
+    const double noDebuff = std::clamp(params.bloodNoDebuffAbove, 0.0, 1.0);
+    const double moderate = std::clamp(params.bloodModerateThreshold, 0.0, noDebuff);
+    const double death = std::clamp(params.bloodDeathThreshold, 0.0, moderate);
+    if (p >= noDebuff) return 1.0;
+    if (p >= moderate) {
+        const double t = noDebuff > moderate
+            ? (noDebuff - p) / (noDebuff - moderate) : 0.0;
+        return std::clamp(1.0 - std::clamp(params.bloodModerateMaxPenalty, 0.0, 1.0) * t,
+                          0.0, 1.0);
+    }
+    const double t = moderate > death
+        ? (moderate - p) / std::max(1.0e-9, moderate - death) : 1.0;
+    const double moderatePenalty = std::clamp(params.bloodModerateMaxPenalty, 0.0, 1.0);
+    const double greatPenalty = std::max(moderatePenalty,
+        std::clamp(params.bloodGreatMaxPenalty, 0.0, 1.0));
+    return std::clamp(1.0 - (moderatePenalty + (greatPenalty - moderatePenalty) *
+        std::clamp(t, 0.0, 1.0)), 0.0, 1.0);
+}
+
+inline double bloodAttributeFactor(const Character& character,
+                                   const CharacterModifierParams& params) {
+    return bloodFactorFromPercent(character.anatomy.bloodPercent(), params);
+}
+
+// Needs x aging(physical only) x blood(all). The ONE application point for
+// stored/presentation attribute paths.
+inline double attributeModifierFactor(const Character& character,
+                                      const std::string& attributeId,
+                                      const CharacterModifierParams& params) {
+    double factor = std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
+    if (isAgingPhysicalAttribute(attributeId))
+        factor *= agingPhysicalFactor(character, params);
+    factor *= bloodAttributeFactor(character, params);
+    return factor;
+}
 
 inline double effectiveAttributeValue(const Character& character, const std::string& attributeId) {
     const auto base = character.attributes.find(attributeId);
@@ -168,7 +266,7 @@ inline double effectiveAttributeValue(const Character& character, const std::str
         if (contribution != methodValues->second.end()) value += contribution->second;
         break;
     }
-    return value * std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
+    return value * attributeModifierFactor(character, attributeId, CharacterModifierParams{});
 }
 
 } // namespace terra::core

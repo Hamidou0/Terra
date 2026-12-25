@@ -2,6 +2,7 @@
 
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
+#include "systems/CellEnvironment.h"
 #include "systems/TownMapEngine.h"
 
 #include <cstdint>
@@ -26,8 +27,11 @@ struct WorldCell {
     std::string peakBiome;
     double qi{0.2};
     std::unordered_map<std::string, double> elements;
+    std::vector<HazardInstance> hazards;
     int travelMinutes{20};
-    std::string hazard;
+
+    std::string primaryHazard() const { return primaryHazardId(hazards); }
+    bool hazardous() const { return !hazards.empty(); }
 };
 
 struct WorldRegion {
@@ -67,11 +71,13 @@ public:
                              std::uint64_t seed,
                              const std::vector<WorldCellAnchor>& anchors);
     static bool path(const WorldRegion& region, GridPoint from, GridPoint to,
-                     std::vector<GridPoint>& path);
+                     std::vector<GridPoint>& path, bool avoidHazards = false,
+                     double hazardPathPenalty = 0.0);
     // Free-roam intercity path: traverses any walkable generated cell,
     // including cells owned by neighbouring regions.
     static bool pathAcross(const WorldRegion& region, GridPoint from, GridPoint to,
-                           std::vector<GridPoint>& path);
+                           std::vector<GridPoint>& path, bool avoidHazards = false,
+                           double hazardPathPenalty = 0.0);
     static std::string localAreaId(const std::string& townId, int x, int y);
     static std::string biomeForLocationKind(const std::string& kind);
 };

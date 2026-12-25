@@ -9,8 +9,14 @@
       "outputQuantity": 1,
       "difficulty": 1.0,
       "ingredients": [
-        { "itemId": "spirit_ginseng", "quantity": 2 },
-        { "itemId": "beast_bloodvine", "quantity": 1 }
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 2
+        },
+        {
+          "itemId": "beast_bloodvine",
+          "quantity": 1
+        }
       ]
     },
     {
@@ -21,9 +27,18 @@
       "outputQuantity": 1,
       "difficulty": 1.1,
       "ingredients": [
-        { "itemId": "spirit_ginseng", "quantity": 1 },
-        { "itemId": "fire_pepper", "quantity": 1 },
-        { "itemId": "spirit_stone_shard", "quantity": 1 }
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        },
+        {
+          "itemId": "fire_pepper",
+          "quantity": 1
+        },
+        {
+          "itemId": "spirit_stone_shard",
+          "quantity": 1
+        }
       ]
     },
     {
@@ -34,8 +49,14 @@
       "outputQuantity": 1,
       "difficulty": 1.2,
       "ingredients": [
-        { "itemId": "iron_ore", "quantity": 3 },
-        { "itemId": "beast_hide", "quantity": 1 }
+        {
+          "itemId": "iron_ore",
+          "quantity": 3
+        },
+        {
+          "itemId": "beast_hide",
+          "quantity": 1
+        }
       ]
     },
     {
@@ -46,7 +67,10 @@
       "outputQuantity": 1,
       "difficulty": 0.8,
       "ingredients": [
-        { "itemId": "beast_hide", "quantity": 3 }
+        {
+          "itemId": "beast_hide",
+          "quantity": 3
+        }
       ]
     },
     {
@@ -57,7 +81,2904 @@
       "outputQuantity": 1,
       "difficulty": 1.0,
       "ingredients": [
-        { "tags": ["herb"], "tierMin": 1, "tierMax": 1, "quantity": 2 }
+        {
+          "tags": [
+            "herb"
+          ],
+          "tierMin": 1,
+          "tierMax": 1,
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_strength_t0_recipe",
+      "name": "pill_focused_strength_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_strength_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_dragonbone_marrow_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_dexterity_t0_recipe",
+      "name": "pill_focused_dexterity_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_dexterity_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_windwhisper_grass_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_constitution_t0_recipe",
+      "name": "pill_focused_constitution_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_constitution_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_golden_tonic_root_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_spiritual_essence_t0_recipe",
+      "name": "pill_focused_spiritual_essence_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_spiritual_essence_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_divine_sense_t0_recipe",
+      "name": "pill_focused_divine_sense_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_divine_sense_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_soul_lantern_fungus_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_control_t0_recipe",
+      "name": "pill_focused_qi_control_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_control_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_physical_stamina_t0_recipe",
+      "name": "pill_focused_physical_stamina_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_physical_stamina_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_min_mountain_marble_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_stamina_t0_recipe",
+      "name": "pill_focused_qi_stamina_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_stamina_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_yangfire_root_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_insight_t0_recipe",
+      "name": "pill_focused_insight_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_insight_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_lucid_mind_fungus_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_body_t0_recipe",
+      "name": "pill_grouped_body_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_body_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_body_root_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_qi_t0_recipe",
+      "name": "pill_grouped_qi_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_qi_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_qi_crystal_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_mind_t0_recipe",
+      "name": "pill_grouped_mind_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_mind_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_mind_crystal_t0",
+          "quantity": 3
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_recovery_t0_recipe",
+      "name": "pill_qi_recovery_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_recovery_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t0",
+          "quantity": 1
+        },
+        {
+          "itemId": "spirit_stone_shard",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_buff_t0_recipe",
+      "name": "pill_qi_buff_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_buff_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t0",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_max_qi_t0_recipe",
+      "name": "pill_max_qi_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_max_qi_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "spirit_stone_shard",
+          "quantity": 1
+        },
+        {
+          "itemId": "moon_lotus",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_body_tempering_t0_recipe",
+      "name": "pill_body_tempering_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_body_tempering_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t0",
+          "quantity": 1
+        },
+        {
+          "itemId": "turtle_shell",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_recovery_recipe_t0",
+      "name": "pill_blood_recovery_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_recovery_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_0",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_tri_body_root_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_tempering_recipe_t0",
+      "name": "pill_blood_tempering_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_tempering_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_0",
+          "quantity": 3
+        },
+        {
+          "itemId": "turtle_shell",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_meridian_t0_recipe",
+      "name": "pill_meridian_t0",
+      "category": "alchemy",
+      "outputItemId": "pill_meridian_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t0",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_plant_t0_recipe",
+      "name": "antidote_plant_t0",
+      "category": "alchemy",
+      "outputItemId": "antidote_plant_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t0",
+          "quantity": 1
+        },
+        {
+          "itemId": "spirit_ginseng",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_venom_t0_recipe",
+      "name": "antidote_venom_t0",
+      "category": "alchemy",
+      "outputItemId": "antidote_venom_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_venomback_venom_gland_t0",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_rot_t0_recipe",
+      "name": "antidote_rot_t0",
+      "category": "alchemy",
+      "outputItemId": "antidote_rot_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_rotheart_cap_t0",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_mineral_t0_recipe",
+      "name": "antidote_mineral_t0",
+      "category": "alchemy",
+      "outputItemId": "antidote_mineral_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "codex_min_mercury_ore_t0",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_demonic_t0_recipe",
+      "name": "antidote_demonic_t0",
+      "category": "alchemy",
+      "outputItemId": "antidote_demonic_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "demonic_blood_tier_0",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_multi_t0_recipe",
+      "name": "antidote_multi_t0",
+      "category": "alchemy",
+      "outputItemId": "antidote_multi_t0",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t0",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_widow_thorn_t0",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_strength_t1_recipe",
+      "name": "pill_focused_strength_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_strength_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_dragonbone_marrow_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_dexterity_t1_recipe",
+      "name": "pill_focused_dexterity_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_dexterity_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_windwhisper_grass_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_constitution_t1_recipe",
+      "name": "pill_focused_constitution_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_constitution_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_golden_tonic_root_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_spiritual_essence_t1_recipe",
+      "name": "pill_focused_spiritual_essence_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_spiritual_essence_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_divine_sense_t1_recipe",
+      "name": "pill_focused_divine_sense_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_divine_sense_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_soul_lantern_fungus_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_control_t1_recipe",
+      "name": "pill_focused_qi_control_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_control_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_physical_stamina_t1_recipe",
+      "name": "pill_focused_physical_stamina_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_physical_stamina_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_stillwater_root_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_stamina_t1_recipe",
+      "name": "pill_focused_qi_stamina_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_stamina_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_yangfire_root_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_insight_t1_recipe",
+      "name": "pill_focused_insight_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_insight_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_lucid_mind_fungus_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_body_t1_recipe",
+      "name": "pill_grouped_body_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_body_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_body_root_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "spirit_pearl",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_qi_t1_recipe",
+      "name": "pill_grouped_qi_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_qi_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "spirit_pearl",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_mind_t1_recipe",
+      "name": "pill_grouped_mind_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_mind_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_mind_crystal_t1",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "spirit_pearl",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_recovery_t1_recipe",
+      "name": "pill_qi_recovery_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_recovery_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_mountain_bloom_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_buff_t1_recipe",
+      "name": "pill_qi_buff_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_buff_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_anchoring_jade_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_max_qi_t1_recipe",
+      "name": "pill_max_qi_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_max_qi_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_mind_crystal_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_bedrock_bloom_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_body_tempering_t1_recipe",
+      "name": "pill_body_tempering_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_body_tempering_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_dragonbone_marrow_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_mountain_bloom_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_recovery_recipe_t1",
+      "name": "pill_blood_recovery_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_recovery_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_1",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_qing_marble_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_tempering_recipe_t1",
+      "name": "pill_blood_tempering_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_tempering_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_1",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_dragonbone_marrow_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_body_root_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_meridian_t1_recipe",
+      "name": "pill_meridian_t1",
+      "category": "alchemy",
+      "outputItemId": "pill_meridian_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_mind_crystal_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_plant_t1_recipe",
+      "name": "antidote_plant_t1",
+      "category": "alchemy",
+      "outputItemId": "antidote_plant_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_silver_leaf_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_qing_marble_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_venom_t1_recipe",
+      "name": "antidote_venom_t1",
+      "category": "alchemy",
+      "outputItemId": "antidote_venom_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "venom_gland",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_anchoring_jade_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_rot_t1_recipe",
+      "name": "antidote_rot_t1",
+      "category": "alchemy",
+      "outputItemId": "antidote_rot_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_soul_lantern_fungus_t1",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_anchoring_jade_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_mineral_t1_recipe",
+      "name": "antidote_mineral_t1",
+      "category": "alchemy",
+      "outputItemId": "antidote_mineral_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "codex_min_mercury_shale_t1",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_bedrock_bloom_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_demonic_t1_recipe",
+      "name": "antidote_demonic_t1",
+      "category": "alchemy",
+      "outputItemId": "antidote_demonic_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "demonic_blood_tier_1",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_qing_marble_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_multi_t1_recipe",
+      "name": "antidote_multi_t1",
+      "category": "alchemy",
+      "outputItemId": "antidote_multi_t1",
+      "outputQuantity": 1,
+      "difficulty": 1.4,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_widow_thorn_t1",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t1",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_strength_t2_recipe",
+      "name": "pill_focused_strength_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_strength_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_dragonbone_marrow_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_dexterity_t2_recipe",
+      "name": "pill_focused_dexterity_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_dexterity_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_windwhisper_grass_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_constitution_t2_recipe",
+      "name": "pill_focused_constitution_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_constitution_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_golden_tonic_root_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_spiritual_essence_t2_recipe",
+      "name": "pill_focused_spiritual_essence_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_spiritual_essence_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_divine_sense_t2_recipe",
+      "name": "pill_focused_divine_sense_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_divine_sense_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_soul_lantern_fungus_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_control_t2_recipe",
+      "name": "pill_focused_qi_control_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_control_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_physical_stamina_t2_recipe",
+      "name": "pill_focused_physical_stamina_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_physical_stamina_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_stamina_t2_recipe",
+      "name": "pill_focused_qi_stamina_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_stamina_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_yangfire_root_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_insight_t2_recipe",
+      "name": "pill_focused_insight_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_insight_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_lucid_mind_fungus_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_body_t2_recipe",
+      "name": "pill_grouped_body_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_body_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_body_root_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_mind_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_qi_t2_recipe",
+      "name": "pill_grouped_qi_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_qi_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_mind_crystal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_mind_t2_recipe",
+      "name": "pill_grouped_mind_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_mind_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_mind_crystal_t2",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_recovery_t2_recipe",
+      "name": "pill_qi_recovery_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_recovery_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_buff_t2_recipe",
+      "name": "pill_qi_buff_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_buff_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_max_qi_t2_recipe",
+      "name": "pill_max_qi_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_max_qi_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_mind_crystal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_body_tempering_t2_recipe",
+      "name": "pill_body_tempering_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_body_tempering_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_dragonbone_marrow_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_recovery_recipe_t2",
+      "name": "pill_blood_recovery_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_recovery_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_2",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_tempering_recipe_t2",
+      "name": "pill_blood_tempering_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_tempering_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_2",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_dragonbone_marrow_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_body_root_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_meridian_t2_recipe",
+      "name": "pill_meridian_t2",
+      "category": "alchemy",
+      "outputItemId": "pill_meridian_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_mind_crystal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_plant_t2_recipe",
+      "name": "antidote_plant_t2",
+      "category": "alchemy",
+      "outputItemId": "antidote_plant_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_venom_thorn_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_venom_t2_recipe",
+      "name": "antidote_venom_t2",
+      "category": "alchemy",
+      "outputItemId": "antidote_venom_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_grave_toad_gallbladder_t2",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_rot_t2_recipe",
+      "name": "antidote_rot_t2",
+      "category": "alchemy",
+      "outputItemId": "antidote_rot_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_soul_lantern_cap_t2",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_mineral_t2_recipe",
+      "name": "antidote_mineral_t2",
+      "category": "alchemy",
+      "outputItemId": "antidote_mineral_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "codex_min_widowite_shale_t2",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_dragonbone_marrow_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_demonic_t2_recipe",
+      "name": "antidote_demonic_t2",
+      "category": "alchemy",
+      "outputItemId": "antidote_demonic_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "demonic_blood_tier_2",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_multi_t2_recipe",
+      "name": "antidote_multi_t2",
+      "category": "alchemy",
+      "outputItemId": "antidote_multi_t2",
+      "outputQuantity": 1,
+      "difficulty": 1.8,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_venom_thorn_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t2",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_silver_petal_t2",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_strength_t3_recipe",
+      "name": "pill_focused_strength_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_strength_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_dragonbone_marrow_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_dexterity_t3_recipe",
+      "name": "pill_focused_dexterity_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_dexterity_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_windwhisper_grass_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_constitution_t3_recipe",
+      "name": "pill_focused_constitution_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_constitution_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_golden_tonic_root_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_spiritual_essence_t3_recipe",
+      "name": "pill_focused_spiritual_essence_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_spiritual_essence_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_divine_sense_t3_recipe",
+      "name": "pill_focused_divine_sense_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_divine_sense_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_soul_lantern_fungus_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_control_t3_recipe",
+      "name": "pill_focused_qi_control_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_control_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_physical_stamina_t3_recipe",
+      "name": "pill_focused_physical_stamina_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_physical_stamina_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_stamina_t3_recipe",
+      "name": "pill_focused_qi_stamina_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_stamina_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_yangfire_root_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_insight_t3_recipe",
+      "name": "pill_focused_insight_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_insight_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_lucid_mind_fungus_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_body_t3_recipe",
+      "name": "pill_grouped_body_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_body_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_body_root_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_mind_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_qi_t3_recipe",
+      "name": "pill_grouped_qi_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_qi_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_mind_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_mind_t3_recipe",
+      "name": "pill_grouped_mind_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_mind_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_mind_crystal_t3",
+          "quantity": 3
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_calm_stalk_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_recovery_t3_recipe",
+      "name": "pill_qi_recovery_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_recovery_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_stone_stalk_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_buff_t3_recipe",
+      "name": "pill_qi_buff_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_buff_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_max_qi_t3_recipe",
+      "name": "pill_max_qi_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_max_qi_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_mind_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_sky_tyrant_core_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_body_tempering_t3_recipe",
+      "name": "pill_body_tempering_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_body_tempering_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_dragonbone_marrow_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_stone_stalk_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_recovery_recipe_t3",
+      "name": "pill_blood_recovery_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_recovery_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_3",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_ironroot_petal_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_tempering_recipe_t3",
+      "name": "pill_blood_tempering_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_tempering_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_3",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_dragonbone_marrow_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_body_root_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_meridian_t3_recipe",
+      "name": "pill_meridian_t3",
+      "category": "alchemy",
+      "outputItemId": "pill_meridian_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_mind_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_golden_tonic_root_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_plant_t3_recipe",
+      "name": "antidote_plant_t3",
+      "category": "alchemy",
+      "outputItemId": "antidote_plant_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_widow_thorn_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_ironroot_petal_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_venom_t3_recipe",
+      "name": "antidote_venom_t3",
+      "category": "alchemy",
+      "outputItemId": "antidote_venom_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_frost_python_gallbladder_t3_2",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_serene_jade_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_rot_t3_recipe",
+      "name": "antidote_rot_t3",
+      "category": "alchemy",
+      "outputItemId": "antidote_rot_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_pale_witch_cap_t3_2",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_serene_jade_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_mineral_t3_recipe",
+      "name": "antidote_mineral_t3",
+      "category": "alchemy",
+      "outputItemId": "antidote_mineral_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "codex_min_widowite_vein_t3",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_dragonbone_marrow_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_serene_petal_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_demonic_t3_recipe",
+      "name": "antidote_demonic_t3",
+      "category": "alchemy",
+      "outputItemId": "antidote_demonic_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "demonic_blood_tier_3",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_qi_crystal_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_ironroot_petal_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_multi_t3_recipe",
+      "name": "antidote_multi_t3",
+      "category": "alchemy",
+      "outputItemId": "antidote_multi_t3",
+      "outputQuantity": 1,
+      "difficulty": 2.2,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_widow_thorn_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t3",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_verdant_fruit_t3",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_strength_t4_recipe",
+      "name": "pill_focused_strength_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_strength_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_dragonbone_marrow_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_dexterity_t4_recipe",
+      "name": "pill_focused_dexterity_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_dexterity_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_windwhisper_grass_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_constitution_t4_recipe",
+      "name": "pill_focused_constitution_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_constitution_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_golden_tonic_root_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_spiritual_essence_t4_recipe",
+      "name": "pill_focused_spiritual_essence_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_spiritual_essence_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_divine_sense_t4_recipe",
+      "name": "pill_focused_divine_sense_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_divine_sense_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_soul_lantern_fungus_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_control_t4_recipe",
+      "name": "pill_focused_qi_control_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_control_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_physical_stamina_t4_recipe",
+      "name": "pill_focused_physical_stamina_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_physical_stamina_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_min_serene_stone_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_qi_stamina_t4_recipe",
+      "name": "pill_focused_qi_stamina_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_qi_stamina_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_yangfire_root_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_focused_insight_t4_recipe",
+      "name": "pill_focused_insight_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_focused_insight_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_lucid_mind_fungus_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_body_t4_recipe",
+      "name": "pill_grouped_body_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_body_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_body_root_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_qi_t4_recipe",
+      "name": "pill_grouped_qi_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_qi_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_qi_crystal_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_grouped_mind_t4_recipe",
+      "name": "pill_grouped_mind_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_grouped_mind_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_tri_mind_crystal_t4",
+          "quantity": 3
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_recovery_t4_recipe",
+      "name": "pill_qi_recovery_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_recovery_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "blood_tier_4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_qi_buff_t4_recipe",
+      "name": "pill_qi_buff_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_qi_buff_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_max_qi_t4_recipe",
+      "name": "pill_max_qi_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_max_qi_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_prim_deep_horror_core_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_body_tempering_t4_recipe",
+      "name": "pill_body_tempering_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_body_tempering_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_golden_tonic_root_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "voidbeast_hide",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "blood_tier_4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_recovery_recipe_t4",
+      "name": "pill_blood_recovery_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_recovery_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_4",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_stillwater_flower_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_blood_tempering_recipe_t4",
+      "name": "pill_blood_tempering_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_blood_tempering_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "blood_tier_4",
+          "quantity": 3
+        },
+        {
+          "itemId": "voidbeast_hide",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_tri_body_root_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_crimson_bloodvine_heart_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "pill_meridian_t4_recipe",
+      "name": "pill_meridian_t4",
+      "category": "alchemy",
+      "outputItemId": "pill_meridian_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_golden_tonic_root_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_plant_t4_recipe",
+      "name": "antidote_plant_t4",
+      "category": "alchemy",
+      "outputItemId": "antidote_plant_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_widow_thorn_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_stillwater_flower_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_venom_t4_recipe",
+      "name": "antidote_venom_t4",
+      "category": "alchemy",
+      "outputItemId": "antidote_venom_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_night_widow_venom_gland_t4",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_ironroot_flower_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_rot_t4_recipe",
+      "name": "antidote_rot_t4",
+      "category": "alchemy",
+      "outputItemId": "antidote_rot_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "codex_prim_duskcap_fungus_t4",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_ironroot_flower_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_mineral_t4_recipe",
+      "name": "antidote_mineral_t4",
+      "category": "alchemy",
+      "outputItemId": "antidote_mineral_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "codex_min_widowite_marrow_t4",
+          "quantity": 2
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "voidbeast_hide",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_demonic_t4_recipe",
+      "name": "antidote_demonic_t4",
+      "category": "alchemy",
+      "outputItemId": "antidote_demonic_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "demonic_blood_tier_4",
+          "quantity": 3
+        },
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_core_crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_stillwater_flower_t4",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "antidote_multi_t4_recipe",
+      "name": "antidote_multi_t4",
+      "category": "alchemy",
+      "outputItemId": "antidote_multi_t4",
+      "outputQuantity": 1,
+      "difficulty": 2.6,
+      "ingredients": [
+        {
+          "itemId": "sig_qi_stabilizing_jade_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "codex_plant_widow_thorn_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "sig_nine_petal_spirit_lotus_t4",
+          "quantity": 1
+        },
+        {
+          "itemId": "nascent_soul_lotus",
+          "quantity": 1
+        }
       ]
     }
   ]

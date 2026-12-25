@@ -67,7 +67,7 @@ std::pair<double, double> methodMultipliers(
 std::vector<std::string> presentPhysicalNodes(const core::Character& character) {
     std::vector<std::string> ids;
     for (const auto& [id, node] : character.anatomy.nodes)
-        if (!node.soulNode && !node.secondary && node.healthPool &&
+        if (!node.soulNode && !node.secondary && !node.bloodNode && node.healthPool &&
             !node.incapacitated())
             ids.push_back(id);
     std::sort(ids.begin(), ids.end());
@@ -159,7 +159,8 @@ double effectiveVisualPerception(const core::Character& character) {
     const double gate = nodeConditionOrOne(character, "head") *
         nodeConditionOrOne(character, "eyes");
     return base * gate *
-        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
+        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0) *
+        core::bloodAttributeFactor(character, core::CharacterModifierParams{});
 }
 
 double effectiveAuditoryPerception(const core::Character& character) {
@@ -171,7 +172,8 @@ double effectiveAuditoryPerception(const core::Character& character) {
     const double gate = nodeConditionOrOne(character, "head") *
         nodeConditionOrOne(character, "ears");
     return base * gate *
-        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
+        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0) *
+        core::bloodAttributeFactor(character, core::CharacterModifierParams{});
 }
 
 double effectiveVisualPerception(const core::Combatant& combatant) {
@@ -183,7 +185,9 @@ double effectiveVisualPerception(const core::Combatant& combatant) {
         output = found->second;
     if (output <= 0.0) output = kBaselineOutput;
     return output * nodeConditionOrOne(combatant, "head") *
-        nodeConditionOrOne(combatant, "eyes");
+        nodeConditionOrOne(combatant, "eyes") *
+        core::bloodFactorFromPercent(combatant.bloodPercentLive(),
+                                     core::CharacterModifierParams{});
 }
 
 double effectiveAuditoryPerception(const core::Combatant& combatant) {
@@ -195,7 +199,9 @@ double effectiveAuditoryPerception(const core::Combatant& combatant) {
         output = found->second;
     if (output <= 0.0) output = kBaselineOutput;
     return output * nodeConditionOrOne(combatant, "head") *
-        nodeConditionOrOne(combatant, "ears");
+        nodeConditionOrOne(combatant, "ears") *
+        core::bloodFactorFromPercent(combatant.bloodPercentLive(),
+                                     core::CharacterModifierParams{});
 }
 
 double effectiveSoulSeaOutput(const core::Character& character) {
@@ -205,7 +211,8 @@ double effectiveSoulSeaOutput(const core::Character& character) {
     const double base = node->second.soulOutput > 0.0
         ? node->second.soulOutput : kBaselineOutput;
     return base * nodeConditionOrOne(character, "soul_sea") *
-        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
+        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0) *
+        core::bloodAttributeFactor(character, core::CharacterModifierParams{});
 }
 
 double effectiveSoulSeaOutput(const core::Combatant& combatant) {
@@ -215,7 +222,9 @@ double effectiveSoulSeaOutput(const core::Combatant& combatant) {
         found != combatant.anatomySoulOutputs.end())
         output = found->second;
     if (output <= 0.0) output = kBaselineOutput;
-    return output * nodeConditionOrOne(combatant, "soul_sea");
+    return output * nodeConditionOrOne(combatant, "soul_sea") *
+        core::bloodFactorFromPercent(combatant.bloodPercentLive(),
+                                     core::CharacterModifierParams{});
 }
 
 namespace {
@@ -267,7 +276,7 @@ double meridianCondition(const core::Character& character) {
     double totalWeight = 0.0;
     for (const auto& [id, node] : character.anatomy.nodes) {
         (void)id;
-        if (node.soulNode || !node.healthPool || node.meridianChannel) continue;
+        if (node.soulNode || !node.healthPool || node.meridianChannel || node.bloodNode) continue;
         const double weight = std::max(0.0, node.weight);
         const double condition = node.incapacitated() ? 0.0
             : std::clamp(node.integrity / std::max(0.001, node.maximumIntegrity), 0.0, 1.0);
@@ -286,6 +295,8 @@ double meridianCondition(const core::Combatant& combatant) {
         const auto healthPool = combatant.anatomyHealthPool.find(id);
         if (healthPool != combatant.anatomyHealthPool.end() && !healthPool->second) continue;
         if (id == "meridians") continue;
+        if (combatant.anatomyBloodNodes.contains(id) &&
+            combatant.anatomyBloodNodes.at(id)) continue;
         const double weight = combatant.anatomyWeights.contains(id)
             ? std::max(0.0, combatant.anatomyWeights.at(id)) : 1.0;
         const double maximum = combatant.anatomyMaximumHealth.contains(id)
@@ -452,8 +463,11 @@ WeightedOutput weightedOutput(
     WeightedOutput out;
     if (character.anatomy.nodes.empty()) {
         // Legacy/manual characters without anatomy: stored globals stand in.
-        out.strength = storedAttribute(character, "strength");
-        out.dexterity = storedAttribute(character, "dexterity");
+        const double fallbackFactor =
+            std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0) *
+            core::agingPhysicalFactor(character, core::CharacterModifierParams{});
+        out.strength = storedAttribute(character, "strength") * fallbackFactor;
+        out.dexterity = storedAttribute(character, "dexterity") * fallbackFactor;
         out.visual = kBaselineOutput;
         out.auditory = kBaselineOutput;
         out.soul = kBaselineOutput;
@@ -473,8 +487,11 @@ WeightedOutput weightedOutput(
     }
     const double needsFactor =
         std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
-    out.strength *= needsFactor;
-    out.dexterity *= needsFactor;
+    const double physicalFactor = needsFactor *
+        core::agingPhysicalFactor(character, core::CharacterModifierParams{}) *
+        core::bloodAttributeFactor(character, core::CharacterModifierParams{});
+    out.strength *= physicalFactor;
+    out.dexterity *= physicalFactor;
     out.visual = effectiveVisualPerception(character);
     out.auditory = effectiveAuditoryPerception(character);
     if (soulWeights != nullptr) {
@@ -483,8 +500,11 @@ WeightedOutput weightedOutput(
             if (found == character.anatomy.nodes.end() || !found->second.soulNode) continue;
             const double base = found->second.soulOutput > 0.0
                 ? found->second.soulOutput : kBaselineOutput;
+            // effective* perception helpers below apply needs x blood once;
+            // soul output here applies the same single factor (no double needs).
             out.soul += weight * base * anatomyConditionCurve(partCondition(found->second)) *
-                needsFactor;
+                needsFactor *
+                core::bloodAttributeFactor(character, core::CharacterModifierParams{});
         }
     }
     return out;
@@ -608,6 +628,9 @@ double combatantPhysicalFraction(const core::Combatant& combatant) {
         if (combatant.anatomySoulNodes.contains(id) &&
             combatant.anatomySoulNodes.at(id))
             continue;
+        if (combatant.anatomyBloodNodes.contains(id) &&
+            combatant.anatomyBloodNodes.at(id))
+            continue;
         any = true;
         const double maximum = combatant.anatomyMaximumHealth.contains(id)
             ? std::max(0.001, combatant.anatomyMaximumHealth.at(id)) : 100.0;
@@ -671,7 +694,7 @@ double awardPhysicalXp(core::Character& character, const std::string& channel,
         // average per-primary health-training award.
         const double averagePrimaryGain = xp / static_cast<double>(present.size());
         for (auto& [id, node] : character.anatomy.nodes) {
-            if (node.soulNode || !node.healthPool || node.incapacitated()) continue;
+            if (node.soulNode || !node.healthPool || node.incapacitated() || node.bloodNode) continue;
             std::string parent = node.protectedBy;
             if (parent.empty()) {
                 if (const auto* definition = data.anatomyNode(id))
@@ -684,6 +707,20 @@ double awardPhysicalXp(core::Character& character, const std::string& channel,
                 globalMult * partMult;
         }
         recomputePartMaxima(character);
+    }
+    // Explicit blood shares train the blood pool's healthTraining directly
+    // (blood is excluded from default splits/presentation above).
+    if (const auto bloodShare = shares.find("blood");
+        bloodShare != shares.end() && bloodShare->second > 0.0 &&
+        channel == "constitution") {
+        if (auto found = character.anatomy.nodes.find("blood");
+            found != character.anatomy.nodes.end() && !found->second.incapacitated()) {
+            const auto [globalMult, partMult] =
+                methodMultipliers(character, data, channel, "blood");
+            found->second.healthTraining += xp * std::max(0.0, bloodShare->second) *
+                globalMult * partMult;
+            recomputePartMaxima(character);
+        }
     }
     // Explicit body XP shares may include Meridian; training through the
     // existing share/method pipeline deepens the channel quality.

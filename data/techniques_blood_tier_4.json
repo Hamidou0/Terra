@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "techniques": [
+    {
+      "id": "blood_t4_bleed_strike",
+      "name": "Nascent Soul Blood Bleed Strike",
+      "tier": 4,
+      "role": "offense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 4,
+      "elementId": "",
+      "qiCost": 10.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 205.0,
+      "soulDamage": 51.25,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 225
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "bleedChance": 0.55,
+      "bleedAmount": 3.0
+    },
+    {
+      "id": "blood_t4_toxin_strike",
+      "name": "Nascent Soul Blood Toxin Strike",
+      "tier": 4,
+      "role": "offense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "qiCost": 10.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 164.0,
+      "soulDamage": 51.25,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 225
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "toxinType": "venom",
+      "toxinChance": 0.5,
+      "toxinAmount": 1.8,
+      "bleedChance": 0.3,
+      "bleedAmount": 1.9
+    },
+    {
+      "id": "blood_t4_blood_shroud",
+      "name": "Nascent Soul Blood Blood Shroud",
+      "tier": 4,
+      "role": "defense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 8,
+      "elementId": "",
+      "qiCost": 10.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 0.0,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 225
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 123.0,
+      "soulDefense": 61.5,
+      "defenseKind": "guard",
+      "requiresFreeHand": false,
+      "bloodRestorePercent": 5.0
+    },
+    {
+      "id": "blood_t4_blood_drain",
+      "name": "Nascent Soul Blood Blood Drain",
+      "tier": 4,
+      "role": "offense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 10,
+      "elementId": "",
+      "qiCost": 10.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 184.5,
+      "soulDamage": 51.25,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 225
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "bloodCostPercent": 5.0,
+      "bloodDrainPercent": 30.0,
+      "bleedChance": 0.35,
+      "bleedAmount": 2.4
+    },
+    {
+      "id": "blood_t4_blood_nourish",
+      "name": "Nascent Soul Blood Blood Nourish",
+      "tier": 4,
+      "role": "training",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 7,
+      "elementId": "",
+      "qiCost": 10.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 0.0,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 225
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "bloodRestorePercent": 10.0
+    }
+  ]
+}

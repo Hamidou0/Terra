@@ -1,987 +1,1195 @@
 {
-    "schemaVersion": 1,
-    "items": [
-        {
-            "id": "travel_ration",
-            "tier":  0,
-            "name": "Travel Ration",
-            "category": "food",
-            "description": "Dense bread, dried fruit, and nuts. Reduces hunger.",
-            "stackLimit": 20,
-            "weight": 0.2,
-            "value": 3,
-            "hungerReduction": 30,
-            "currency": "gold"
-        },
-        {
-            "id": "fresh_fish",
-            "tier":  0,
-            "name": "Fresh Fish",
-            "category": "food",
-            "description": "River fish, best eaten the same day.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 6,
-            "hungerReduction": 20,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_fish",
-                "lowerMinutes": 6,
-                "upperMinutes": 16,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "honey",
-            "tier":  0,
-            "name": "Wild Honey",
-            "category": "food",
-            "description": "Golden honey from a tended hive.",
-            "stackLimit": 10,
-            "weight": 0.3,
-            "value": 12,
-            "hungerReduction": 10,
-            "currency": "gold"
-        },
-        {
-            "id": "rice_grain",
-            "tier":  0,
-            "name": "Rice",
-            "category": "food",
-            "description": "Milled rice from terraced fields.",
-            "stackLimit": 50,
-            "weight": 0.2,
-            "value": 3,
-            "hungerReduction": 15,
-            "currency": "gold"
-        },
-        {
-            "id": "wheat_grain",
-            "tier":  0,
-            "name": "Wheat",
-            "category": "food",
-            "description": "Wheat for milling into flour.",
-            "stackLimit": 50,
-            "weight": 0.2,
-            "value": 3,
-            "hungerReduction": 10,
-            "currency": "gold"
-        },
-        {
-            "id": "spirit_rice",
-            "name": "Spirit Rice",
-            "category": "food",
-            "description": "Rice grain steeped in ambient Qi, faintly warm to the touch.",
-            "stackLimit": 50,
-            "weight": 0.2,
-            "value": 30,
-            "tier": 2,
-            "hungerReduction": 25,
-            "currency": "spirit_stones",
-            "qiInfused": true
-        },
-        {
-            "id": "venison",
-            "name": "Venison",
-            "category": "food",
-            "description": "Fresh deer meat. Cooks into a hearty meal.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 8,
-            "tier": 0,
-            "hungerReduction": 35,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_venison",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "boar_meat",
-            "name": "Boar Meat",
-            "category": "food",
-            "description": "Tough wild pork. Best cooked.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 6,
-            "tier": 0,
-            "hungerReduction": 30,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_boar_meat",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "rabbit_meat",
-            "name": "Rabbit Meat",
-            "category": "food",
-            "description": "Lean hare meat.",
-            "stackLimit": 20,
-            "weight": 0.3,
-            "value": 4,
-            "tier": 0,
-            "hungerReduction": 25,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_rabbit",
-                "lowerMinutes": 6,
-                "upperMinutes": 16,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "wolf_meat",
-            "name": "Wolf Meat",
-            "category": "food",
-            "description": "Gamey predator meat. Best cooked.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 5,
-            "tier": 0,
-            "hungerReduction": 28,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_wolf_meat",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "pheasant_meat",
-            "name": "Pheasant Meat",
-            "category": "food",
-            "description": "Fine game bird meat.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 12,
-            "tier": 1,
-            "hungerReduction": 34,
-            "currency": "spirit_stones",
-            "fire": {
-                "result": "cooked_pheasant",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "spirit_boar_meat",
-            "name": "Ironhide Boar Meat",
-            "category": "food",
-            "description": "Qi-infused boar meat with a mineral tang.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 28,
-            "tier": 1,
-            "hungerReduction": 42,
-            "currency": "spirit_stones",
-            "fire": {
-                "result": "ironhide_skewers",
-                "lowerMinutes": 10,
-                "upperMinutes": 22,
-                "material": "organic"
-            },
-            "qiInfused": true
-        },
-        {
-            "id": "thunder_hare_meat",
-            "name": "Thunder Hare Meat",
-            "category": "food",
-            "description": "Crackling Qi-rich hare meat.",
-            "stackLimit": 20,
-            "weight": 0.3,
-            "value": 24,
-            "tier": 1,
-            "hungerReduction": 38,
-            "currency": "spirit_stones",
-            "fire": {
-                "result": "thunder_hare_skewer",
-                "lowerMinutes": 10,
-                "upperMinutes": 22,
-                "material": "organic"
-            },
-            "qiInfused": true
-        },
-        {
-            "id": "spirit_stag_meat",
-            "name": "Spirit Stag Meat",
-            "category": "food",
-            "description": "Dense with spiritual energy; prized by cultivators.",
-            "stackLimit": 20,
-            "weight": 0.6,
-            "value": 140,
-            "tier": 2,
-            "hungerReduction": 55,
-            "currency": "spirit_stones",
-            "fire": {
-                "result": "qi_cooked_spirit_stag_meat",
-                "lowerMinutes": 12,
-                "upperMinutes": 26,
-                "material": "organic"
-            },
-            "qiInfused": true
-        },
-        {
-            "id": "stormwolf_meat",
-            "name": "Stormwolf Meat",
-            "category": "food",
-            "description": "Storm-charged predator meat, hot with Qi.",
-            "stackLimit": 20,
-            "weight": 0.6,
-            "value": 120,
-            "tier": 2,
-            "hungerReduction": 50,
-            "currency": "spirit_stones",
-            "fire": {
-                "result": "stormwolf_feast",
-                "lowerMinutes": 12,
-                "upperMinutes": 26,
-                "material": "organic"
-            },
-            "qiInfused": true
-        },
-        {
-            "id": "chicken_meat",
-            "name": "Chicken Meat",
-            "category": "food",
-            "description": "Farm chicken meat.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 5,
-            "tier": 0,
-            "hungerReduction": 28,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_chicken_meat",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "goat_meat",
-            "name": "Goat Meat",
-            "category": "food",
-            "description": "Farm goat meat.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 7,
-            "tier": 0,
-            "hungerReduction": 32,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_goat_meat",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "pork",
-            "name": "Pork",
-            "category": "food",
-            "description": "Farm pork.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 8,
-            "tier": 0,
-            "hungerReduction": 34,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_pork",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "beef",
-            "name": "Beef",
-            "category": "food",
-            "description": "Hearty farm beef.",
-            "stackLimit": 20,
-            "weight": 0.6,
-            "value": 10,
-            "tier": 0,
-            "hungerReduction": 38,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_beef",
-                "lowerMinutes": 10,
-                "upperMinutes": 24,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "egg",
-            "name": "Egg",
-            "category": "food",
-            "description": "Fresh farm egg.",
-            "stackLimit": 20,
-            "weight": 0.1,
-            "value": 3,
-            "tier": 0,
-            "hungerReduction": 15,
-            "currency": "gold"
-        },
-        {
-            "id": "goat_milk",
-            "name": "Goat Milk",
-            "category": "food",
-            "description": "Fresh goat milk.",
-            "stackLimit": 10,
-            "weight": 0.4,
-            "value": 6,
-            "tier": 0,
-            "hungerReduction": 22,
-            "currency": "gold"
-        },
-        {
-            "id": "cooked_venison",
-            "name": "Cooked Venison",
-            "category": "food",
-            "description": "Roasted deer meat.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 14,
-            "tier": 0,
-            "hungerReduction": 48,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.14,
-                    "dexterity": 0.06
-                }
-            },
-            "fire": {
-                "result": "cooked_venison",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_boar_meat",
-            "name": "Cooked Boar Meat",
-            "category": "food",
-            "description": "Rich, hearty boiled pork.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 12,
-            "tier": 0,
-            "hungerReduction": 46,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.16,
-                    "constitution": 0.08
-                }
-            },
-            "fire": {
-                "result": "cooked_boar_meat",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_rabbit",
-            "name": "Cooked Rabbit",
-            "category": "food",
-            "description": "Tender stewed hare.",
-            "stackLimit": 20,
-            "weight": 0.3,
-            "value": 9,
-            "tier": 0,
-            "hungerReduction": 40,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "dexterity": 0.12,
-                    "constitution": 0.04
-                }
-            },
-            "fire": {
-                "result": "cooked_rabbit",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_wolf_meat",
-            "name": "Cooked Wolf Meat",
-            "category": "food",
-            "description": "Strong-flavored cooked wolf meat.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 11,
-            "tier": 0,
-            "hungerReduction": 44,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.12,
-                    "dexterity": 0.1
-                }
-            },
-            "fire": {
-                "result": "cooked_wolf_meat",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_pheasant",
-            "name": "Cooked Pheasant",
-            "category": "food",
-            "description": "Fine roasted game bird.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 22,
-            "tier": 1,
-            "hungerReduction": 48,
-            "currency": "spirit_stones",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.16,
-                    "dexterity": 0.12
-                }
-            },
-            "fire": {
-                "result": "cooked_pheasant",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_fish",
-            "name": "Cooked Fish",
-            "category": "food",
-            "description": "Grilled fresh fish.",
-            "stackLimit": 20,
-            "weight": 0.3,
-            "value": 8,
-            "tier": 0,
-            "hungerReduction": 36,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "dexterity": 0.14,
-                    "constitution": 0.04
-                }
-            },
-            "fire": {
-                "result": "cooked_fish",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "hearty_boar_stew",
-            "name": "Hearty Boar Stew",
-            "category": "food",
-            "description": "A warming stew that steadies the body.",
-            "stackLimit": 10,
-            "weight": 0.6,
-            "value": 26,
-            "tier": 0,
-            "hungerReduction": 55,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.2,
-                    "constitution": 0.12
-                }
-            }
-        },
-        {
-            "id": "ironhide_skewers",
-            "name": "Ironhide Skewers",
-            "category": "food",
-            "description": "Qi-rich boar skewers with a mineral tang.",
-            "stackLimit": 10,
-            "weight": 0.5,
-            "value": 55,
-            "tier": 1,
-            "hungerReduction": 52,
-            "currency": "spirit_stones",
-            "qiInfused": true,
-            "foodEffects": {
-                "qiRecoveryPercent": 4.0,
-                "xp": {
-                    "strength": 0.45,
-                    "constitution": 0.3,
-                    "dexterity": 0.15
-                }
-            },
-            "fire": {
-                "result": "ironhide_skewers",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "thunder_hare_skewer",
-            "name": "Thunder Hare Skewer",
-            "category": "food",
-            "description": "Crackling hare skewers that quicken the blood.",
-            "stackLimit": 10,
-            "weight": 0.3,
-            "value": 48,
-            "tier": 1,
-            "hungerReduction": 46,
-            "currency": "spirit_stones",
-            "qiInfused": true,
-            "foodEffects": {
-                "qiRecoveryPercent": 4.0,
-                "xp": {
-                    "dexterity": 0.5,
-                    "constitution": 0.25,
-                    "strength": 0.15
-                }
-            },
-            "fire": {
-                "result": "thunder_hare_skewer",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "spirit_stag_hotpot",
-            "name": "Spirit Stag Hotpot",
-            "category": "food",
-            "description": "A serene hotpot that nourishes cultivation.",
-            "stackLimit": 5,
-            "weight": 0.6,
-            "value": 320,
-            "tier": 2,
-            "hungerReduction": 65,
-            "currency": "spirit_stones"
-        },
-        {
-            "id": "stormwolf_feast",
-            "name": "Stormwolf Feast",
-            "category": "food",
-            "description": "A fierce meal hot with storm Qi.",
-            "stackLimit": 5,
-            "weight": 0.6,
-            "value": 260,
-            "tier": 2,
-            "hungerReduction": 58,
-            "currency": "spirit_stones",
-            "qiInfused": true,
-            "foodEffects": {
-                "qiRecoveryPercent": 7.0,
-                "xp": {
-                    "strength": 0.75,
-                    "dexterity": 0.55,
-                    "constitution": 0.5
-                }
-            },
-            "fire": {
-                "result": "stormwolf_feast",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "omelette",
-            "name": "Omelette",
-            "category": "food",
-            "description": "Fluffy farm omelette.",
-            "stackLimit": 10,
-            "weight": 0.3,
-            "value": 8,
-            "tier": 0,
-            "hungerReduction": 30,
-            "currency": "gold"
-        },
-        {
-            "id": "goat_cheese",
-            "name": "Goat Cheese",
-            "category": "food",
-            "description": "Tangy fresh goat cheese.",
-            "stackLimit": 10,
-            "weight": 0.3,
-            "value": 14,
-            "tier": 0,
-            "hungerReduction": 28,
-            "currency": "gold"
-        },
-        {
-            "id": "cheese_skillet",
-            "name": "Cheese Skillet",
-            "category": "food",
-            "description": "A hearty skillet of cheese and egg.",
-            "stackLimit": 10,
-            "weight": 0.5,
-            "value": 22,
-            "tier": 0,
-            "hungerReduction": 48,
-            "currency": "gold"
-        },
-        {
-            "id": "spirit_carp",
-            "name": "Spirit Carp",
-            "category": "food",
-            "description": "A carp shimmering with ambient Qi.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 36,
-            "tier": 1,
-            "hungerReduction": 42,
-            "currency": "spirit_stones",
-            "fire": {
-                "result": "qi_cooked_spirit_carp",
-                "lowerMinutes": 8,
-                "upperMinutes": 18,
-                "material": "organic"
-            },
-            "qiInfused": true
-        },
-        {
-            "id": "turtle_meat",
-            "name": "Turtle Meat",
-            "category": "food",
-            "description": "Rich turtle meat.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 9,
-            "tier": 0,
-            "hungerReduction": 34,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_turtle_meat",
-                "lowerMinutes": 10,
-                "upperMinutes": 24,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "snake_meat",
-            "name": "Snake Meat",
-            "category": "food",
-            "description": "Carefully prepared snake flesh.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 12,
-            "tier": 0,
-            "hungerReduction": 32,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_snake_meat",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "duck_meat",
-            "name": "Duck Meat",
-            "category": "food",
-            "description": "Lean wild duck.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 7,
-            "tier": 0,
-            "hungerReduction": 30,
-            "currency": "gold",
-            "fire": {
-                "result": "cooked_duck_meat",
-                "lowerMinutes": 8,
-                "upperMinutes": 20,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "salted_venison",
-            "name": "Salted Venison",
-            "category": "food",
-            "description": "Salt-cured venison that keeps its strength.",
-            "stackLimit": 10,
-            "weight": 0.4,
-            "value": 20,
-            "tier": 0,
-            "hungerReduction": 50,
-            "currency": "gold"
-        },
-        {
-            "id": "smoked_fish",
-            "name": "Smoked Fish",
-            "category": "food",
-            "description": "Slow-smoked fish, filling and durable.",
-            "stackLimit": 10,
-            "weight": 0.3,
-            "value": 14,
-            "tier": 0,
-            "hungerReduction": 42,
-            "currency": "gold"
-        },
-        {
-            "id": "spiced_boar_stew",
-            "name": "Spiced Boar Stew",
-            "category": "food",
-            "description": "A fiery wilderness stew.",
-            "stackLimit": 10,
-            "weight": 0.6,
-            "value": 34,
-            "tier": 1,
-            "hungerReduction": 58,
-            "currency": "spirit_stones",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.22,
-                    "dexterity": 0.1,
-                    "constitution": 0.1
-                }
-            }
-        },
-        {
-            "id": "mushroom_omelette",
-            "name": "Mushroom Omelette",
-            "category": "food",
-            "description": "Eggs folded with forest mushrooms.",
-            "stackLimit": 10,
-            "weight": 0.4,
-            "value": 18,
-            "tier": 0,
-            "hungerReduction": 44,
-            "currency": "gold"
-        },
-        {
-            "id": "cooked_chicken_meat",
-            "tier":  0,
-            "name": "Roasted Chicken",
-            "category": "food",
-            "description": "Golden roasted farm chicken.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 9,
-            "hungerReduction": 40,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.08,
-                    "constitution": 0.08
-                }
-            },
-            "fire": {
-                "result": "cooked_chicken_meat",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_goat_meat",
-            "tier":  0,
-            "name": "Roasted Goat",
-            "category": "food",
-            "description": "Lean roast goat with a smoky crust.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 12,
-            "hungerReduction": 44,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.1,
-                    "dexterity": 0.08
-                }
-            },
-            "fire": {
-                "result": "cooked_goat_meat",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_pork",
-            "tier":  0,
-            "name": "Roasted Pork",
-            "category": "food",
-            "description": "Crisp roasted pork.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 13,
-            "hungerReduction": 46,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.14,
-                    "constitution": 0.06
-                }
-            },
-            "fire": {
-                "result": "cooked_pork",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_beef",
-            "tier":  0,
-            "name": "Roasted Beef",
-            "category": "food",
-            "description": "A hearty slab of roast beef.",
-            "stackLimit": 20,
-            "weight": 0.6,
-            "value": 16,
-            "hungerReduction": 50,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "strength": 0.18,
-                    "constitution": 0.08
-                }
-            },
-            "fire": {
-                "result": "cooked_beef",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_turtle_meat",
-            "tier":  0,
-            "name": "Roasted Turtle",
-            "category": "food",
-            "description": "Rich, mineral-sweet turtle meat.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 14,
-            "hungerReduction": 46,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "constitution": 0.16,
-                    "strength": 0.06
-                }
-            },
-            "fire": {
-                "result": "cooked_turtle_meat",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_snake_meat",
-            "tier":  0,
-            "name": "Roasted Snake",
-            "category": "food",
-            "description": "Charred snake fillets, surprisingly tender.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 16,
-            "hungerReduction": 44,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "dexterity": 0.16,
-                    "constitution": 0.06
-                }
-            },
-            "fire": {
-                "result": "cooked_snake_meat",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "cooked_duck_meat",
-            "tier":  0,
-            "name": "Roasted Duck",
-            "category": "food",
-            "description": "Crisp-skinned wild duck.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 12,
-            "hungerReduction": 42,
-            "currency": "gold",
-            "foodEffects": {
-                "xp": {
-                    "dexterity": 0.12,
-                    "strength": 0.06
-                }
-            },
-            "fire": {
-                "result": "cooked_duck_meat",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "qi_cooked_spirit_stag_meat",
-            "name": "Qi-Roasted Spirit Stag",
-            "category": "food",
-            "description": "Spirit stag meat seared over flame, its spiritual essence sealed within.",
-            "stackLimit": 20,
-            "weight": 0.5,
-            "value": 220,
-            "tier": 2,
-            "hungerReduction": 68,
-            "currency": "spirit_stones",
-            "qiInfused": true,
-            "foodEffects": {
-                "qiRecoveryPercent": 7.0,
-                "xp": {
-                    "strength": 0.7,
-                    "dexterity": 0.6,
-                    "constitution": 0.5
-                }
-            },
-            "fire": {
-                "result": "qi_cooked_spirit_stag_meat",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
-        },
-        {
-            "id": "qi_cooked_spirit_carp",
-            "name": "Qi-Roasted Spirit Carp",
-            "category": "food",
-            "description": "River Qi locked into crisp, fragrant flesh.",
-            "stackLimit": 20,
-            "weight": 0.4,
-            "value": 60,
-            "tier": 1,
-            "hungerReduction": 52,
-            "currency": "spirit_stones",
-            "qiInfused": true,
-            "foodEffects": {
-                "qiRecoveryPercent": 4.0,
-                "xp": {
-                    "dexterity": 0.5,
-                    "constitution": 0.25,
-                    "strength": 0.15
-                }
-            },
-            "fire": {
-                "result": "qi_cooked_spirit_carp",
-                "lowerMinutes": 0,
-                "upperMinutes": 45,
-                "material": "organic"
-            }
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "travel_ration",
+      "tier": 0,
+      "name": "Travel Ration",
+      "category": "food",
+      "description": "Dense bread, dried fruit, and nuts. Reduces hunger.",
+      "stackLimit": 20,
+      "weight": 0.2,
+      "value": 3,
+      "hungerReduction": 30,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "fresh_fish",
+      "tier": 0,
+      "name": "Fresh Fish",
+      "category": "food",
+      "description": "River fish, best eaten the same day.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 6,
+      "hungerReduction": 20,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_fish",
+        "lowerMinutes": 6,
+        "upperMinutes": 16,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "honey",
+      "tier": 0,
+      "name": "Wild Honey",
+      "category": "food",
+      "description": "Golden honey from a tended hive.",
+      "stackLimit": 10,
+      "weight": 0.3,
+      "value": 12,
+      "hungerReduction": 10,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "rice_grain",
+      "tier": 0,
+      "name": "Rice",
+      "category": "food",
+      "description": "Milled rice from terraced fields.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 3,
+      "hungerReduction": 15,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "wheat_grain",
+      "tier": 0,
+      "name": "Wheat",
+      "category": "food",
+      "description": "Wheat for milling into flour.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 3,
+      "hungerReduction": 10,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "spirit_rice",
+      "name": "Spirit Rice",
+      "category": "food",
+      "description": "Rice grain steeped in ambient Qi, faintly warm to the touch.",
+      "stackLimit": 50,
+      "weight": 0.2,
+      "value": 30,
+      "tier": 2,
+      "hungerReduction": 25,
+      "currency": "spirit_stones",
+      "qiInfused": true,
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "venison",
+      "name": "Venison",
+      "category": "food",
+      "description": "Fresh deer meat. Cooks into a hearty meal.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 8,
+      "tier": 0,
+      "hungerReduction": 35,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_venison",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "boar_meat",
+      "name": "Boar Meat",
+      "category": "food",
+      "description": "Tough wild pork. Best cooked.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 6,
+      "tier": 0,
+      "hungerReduction": 30,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_boar_meat",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "rabbit_meat",
+      "name": "Rabbit Meat",
+      "category": "food",
+      "description": "Lean hare meat.",
+      "stackLimit": 20,
+      "weight": 0.3,
+      "value": 4,
+      "tier": 0,
+      "hungerReduction": 25,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_rabbit",
+        "lowerMinutes": 6,
+        "upperMinutes": 16,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "wolf_meat",
+      "name": "Wolf Meat",
+      "category": "food",
+      "description": "Gamey predator meat. Best cooked.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 5,
+      "tier": 0,
+      "hungerReduction": 28,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_wolf_meat",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "pheasant_meat",
+      "name": "Pheasant Meat",
+      "category": "food",
+      "description": "Fine game bird meat.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 12,
+      "tier": 1,
+      "hungerReduction": 34,
+      "currency": "spirit_stones",
+      "fire": {
+        "result": "cooked_pheasant",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "spirit_boar_meat",
+      "name": "Ironhide Boar Meat",
+      "category": "food",
+      "description": "Qi-infused boar meat with a mineral tang.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 28,
+      "tier": 1,
+      "hungerReduction": 42,
+      "currency": "spirit_stones",
+      "fire": {
+        "result": "ironhide_skewers",
+        "lowerMinutes": 10,
+        "upperMinutes": 22,
+        "material": "organic"
+      },
+      "qiInfused": true,
+      "toxins": {
+        "rot": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "thunder_hare_meat",
+      "name": "Thunder Hare Meat",
+      "category": "food",
+      "description": "Crackling Qi-rich hare meat.",
+      "stackLimit": 20,
+      "weight": 0.3,
+      "value": 24,
+      "tier": 1,
+      "hungerReduction": 38,
+      "currency": "spirit_stones",
+      "fire": {
+        "result": "thunder_hare_skewer",
+        "lowerMinutes": 10,
+        "upperMinutes": 22,
+        "material": "organic"
+      },
+      "qiInfused": true,
+      "toxins": {
+        "rot": 0.07
+      },
+      "organic": true
+    },
+    {
+      "id": "spirit_stag_meat",
+      "name": "Spirit Stag Meat",
+      "category": "food",
+      "description": "Dense with spiritual energy; prized by cultivators.",
+      "stackLimit": 20,
+      "weight": 0.6,
+      "value": 140,
+      "tier": 2,
+      "hungerReduction": 55,
+      "currency": "spirit_stones",
+      "fire": {
+        "result": "qi_cooked_spirit_stag_meat",
+        "lowerMinutes": 12,
+        "upperMinutes": 26,
+        "material": "organic"
+      },
+      "qiInfused": true,
+      "toxins": {
+        "rot": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "stormwolf_meat",
+      "name": "Stormwolf Meat",
+      "category": "food",
+      "description": "Storm-charged predator meat, hot with Qi.",
+      "stackLimit": 20,
+      "weight": 0.6,
+      "value": 120,
+      "tier": 2,
+      "hungerReduction": 50,
+      "currency": "spirit_stones",
+      "fire": {
+        "result": "stormwolf_feast",
+        "lowerMinutes": 12,
+        "upperMinutes": 26,
+        "material": "organic"
+      },
+      "qiInfused": true,
+      "toxins": {
+        "rot": 0.09
+      },
+      "organic": true
+    },
+    {
+      "id": "chicken_meat",
+      "name": "Chicken Meat",
+      "category": "food",
+      "description": "Farm chicken meat.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 5,
+      "tier": 0,
+      "hungerReduction": 28,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_chicken_meat",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "goat_meat",
+      "name": "Goat Meat",
+      "category": "food",
+      "description": "Farm goat meat.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 7,
+      "tier": 0,
+      "hungerReduction": 32,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_goat_meat",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "pork",
+      "name": "Pork",
+      "category": "food",
+      "description": "Farm pork.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 8,
+      "tier": 0,
+      "hungerReduction": 34,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_pork",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "beef",
+      "name": "Beef",
+      "category": "food",
+      "description": "Hearty farm beef.",
+      "stackLimit": 20,
+      "weight": 0.6,
+      "value": 10,
+      "tier": 0,
+      "hungerReduction": 38,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_beef",
+        "lowerMinutes": 10,
+        "upperMinutes": 24,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "egg",
+      "name": "Egg",
+      "category": "food",
+      "description": "Fresh farm egg.",
+      "stackLimit": 20,
+      "weight": 0.1,
+      "value": 3,
+      "tier": 0,
+      "hungerReduction": 15,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "goat_milk",
+      "name": "Goat Milk",
+      "category": "food",
+      "description": "Fresh goat milk.",
+      "stackLimit": 10,
+      "weight": 0.4,
+      "value": 6,
+      "tier": 0,
+      "hungerReduction": 22,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_venison",
+      "name": "Cooked Venison",
+      "category": "food",
+      "description": "Roasted deer meat.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 14,
+      "tier": 0,
+      "hungerReduction": 48,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.14,
+          "dexterity": 0.06
         }
-    ]
+      },
+      "fire": {
+        "result": "cooked_venison",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_boar_meat",
+      "name": "Cooked Boar Meat",
+      "category": "food",
+      "description": "Rich, hearty boiled pork.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 12,
+      "tier": 0,
+      "hungerReduction": 46,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.16,
+          "constitution": 0.08
+        }
+      },
+      "fire": {
+        "result": "cooked_boar_meat",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_rabbit",
+      "name": "Cooked Rabbit",
+      "category": "food",
+      "description": "Tender stewed hare.",
+      "stackLimit": 20,
+      "weight": 0.3,
+      "value": 9,
+      "tier": 0,
+      "hungerReduction": 40,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "dexterity": 0.12,
+          "constitution": 0.04
+        }
+      },
+      "fire": {
+        "result": "cooked_rabbit",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_wolf_meat",
+      "name": "Cooked Wolf Meat",
+      "category": "food",
+      "description": "Strong-flavored cooked wolf meat.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 11,
+      "tier": 0,
+      "hungerReduction": 44,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.12,
+          "dexterity": 0.1
+        }
+      },
+      "fire": {
+        "result": "cooked_wolf_meat",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_pheasant",
+      "name": "Cooked Pheasant",
+      "category": "food",
+      "description": "Fine roasted game bird.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 22,
+      "tier": 1,
+      "hungerReduction": 48,
+      "currency": "spirit_stones",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.16,
+          "dexterity": 0.12
+        }
+      },
+      "fire": {
+        "result": "cooked_pheasant",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_fish",
+      "name": "Cooked Fish",
+      "category": "food",
+      "description": "Grilled fresh fish.",
+      "stackLimit": 20,
+      "weight": 0.3,
+      "value": 8,
+      "tier": 0,
+      "hungerReduction": 36,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "dexterity": 0.14,
+          "constitution": 0.04
+        }
+      },
+      "fire": {
+        "result": "cooked_fish",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "hearty_boar_stew",
+      "name": "Hearty Boar Stew",
+      "category": "food",
+      "description": "A warming stew that steadies the body.",
+      "stackLimit": 10,
+      "weight": 0.6,
+      "value": 26,
+      "tier": 0,
+      "hungerReduction": 55,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.2,
+          "constitution": 0.12
+        }
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "ironhide_skewers",
+      "name": "Ironhide Skewers",
+      "category": "food",
+      "description": "Qi-rich boar skewers with a mineral tang.",
+      "stackLimit": 10,
+      "weight": 0.5,
+      "value": 55,
+      "tier": 1,
+      "hungerReduction": 52,
+      "currency": "spirit_stones",
+      "qiInfused": true,
+      "foodEffects": {
+        "qiRecoveryPercent": 4.0,
+        "xp": {
+          "strength": 0.45,
+          "constitution": 0.3,
+          "dexterity": 0.15
+        }
+      },
+      "fire": {
+        "result": "ironhide_skewers",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "thunder_hare_skewer",
+      "name": "Thunder Hare Skewer",
+      "category": "food",
+      "description": "Crackling hare skewers that quicken the blood.",
+      "stackLimit": 10,
+      "weight": 0.3,
+      "value": 48,
+      "tier": 1,
+      "hungerReduction": 46,
+      "currency": "spirit_stones",
+      "qiInfused": true,
+      "foodEffects": {
+        "qiRecoveryPercent": 4.0,
+        "xp": {
+          "dexterity": 0.5,
+          "constitution": 0.25,
+          "strength": 0.15
+        }
+      },
+      "fire": {
+        "result": "thunder_hare_skewer",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "spirit_stag_hotpot",
+      "name": "Spirit Stag Hotpot",
+      "category": "food",
+      "description": "A serene hotpot that nourishes cultivation.",
+      "stackLimit": 5,
+      "weight": 0.6,
+      "value": 320,
+      "tier": 2,
+      "hungerReduction": 65,
+      "currency": "spirit_stones",
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "stormwolf_feast",
+      "name": "Stormwolf Feast",
+      "category": "food",
+      "description": "A fierce meal hot with storm Qi.",
+      "stackLimit": 5,
+      "weight": 0.6,
+      "value": 260,
+      "tier": 2,
+      "hungerReduction": 58,
+      "currency": "spirit_stones",
+      "qiInfused": true,
+      "foodEffects": {
+        "qiRecoveryPercent": 7.0,
+        "xp": {
+          "strength": 0.75,
+          "dexterity": 0.55,
+          "constitution": 0.5
+        }
+      },
+      "fire": {
+        "result": "stormwolf_feast",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "omelette",
+      "name": "Omelette",
+      "category": "food",
+      "description": "Fluffy farm omelette.",
+      "stackLimit": 10,
+      "weight": 0.3,
+      "value": 8,
+      "tier": 0,
+      "hungerReduction": 30,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "goat_cheese",
+      "name": "Goat Cheese",
+      "category": "food",
+      "description": "Tangy fresh goat cheese.",
+      "stackLimit": 10,
+      "weight": 0.3,
+      "value": 14,
+      "tier": 0,
+      "hungerReduction": 28,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cheese_skillet",
+      "name": "Cheese Skillet",
+      "category": "food",
+      "description": "A hearty skillet of cheese and egg.",
+      "stackLimit": 10,
+      "weight": 0.5,
+      "value": 22,
+      "tier": 0,
+      "hungerReduction": 48,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "spirit_carp",
+      "name": "Spirit Carp",
+      "category": "food",
+      "description": "A carp shimmering with ambient Qi.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 36,
+      "tier": 1,
+      "hungerReduction": 42,
+      "currency": "spirit_stones",
+      "fire": {
+        "result": "qi_cooked_spirit_carp",
+        "lowerMinutes": 8,
+        "upperMinutes": 18,
+        "material": "organic"
+      },
+      "qiInfused": true,
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "turtle_meat",
+      "name": "Turtle Meat",
+      "category": "food",
+      "description": "Rich turtle meat.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 9,
+      "tier": 0,
+      "hungerReduction": 34,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_turtle_meat",
+        "lowerMinutes": 10,
+        "upperMinutes": 24,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "snake_meat",
+      "name": "Snake Meat",
+      "category": "food",
+      "description": "Carefully prepared snake flesh.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 12,
+      "tier": 0,
+      "hungerReduction": 32,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_snake_meat",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "venom": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "duck_meat",
+      "name": "Duck Meat",
+      "category": "food",
+      "description": "Lean wild duck.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 7,
+      "tier": 0,
+      "hungerReduction": 30,
+      "currency": "gold",
+      "fire": {
+        "result": "cooked_duck_meat",
+        "lowerMinutes": 8,
+        "upperMinutes": 20,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "salted_venison",
+      "name": "Salted Venison",
+      "category": "food",
+      "description": "Salt-cured venison that keeps its strength.",
+      "stackLimit": 10,
+      "weight": 0.4,
+      "value": 20,
+      "tier": 0,
+      "hungerReduction": 50,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "smoked_fish",
+      "name": "Smoked Fish",
+      "category": "food",
+      "description": "Slow-smoked fish, filling and durable.",
+      "stackLimit": 10,
+      "weight": 0.3,
+      "value": 14,
+      "tier": 0,
+      "hungerReduction": 42,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "spiced_boar_stew",
+      "name": "Spiced Boar Stew",
+      "category": "food",
+      "description": "A fiery wilderness stew.",
+      "stackLimit": 10,
+      "weight": 0.6,
+      "value": 34,
+      "tier": 1,
+      "hungerReduction": 58,
+      "currency": "spirit_stones",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.22,
+          "dexterity": 0.1,
+          "constitution": 0.1
+        }
+      },
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    },
+    {
+      "id": "mushroom_omelette",
+      "name": "Mushroom Omelette",
+      "category": "food",
+      "description": "Eggs folded with forest mushrooms.",
+      "stackLimit": 10,
+      "weight": 0.4,
+      "value": 18,
+      "tier": 0,
+      "hungerReduction": 44,
+      "currency": "gold",
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_chicken_meat",
+      "tier": 0,
+      "name": "Roasted Chicken",
+      "category": "food",
+      "description": "Golden roasted farm chicken.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 9,
+      "hungerReduction": 40,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.08,
+          "constitution": 0.08
+        }
+      },
+      "fire": {
+        "result": "cooked_chicken_meat",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_goat_meat",
+      "tier": 0,
+      "name": "Roasted Goat",
+      "category": "food",
+      "description": "Lean roast goat with a smoky crust.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 12,
+      "hungerReduction": 44,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.1,
+          "dexterity": 0.08
+        }
+      },
+      "fire": {
+        "result": "cooked_goat_meat",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_pork",
+      "tier": 0,
+      "name": "Roasted Pork",
+      "category": "food",
+      "description": "Crisp roasted pork.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 13,
+      "hungerReduction": 46,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.14,
+          "constitution": 0.06
+        }
+      },
+      "fire": {
+        "result": "cooked_pork",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_beef",
+      "tier": 0,
+      "name": "Roasted Beef",
+      "category": "food",
+      "description": "A hearty slab of roast beef.",
+      "stackLimit": 20,
+      "weight": 0.6,
+      "value": 16,
+      "hungerReduction": 50,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "strength": 0.18,
+          "constitution": 0.08
+        }
+      },
+      "fire": {
+        "result": "cooked_beef",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_turtle_meat",
+      "tier": 0,
+      "name": "Roasted Turtle",
+      "category": "food",
+      "description": "Rich, mineral-sweet turtle meat.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 14,
+      "hungerReduction": 46,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "constitution": 0.16,
+          "strength": 0.06
+        }
+      },
+      "fire": {
+        "result": "cooked_turtle_meat",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_snake_meat",
+      "tier": 0,
+      "name": "Roasted Snake",
+      "category": "food",
+      "description": "Charred snake fillets, surprisingly tender.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 16,
+      "hungerReduction": 44,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "dexterity": 0.16,
+          "constitution": 0.06
+        }
+      },
+      "fire": {
+        "result": "cooked_snake_meat",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "venom": 0.15
+      },
+      "organic": true
+    },
+    {
+      "id": "cooked_duck_meat",
+      "tier": 0,
+      "name": "Roasted Duck",
+      "category": "food",
+      "description": "Crisp-skinned wild duck.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 12,
+      "hungerReduction": 42,
+      "currency": "gold",
+      "foodEffects": {
+        "xp": {
+          "dexterity": 0.12,
+          "strength": 0.06
+        }
+      },
+      "fire": {
+        "result": "cooked_duck_meat",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.08
+      },
+      "organic": true
+    },
+    {
+      "id": "qi_cooked_spirit_stag_meat",
+      "name": "Qi-Roasted Spirit Stag",
+      "category": "food",
+      "description": "Spirit stag meat seared over flame, its spiritual essence sealed within.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 220,
+      "tier": 2,
+      "hungerReduction": 68,
+      "currency": "spirit_stones",
+      "qiInfused": true,
+      "foodEffects": {
+        "qiRecoveryPercent": 7.0,
+        "xp": {
+          "strength": 0.7,
+          "dexterity": 0.6,
+          "constitution": 0.5
+        }
+      },
+      "fire": {
+        "result": "qi_cooked_spirit_stag_meat",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.12
+      },
+      "organic": true
+    },
+    {
+      "id": "qi_cooked_spirit_carp",
+      "name": "Qi-Roasted Spirit Carp",
+      "category": "food",
+      "description": "River Qi locked into crisp, fragrant flesh.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 60,
+      "tier": 1,
+      "hungerReduction": 52,
+      "currency": "spirit_stones",
+      "qiInfused": true,
+      "foodEffects": {
+        "qiRecoveryPercent": 4.0,
+        "xp": {
+          "dexterity": 0.5,
+          "constitution": 0.25,
+          "strength": 0.15
+        }
+      },
+      "fire": {
+        "result": "qi_cooked_spirit_carp",
+        "lowerMinutes": 0,
+        "upperMinutes": 45,
+        "material": "organic"
+      },
+      "toxins": {
+        "rot": 0.1
+      },
+      "organic": true
+    }
+  ]
 }

@@ -1,4 +1,4 @@
-#include "GameSession.h"
+﻿#include "GameSession.h"
 
 #include "systems/AnatomyOutput.h"
 #include "systems/BodySpeed.h"
@@ -64,6 +64,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       affinityProgression_(data, balance), activityEngine_(data, items, balance, &catalog_),
       farmSystem_(data, items, balance),
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
+      bloodEngine_(data, balance), consumableEngine_(data, balance),
       needsEngine_(balance), perceptionEngine_(data, balance),
       townEngine_(data, items, balance),
       townPulseEngine_(data, items, balance),
@@ -876,6 +877,9 @@ core::CraftResult GameSession::craft(core::CraftRequest request) {
         ? result.matchedSchematicId : request.schematicId;
     if (!request.freeCraft)
         craftingKnowledge_.discoverSchematic(knowledge, request.schematicId);
+    else if (result.success && !result.matchedSchematicId.empty() &&
+             result.matchedSchematicId != "free_craft_failed")
+        craftingKnowledge_.discoverSchematic(knowledge, result.matchedSchematicId);
     const double focus = (request.plan.scores.accuracy + request.plan.scores.timing +
         request.plan.scores.stability) / 3.0;
     if (result.success && !request.freeCraft) {
@@ -999,6 +1003,43 @@ int GameSession::appraisalFee(const core::CraftedItemInstance& item) const {
     const auto& balance = data_.crafting().balance();
     return std::max(1, static_cast<int>(std::lround(
         balance.appraisalBaseFee + difficulty * balance.appraisalFeePerDifficulty)));
+}
+
+std::string GameSession::craftingDomainForMaterial(const std::string& category) const {
+    if (category == "ore" || category == "metal" || category == "mineral" ||
+        category == "byproduct" || category == "hide" || category == "shell" ||
+        category == "antler" || category == "feather")
+        return "forging";
+    return "alchemy";
+}
+
+int GameSession::appraisalFeeForMaterial(const std::string& materialId) const {
+    const auto* material = data_.crafting().material(materialId);
+    if (!material) return 0;
+    const auto& balance = data_.crafting().balance();
+    double normalized = material->potency * 4.0;
+    if (const auto found = items_.items().find(materialId);
+        found != items_.items().end()) {
+        const double pricePower = std::max(1.0, data_.crafting().pricePower(material->tier));
+        normalized = static_cast<double>(found->second.value) / pricePower;
+    }
+    return std::max(1, static_cast<int>(std::lround(
+        balance.appraisalMaterialBaseFee +
+        static_cast<double>(material->tier) * balance.appraisalMaterialFeePerTier +
+        normalized * balance.appraisalMaterialValueFraction)));
+}
+
+bool GameSession::isMaterialFullyIdentified(const std::string& materialId) const {
+    const auto* material = data_.crafting().material(materialId);
+    if (!material || !isMaterialKnown(materialId)) return false;
+    const auto& observed = state_.crafting.knowledge.observedMaterialTraits;
+    for (const auto& [traitId, value] : material->traits) {
+        (void)value;
+        if (std::find(observed.begin(), observed.end(), materialId + ":" + traitId) ==
+            observed.end())
+            return false;
+    }
+    return true;
 }
 
 bool GameSession::isMaterialKnown(const std::string& materialId) const {
@@ -1743,8 +1784,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     root.neutral = false;
                 }
                 if (item->second.meridianQualityGain > 0.0) {
-                    const double qualityGain = systems::awardMeridianQuality(
-                        character(), item->second.meridianQualityGain, data_);
+                    const double qualityGain = consumableEngine_.applyMeridianGain(
+                        character(), item->second.meridianQualityGain, item->second.tier);
                     if (qualityGain > 0.0)
                         result.message += " Meridian quality +" +
                             std::to_string(qualityGain) + ".";
@@ -1762,8 +1803,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = "The item is not in the character's inventory.";
                     return result;
                 }
-                const double gained = systems::awardMeridianQuality(
-                    character(), item->second.meridianQualityGain, data_);
+                const double gained = consumableEngine_.applyMeridianGain(
+                    character(), item->second.meridianQualityGain, item->second.tier);
                 result.success = true;
                 result.message = "Used " + item->second.name + "; Meridian quality +" +
                     std::to_string(gained) + ".";
@@ -2153,6 +2194,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                   trainingActivity != nullptr &&
                   trainingActivity->category == "training"));
             constexpr double kTick = 1.0 / 6.0;
+            hazardActivityInterrupted_ = false;
+            hazardInterruptedCompleted_ = 0;
+            hazardInterruptedTotal_ = 0;
+            const auto handleHazardInterrupt = [&]() {
+                if (!hazardActivityInterrupted_) return false;
+                hazardActivityInterrupted_ = false;
+                interrupted = true;
+                interruptionReason = activityInterruptReason_.empty()
+                    ? std::string{"Hazardous terrain forces you to stop."}
+                    : activityInterruptReason_;
+                activityInterruptRequested_ = false;
+                activityInterruptReason_.clear();
+                return true;
+            };
             double simulated = 0.0;
             while (state_.activity.active && simulated < toSimulate - 1.0e-9) {
                 if (activityInterruptRequested_) {
@@ -2169,6 +2224,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     state_.activity.fractionalHours += quantum;
                     advanceHours(quantum, false);
                     simulated += quantum;
+                    if (handleHazardInterrupt()) break;
                     continue;
                 }
                 if (interruptionChance > 0.0 &&
@@ -2228,6 +2284,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     std::max(0.0, state_.activity.fractionalHours + quantum - 1.0);
                 advanceHours(quantum, false);
                 simulated += quantum;
+                if (handleHazardInterrupt()) break;
                 if (!state_.activity.active) break;
             }
             if (!interrupted && state_.activity.kind == core::ActivityKind::MaterialStudy &&
@@ -2254,8 +2311,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             if (interrupted) {
                 state_.activity.active = false;
-                result.message = "Interrupted after " + std::to_string(state_.activity.completedHours) +
-                    " of " + std::to_string(state_.activity.totalHours) + " hours: " +
+                const int completedReport = hazardInterruptedTotal_ > 0
+                    ? hazardInterruptedCompleted_ : state_.activity.completedHours;
+                const int totalReport = hazardInterruptedTotal_ > 0
+                    ? hazardInterruptedTotal_ : state_.activity.totalHours;
+                result.message = "Interrupted after " + std::to_string(completedReport) +
+                    " of " + std::to_string(totalReport) + " hours: " +
                     interruptionReason + " Earned gains are kept. Last: " + lastMessage;
             } else if (!state_.activity.active) {
                 result.message = "Completed " + std::to_string(state_.activity.completedHours) +
@@ -3782,18 +3843,31 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
             }
             if (item->second.meridianQualityGain > 0.0) {
-                const double qualityGain = systems::awardMeridianQuality(
-                    character(), item->second.meridianQualityGain, data_);
+                // Consumable-sourced meridian gains obey the ledger cap.
+                const double qualityGain = consumableEngine_.applyMeridianGain(
+                    character(), item->second.meridianQualityGain, item->second.tier);
                 if (qualityGain > 0.0)
                     result.message += " Meridian quality +" +
                         std::to_string(qualityGain) + ".";
             }
             if (nourishing && !item->second.foodXp.empty()) {
-                const auto gains = progression_.trainRates(character(),
-                    item->second.foodXp, 1.0);
-                if (gains.success)
-                    result.message += " " + systems::AttributeProgressionEngine::formatGains(gains) + ".";
+                // Food XP is consumable-sourced: capped per attribute.
+                for (const auto& [attributeId, amount] : item->second.foodXp) {
+                    const double applied = consumableEngine_.applyAttributeGain(
+                        character(), attributeId, amount, item->second.tier);
+                    if (applied > 0.0)
+                        result.message += " " + attributeId + " +" +
+                            std::to_string(static_cast<int>(std::lround(applied))) + ".";
+                }
             }
+            // Typed toxins from the item definition (single source; the old
+            // generic raw-food toxin ailment no longer double-applies).
+            for (const auto& [toxinType, amount] : item->second.toxins) {
+                if (amount > 0.0)
+                    bloodEngine_.applyToxin(character(), "torso", toxinType, amount);
+            }
+            if (!item->second.toxinCures.empty())
+                bloodEngine_.cureToxins(character(), item->second.toxinCures);
             if (!item->second.ailmentCureTag.empty()) {
                 if (injuryEngine_.cureAilment(character(), item->second.ailmentCureTag))
                     result.message += " The ailment breaks and fades.";
@@ -3806,12 +3880,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         character().needs.mentalFatigue + rawFood.fatigueRecovery);
                     result.message += " Its tonic properties ease fatigue.";
                 }
-                if (rawFood.toxicity >= 1.0) {
-                    if (injuryEngine_.inflictAilment(character(), "toxin",
-                            core::InjurySeverity::Minor, "raw:" + command.targetId,
-                            "Raw " + item->second.name + " sits badly in the stomach."))
-                        result.message += " The raw material is toxic; you feel ill.";
-                }
+                // Typed torso toxins above replace the generic ailment path
+                // (no double application).
             }
             for (const auto& recipe : data_.cookingRecipes()) {
                 if (recipe.outputItemId != command.targetId || recipe.buffId.empty())
@@ -3834,6 +3904,82 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::UseConsumable: {
+            const auto item = items_.items().find(command.targetId);
+            if (item == items_.items().end()) {
+                result.message = "Unknown item.";
+                return result;
+            }
+            if (!character().inventory.remove(command.targetId, 1, item->second.weight)) {
+                result.message = "That item is not in the inventory.";
+                return result;
+            }
+            const auto outcome = consumableEngine_.use(character(), item->second);
+            result.success = outcome.success;
+            result.message = outcome.message;
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::HarvestBlood: {
+            const double proficiency = [this] {
+                const auto found = character().utilityProficiency.find("blood_harvesting");
+                return found == character().utilityProficiency.end() ? 0.0 : found->second;
+            }();
+            if (proficiency <= 0.0) {
+                result.message = "You have no blood harvesting skill.";
+                return result;
+            }
+            auto* victim = [&]() -> core::Npc* {
+                for (auto& npc : state_.world.npcs)
+                    if (npc.persistentId == command.targetId) return &npc;
+                return nullptr;
+            }();
+            if (victim == nullptr || victim->alive) {
+                result.message = "No corpse by that name to harvest.";
+                return result;
+            }
+            if (victim->character.bloodHarvested) {
+                result.message = "That corpse has already been drained.";
+                return result;
+            }
+            bloodEngine_.ensureBloodNode(victim->character);
+            const double percent = bloodEngine_.bloodPercent(victim->character);
+            const double amount = bloodEngine_.harvestAmount(percent, proficiency);
+            if (amount <= 0.0) {
+                result.message = "There is no blood left to harvest.";
+                return result;
+            }
+            victim->character.bloodHarvested = true;
+            const int tier = std::clamp(victim->character.cultivation.realmRank, 0, 4);
+            double demonicLoad = 0.0;
+            for (const auto& [part, loads] : victim->character.bloodState.toxinsByPart)
+                if (const auto found = loads.find("demonic"); found != loads.end())
+                    demonicLoad += found->second;
+            const bool demonicTainted = victim->demonicBlood ||
+                demonicLoad >= balance_.blood.demonicHarvestToxinThreshold;
+            std::string materialId = "blood_tier_" + std::to_string(tier);
+            if (demonicTainted) {
+                const std::string demonicId = "demonic_blood_tier_" + std::to_string(tier);
+                if (items_.items().contains(demonicId)) materialId = demonicId;
+            }
+            const auto material = items_.items().find(materialId);
+            if (material == items_.items().end()) {
+                result.message = "The blood cannot be preserved.";
+                return result;
+            }
+            const int quantity = std::clamp(
+                static_cast<int>(std::lround(amount * 2.0)), 1, 5);
+            character().inventory.add(material->second, quantity);
+            // Witness/notoriety consequence fires at harvest completion.
+            character().notoriety += 3;
+            ++character().utilityProficiency["blood_harvesting"];
+            result.success = true;
+            result.message = "Harvested " + std::to_string(quantity) + " x " +
+                material->second.name + " from " + victim->character.name +
+                ". The act draws dark attention.";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::LeaveLocation: {
             if (sparringBoutActive_) {
                 result.message = "You cannot leave while a bout is in progress.";
@@ -3843,18 +3989,30 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are already in town.";
                 return result;
             }
-            const auto* location = data_.location(state_.currentLocationId);
             discardLootOnTravel();
-            const int baseMinutes = location && location->travelMinutes > 0
-                ? location->travelMinutes
-                : std::max(0, location ? location->travelHours : 1) * 60;
-            const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
-            const int minutes = std::max(1,
-                static_cast<int>(std::ceil(baseMinutes * weatherMult * mountTravelFactor() *
-                    movementTravelFactor())));
+            const auto* leavingLocation = data_.location(state_.currentLocationId);
+            const TravelQuote quote = quoteLeaveLocation();
+            if (quote.usesMovementArt && quote.divineSenseCost > 0.0)
+                needsEngine_.spendDivineSense(character(), quote.divineSenseCost);
+            const int minutes = std::max(1, quote.effectiveMinutes);
+            const std::string originId = state_.currentLocationId;
+            const std::string originKind = leavingLocation ? leavingLocation->kind
+                                                           : std::string{"location"};
             state_.roadSegmentFromTown.clear();
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
+            if (quote.usesTransit) {
+                startTransit(originId, originKind, state_.currentTownId, "town",
+                    state_.currentTownId, "", minutes);
+                state_.currentLocationId.clear();
+                state_.inLocalArea = false;
+                clearWildernessReveal();
+                state_.localAreaLayer = "surface";
+                result.success = true;
+                result.message = "Setting out for " + state_.currentTownId +
+                    " (" + formatDurationMinutes(minutes) + " on foot).";
+                return result;
+            }
             state_.currentLocationId.clear();
             state_.inLocalArea = false;
             clearWildernessReveal();
@@ -3862,7 +4020,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.worldGridX = worldRegion().townX;
             state_.worldGridY = worldRegion().townY;
             traveling_ = true;
-            advanceHours(minutes / 60.0);
+            advanceHours(minutes / 60.0, true, HazardTickMode::Suppressed);
             traveling_ = false;
             result.success = true;
             result.message = "You return to town (" + formatDurationMinutes(minutes) + ").";
@@ -5451,6 +5609,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             discardLootOnTravel();
             const auto* previousLocation = state_.currentLocationId.empty()
                 ? nullptr : data_.location(state_.currentLocationId);
+            const TravelQuote quote = quoteTravelToLocation(location->id);
+            if (quote.usesMovementArt && quote.divineSenseCost > 0.0)
+                needsEngine_.spendDivineSense(character(), quote.divineSenseCost);
             // Walking out of town means leaving any interior behind.
             {
                 auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
@@ -5464,53 +5625,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.inLocalArea = false;
             clearWildernessReveal();
             state_.localAreaLayer = "surface";
-            const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int cumulativeMinutes = location->travelMinutes > 0
                 ? location->travelMinutes : std::max(0, location->travelHours) * 60;
-            int baseMinutes = cumulativeMinutes;
-            // Waystation-to-waystation hops cover only the leg between stops,
-            // even when the two stops belong to opposite direction sets.
-            if (previousLocation != nullptr && previousLocation->kind == "waystation" &&
-                location->kind == "waystation" &&
-                ((previousLocation->townId == location->townId &&
-                  previousLocation->routeToTownId == location->routeToTownId) ||
-                 (previousLocation->townId == location->routeToTownId &&
-                  previousLocation->routeToTownId == location->townId))) {
-                const int prevCumulative = previousLocation->travelMinutes > 0
-                    ? previousLocation->travelMinutes
-                    : std::max(0, previousLocation->travelHours) * 60;
-                int prevFromDestTown = prevCumulative;
-                if (previousLocation->townId != location->townId) {
-                    int totalMinutes = 0;
-                    if (const auto* destTown = townEngine_.town(location->townId)) {
-                        const auto found = destTown->travelHours.find(
-                            location->routeToTownId);
-                        if (found != destTown->travelHours.end())
-                            totalMinutes = found->second * 60;
-                    }
-                    if (totalMinutes > 0) prevFromDestTown = totalMinutes - prevCumulative;
-                }
-                baseMinutes = std::max(30, std::abs(cumulativeMinutes - prevFromDestTown));
-            }
-            const bool ropeHelps = (location->kind == "cliffside" || location->kind == "peak") &&
-                [this] {
-                    const auto slotIt =
-                        character().inventory.equipmentSlots.find("tool_climbing");
-                    if (slotIt == character().inventory.equipmentSlots.end()) return false;
-                    const auto* stack = character().inventory.stackFor(slotIt->second);
-                    return stack != nullptr && stack->durability > 0;
-                }();
-            double moveFactor = movementTravelFactor();
-            if (moveFactor < 1.0 && baseMinutes > 0) {
-                const double estimated = baseMinutes * weatherMult *
-                    mountTravelFactor() * (ropeHelps ? 0.8 : 1.0) * moveFactor;
-                const double cost = movementTravelDivineSenseCost(estimated);
-                if (cost > 0.0 && !needsEngine_.spendDivineSense(character(), cost))
-                    moveFactor = 1.0;
-            }
-            const int effectiveMinutes = baseMinutes <= 0 ? 0
-                : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult *
-                      mountTravelFactor() * moveFactor * (ropeHelps ? 0.8 : 1.0))));
+            const int effectiveMinutes = quote.effectiveMinutes;
+            const double moveFactor = quote.movementMultiplier;
             if (effectiveMinutes > balance_.world.instantTravelMaxMinutes) {
                 startTransit(previousLocation != nullptr ? previousLocation->id
                              : state_.currentTownId,
@@ -5527,7 +5645,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             traveling_ = true;
-            advanceHours(effectiveMinutes / 60.0);
+            advanceHours(effectiveMinutes / 60.0, true, HazardTickMode::Suppressed);
             // Sustained movement training: the best usable movement art
             // gains mastery from the journey itself.
             if (moveFactor < 1.0) {
@@ -5683,33 +5801,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             discardLootOnTravel();
-            const auto* origin = townEngine_.town(state_.currentTownId);
-            int travelHours = 4;
-            if (origin) {
-                const auto found = origin->travelHours.find(command.locationId);
-                if (found != origin->travelHours.end()) travelHours = std::max(0, found->second);
-            }
-            const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
-            int remainingBaseMinutes = travelHours * 60;
-            if (!state_.roadSegmentFromTown.empty() && !state_.roadSegmentToTown.empty()) {
-                if (command.locationId == state_.roadSegmentToTown)
-                    remainingBaseMinutes = std::max(30, travelHours * 60 -
-                        state_.roadSegmentTraveledMinutes);
-                else if (command.locationId == state_.roadSegmentFromTown)
-                    remainingBaseMinutes =
-                        std::max(30, state_.roadSegmentTraveledMinutes);
-            }
-            double moveFactor = movementTravelFactor();
-            if (moveFactor < 1.0 && remainingBaseMinutes > 0) {
-                const double estimated = remainingBaseMinutes * weatherMult *
-                    mountTravelFactor() * moveFactor;
-                const double cost = movementTravelDivineSenseCost(estimated);
-                if (cost > 0.0 && !needsEngine_.spendDivineSense(character(), cost))
-                    moveFactor = 1.0;
-            }
-            const int effectiveMinutes = remainingBaseMinutes <= 0 ? 0
-                : std::max(1, static_cast<int>(std::ceil(
-                      remainingBaseMinutes * weatherMult * mountTravelFactor() * moveFactor)));
+            const TravelQuote quote = quoteTravelToTown(command.locationId);
+            if (quote.usesMovementArt && quote.divineSenseCost > 0.0)
+                needsEngine_.spendDivineSense(character(), quote.divineSenseCost);
+            const int effectiveMinutes = quote.effectiveMinutes;
             // Wilderness transit (Phase U3): long roads are walked, with
             // waystation stops interrupting the journey along the way.
             if (effectiveMinutes > balance_.world.instantTravelMaxMinutes) {
@@ -5737,7 +5832,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             enterTownRegion(state_.currentTownId);
             state_.currentLocationId.clear();
             traveling_ = true;
-            advanceHours(effectiveMinutes / 60.0);
+            advanceHours(effectiveMinutes / 60.0, true, HazardTickMode::Suppressed);
             updateNpcLocations();
             const auto* town = townEngine_.town(state_.currentTownId);
             result.success = true;
@@ -6804,6 +6899,61 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 recordEvent(core::DomainEventType::Item, result.message);
                 return result;
             }
+            // Material branch: full expert identification of a held sample.
+            if (const auto* material = data_.crafting().material(command.targetId)) {
+                const bool held = std::any_of(state_.character.inventory.stacks.begin(),
+                    state_.character.inventory.stacks.end(),
+                    [&material](const auto& stack) {
+                        return stack.itemId == material->id && stack.quantity > 0;
+                    });
+                if (!held) {
+                    result.message = "That material is not in the inventory.";
+                    return result;
+                }
+                if (isMaterialFullyIdentified(material->id)) {
+                    result.message = material->name + " is already fully identified.";
+                    return result;
+                }
+                if (command.actorId.empty()) {
+                    result.message = "Appraisal must be performed by an alchemist or smith.";
+                    return result;
+                }
+                const core::Npc* appraiser = npc(command.actorId);
+                if (!appraiser) {
+                    result.message = "That appraiser cannot be found.";
+                    return result;
+                }
+                if (!appraiser->alive) {
+                    result.message = appraiser->character.name + " is not available.";
+                    return result;
+                }
+                if (appraiser->settlementId != state_.currentTownId ||
+                    appraiser->currentLocationId != appraiser->workplaceId) {
+                    result.message = appraiser->character.name +
+                        " is not at their workshop. Return during working hours.";
+                    return result;
+                }
+                const std::string domain = craftingDomainForMaterial(material->category);
+                if (!containsString(appraiser->craftingDomains, domain)) {
+                    result.message = appraiser->character.name +
+                        " does not have the right crafting skill to appraise this " + domain +
+                        " material.";
+                    return result;
+                }
+                const int fee = appraisalFeeForMaterial(material->id);
+                if (state_.character.spiritStones < fee) {
+                    result.message = "Appraisal costs " + std::to_string(fee) +
+                        " spirit stones; you cannot afford it.";
+                    return result;
+                }
+                state_.character.spiritStones -= fee;
+                craftingKnowledge_.observeMaterialFull(state_.crafting.knowledge, *material);
+                result.success = true;
+                result.message = appraiser->character.name + " fully identified " +
+                    material->name + " for " + std::to_string(fee) + " spirit stones.";
+                recordEvent(core::DomainEventType::Item, result.message);
+                return result;
+            }
             result.message = "That crafted item is not in the inventory.";
             return result;
         }
@@ -6889,8 +7039,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 target->townId != state_.worldRegionTownId;
             std::vector<systems::GridPoint> path;
             const bool pathFound = crossesBorder
-                ? systems::WorldRegionEngine::pathAcross(region, from, to, path)
-                : systems::WorldRegionEngine::path(region, from, to, path);
+                ? systems::WorldRegionEngine::pathAcross(region, from, to, path,
+                    command.avoidHazards, balance_.hazard.hazardPathPenalty)
+                : systems::WorldRegionEngine::path(region, from, to, path,
+                    command.avoidHazards, balance_.hazard.hazardPathPenalty);
             if (!pathFound) {
                 result.message = crossesBorder
                     ? "No open wilderness route reaches that neighbouring cell."
@@ -6903,12 +7055,18 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             double minutes = 0.0;
             std::string encounter;
+            bool burnLethal = false;
             const double weather = weatherTravelMultiplier(state_.currentTownId);
             const double pace = mountTravelFactor() * movementTravelFactor();
+            const systems::TerrainHazardEngine terrainHazards(data_, balance_,
+                injuryEngine_, bloodEngine_);
+            const auto* activeMethod = activeMethodDefinition();
             for (std::size_t index = 1; index < path.size(); ++index) {
                 const auto* cell = region.cell(path[index].x, path[index].y);
                 if (cell == nullptr) break;
-                minutes += std::max(1.0, cell->travelMinutes * weather * pace);
+                const double cellMinutes = std::max(1.0,
+                    static_cast<double>(cell->travelMinutes) * weather * pace);
+                minutes += cellMinutes;
                 state_.worldGridX = path[index].x;
                 state_.worldGridY = path[index].y;
                 // Free-roam intercity wilderness: crossing into terrain owned
@@ -6920,7 +7078,6 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     state_.worldRegionTownId = cell->townId;
                     state_.currentTownId = cell->townId;
                     state_.localAreaTownId = cell->townId;
-                    state_.localAreaTownId = cell->townId;
                     worldRegionCacheKey_.clear();
                     localAreaCacheKey_.clear();
                     if (state_.visitedLocationIds.end() ==
@@ -6930,15 +7087,34 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     recordEvent(core::DomainEventType::World,
                         "You cross the border into the wilds of " + cell->townId + ".");
                 }
-                const double encounterChance = cell->hazard.empty() ? 0.010 : 0.030;
+                // Traversal exposure: every entered hazardous cell costs at
+                // least its minimum entry tick plus time-proportional ticks.
+                const auto exposure = terrainHazards.applyTraversalExposure(
+                    character(), cell->hazards, cell->qi, cellMinutes,
+                    activeMethod);
+                if (exposure.anyExposure)
+                    recordHazardExposure(exposure, cell->hazards);
+                if (exposure.lethal) {
+                    burnLethal = true;
+                    break;
+                }
+                const double encounterChance = cell->hazards.empty() ? 0.010 : 0.030;
                 if (std::bernoulli_distribution(encounterChance)(rng_)) {
                     encounter = resolveTravelEncounter(state_.currentTownId,
-                        cell->hazard.empty() ? 0.5 : 0.8);
+                        cell->hazards.empty() ? 0.5 : 0.8);
                     if (!encounter.empty()) break;
                 }
             }
-            advanceHours(minutes / 60.0);
+            // One aggregate advance for the traversed prefix, with standing
+            // hazard exposure suppressed so the stopping/destination cell is
+            // never charged twice. A pending burn death is resolved once here.
+            if (minutes > 0.0)
+                advanceHoursTraversalAggregate(minutes / 60.0, burnLethal);
             result.success = true;
+            if (burnLethal) {
+                result.message = "Environmental burns overcome you before you can leave the hazardous ground.";
+                return result;
+            }
             result.message = (leaveNote.empty() ? std::string{} : leaveNote + " ") +
                 "You cross the " + currentBiomeName() + " to (" +
                 std::to_string(state_.worldGridX) + "," +
@@ -7014,31 +7190,143 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             const std::string layer = command.customName.empty()
                 ? "surface" : command.customName;
+            const auto& currentArea = localArea();
+            const std::string previousLayer = currentArea.layer;
+            const auto* here = currentArea.cell(state_.localPlayerX,
+                state_.localPlayerY);
             const auto* worldCell = worldCellAt(state_.localAreaX, state_.localAreaY);
             if (layer == "cave") {
+                if (currentArea.layer != "surface") {
+                    result.message = "You are already below the surface.";
+                    return result;
+                }
                 if (worldCell == nullptr || !worldCell->caveAccess) {
                     result.message = "No cave opens from this ground.";
                     return result;
                 }
+                if (here == nullptr ||
+                    here->kind != systems::LocalCellKind::CaveMouth) {
+                    result.message = "Stand on the cave mouth to descend.";
+                    return result;
+                }
                 state_.localAreaLayer = "cave";
-            } else if (layer == "peak") {
+                localAreaCacheKey_.clear();
+                clearWildernessReveal();
+                const auto& caveArea = localArea();
+                systems::GridPoint landing = caveArea.entrance;
+                for (int y = 0; y < caveArea.height; ++y)
+                    for (int x = 0; x < caveArea.width; ++x) {
+                        const auto* cell = caveArea.cell(x, y);
+                        if (cell != nullptr &&
+                            cell->kind == systems::LocalCellKind::Exit) {
+                            landing = {x, y};
+                            break;
+                        }
+                    }
+                state_.localPlayerX = landing.x;
+                state_.localPlayerY = landing.y;
+                result.success = true;
+                result.message = "You descend through the cave mouth to the cave exit.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (layer == "peak") {
+                if (currentArea.layer != "surface") {
+                    result.message = "You are not on the surface.";
+                    return result;
+                }
                 if (worldCell == nullptr || !worldCell->peakAccess) {
                     result.message = "No trail climbs from this ground.";
                     return result;
                 }
+                if (here == nullptr ||
+                    here->kind != systems::LocalCellKind::PeakTrail) {
+                    result.message = "Stand on the peak trail to climb.";
+                    return result;
+                }
                 state_.localAreaLayer = "peak";
-            } else {
-                state_.localAreaLayer = "surface";
+                localAreaCacheKey_.clear();
+                clearWildernessReveal();
+                const auto& peakArea = localArea();
+                systems::GridPoint landing = peakArea.entrance;
+                for (int y = 0; y < peakArea.height; ++y)
+                    for (int x = 0; x < peakArea.width; ++x) {
+                        const auto* cell = peakArea.cell(x, y);
+                        if (cell != nullptr &&
+                            cell->kind == systems::LocalCellKind::Exit) {
+                            landing = {x, y};
+                            break;
+                        }
+                    }
+                state_.localPlayerX = landing.x;
+                state_.localPlayerY = landing.y;
+                result.success = true;
+                result.message = "You climb the peak trail and arrive at the peak path.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
             }
+            if (layer != "surface") {
+                result.message = "That local layer is not available.";
+                return result;
+            }
+            if (previousLayer == "surface") {
+                result.message = "You are already on the surface.";
+                return result;
+            }
+            const bool leavingCave = previousLayer == "cave";
+            if (leavingCave) {
+                if (worldCell == nullptr || !worldCell->caveAccess) {
+                    result.message = "The way back to the surface is closed.";
+                    return result;
+                }
+                if (here == nullptr ||
+                    here->kind != systems::LocalCellKind::Exit) {
+                    result.message = "Stand on the cave exit to return to the surface.";
+                    return result;
+                }
+            } else {
+                if (worldCell == nullptr || !worldCell->peakAccess) {
+                    result.message = "The way back down is closed.";
+                    return result;
+                }
+                if (here == nullptr ||
+                    here->kind != systems::LocalCellKind::Exit) {
+                    result.message = "Stand on the peak exit to return to the surface.";
+                    return result;
+                }
+            }
+            state_.localAreaLayer = "surface";
             localAreaCacheKey_.clear();
             clearWildernessReveal();
-            const auto& area = localArea();
-            state_.localPlayerX = area.entrance.x;
-            state_.localPlayerY = area.entrance.y;
+            const auto& surfaceArea = localArea();
+            systems::GridPoint landing = surfaceArea.entrance;
+            const auto wanted = leavingCave
+                ? systems::LocalCellKind::CaveMouth
+                : systems::LocalCellKind::PeakTrail;
+            bool foundMarker = false;
+            for (int y = 0; y < surfaceArea.height && !foundMarker; ++y) {
+                for (int x = 0; x < surfaceArea.width && !foundMarker; ++x) {
+                    const auto* cell = surfaceArea.cell(x, y);
+                    if (cell != nullptr && cell->kind == wanted) {
+                        landing = {x, y};
+                        foundMarker = true;
+                    }
+                }
+            }
+            if (!foundMarker) {
+                state_.localAreaLayer = previousLayer;
+                localAreaCacheKey_.clear();
+                result.message = leavingCave
+                    ? "The cave mouth above is lost in the dark."
+                    : "The peak trail down is lost from view.";
+                return result;
+            }
+            state_.localPlayerX = landing.x;
+            state_.localPlayerY = landing.y;
             result.success = true;
-            result.message = layer == "cave" ? "You descend into the cave."
-                : layer == "peak" ? "You climb to the peak."
-                : "You return to the surface.";
+            result.message = leavingCave
+                ? "You climb out through the cave mouth."
+                : "You descend the peak trail to the surface.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -7127,7 +7415,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             std::vector<systems::GridPoint> path;
-            if (!systems::LocalAreaEngine::path(area, from, to, path)) {
+            if (!systems::LocalAreaEngine::path(area, from, to, path,
+                    command.avoidHazards, balance_.hazard.hazardPathPenalty)) {
                 result.message = "No way through the terrain reaches that spot.";
                 return result;
             }
@@ -7141,11 +7430,27 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 : area.layer == "cave" ? 1.0 : 0.75;
             double minutes = 0.0;
             std::string encounter;
+            bool burnLethal = false;
             std::unordered_set<std::string> checkedActors;
+            const systems::TerrainHazardEngine terrainHazards(data_, balance_,
+                injuryEngine_, bloodEngine_);
+            const auto* activeMethod = activeMethodDefinition();
             for (std::size_t index = 1; index < path.size(); ++index) {
                 state_.localPlayerX = path[index].x;
                 state_.localPlayerY = path[index].y;
                 minutes += minutesPerStep;
+                const auto* localCell = area.cell(path[index].x, path[index].y);
+                if (localCell != nullptr) {
+                    const auto exposure = terrainHazards.applyTraversalExposure(
+                        character(), localCell->hazards, localCell->qi,
+                        minutesPerStep, activeMethod);
+                    if (exposure.anyExposure)
+                        recordHazardExposure(exposure, localCell->hazards);
+                    if (exposure.lethal) {
+                        burnLethal = true;
+                        break;
+                    }
+                }
                 if (pendingBattle_.active) break;
                 // Actor-proximity encounters replace per-cell random rolls.
                 for (const auto& actor : currentWildernessActors()) {
@@ -7166,9 +7471,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 if (pendingBattle_.active) break;
             }
-            advanceHours(minutes / 60.0);
+            advanceHoursTraversalAggregate(minutes / 60.0, burnLethal);
             awardEnvironmentAttunement(minutes / 60.0);
             result.success = true;
+            if (burnLethal) {
+                result.message = "Environmental burns overcome you before you can leave the hazardous ground.";
+                return result;
+            }
             result.message = "You cross the " + area.name + " to (" +
                 std::to_string(state_.localPlayerX) + "," +
                 std::to_string(state_.localPlayerY) + ") in " +
@@ -7825,19 +8134,163 @@ double GameSession::physicalDurationHours(double baseHours, double minimumHours)
     return std::max(minimumHours, baseHours / std::max(0.01, physicalLaborSpeed()));
 }
 
-void GameSession::advanceHours(double hours, bool allowSleepDeprivationNap) {
+const registry::MethodDefinition* GameSession::activeMethodDefinition() const {
+    if (!state_.hasCharacter) return nullptr;
+    const auto activeIt = std::find_if(character().cultivation.methods.begin(),
+        character().cultivation.methods.end(),
+        [](const core::CultivationMethodState& method) {
+            return method.activelyCultivated;
+        });
+    if (activeIt == character().cultivation.methods.end()) return nullptr;
+    return data_.method(activeIt->id);
+}
+
+double GameSession::activeHazardResistance(const std::string& hazardId) const {
+    const auto* method = activeMethodDefinition();
+    if (method == nullptr) return 0.0;
+    const auto found = method->hazardResistances.find(hazardId);
+    if (found == method->hazardResistances.end()) return 0.0;
+    return std::clamp(found->second, 0.0,
+        std::clamp(balance_.hazard.maxResistance, 0.0, 0.8));
+}
+
+std::vector<GameSession::HazardEstimate> GameSession::estimateHazards(
+        const std::vector<systems::HazardInstance>& hazards,
+        double cellQi) const {
+    std::vector<HazardEstimate> estimates;
+    if (!state_.hasCharacter || hazards.empty()) return estimates;
+    const systems::TerrainHazardEngine terrainHazards(data_, balance_,
+        injuryEngine_, bloodEngine_);
+    const auto* method = activeMethodDefinition();
+    estimates.reserve(hazards.size());
+    for (const auto& instance : hazards) {
+        if (instance.id.empty() || instance.intensity <= 0.0) continue;
+        const auto* definition = data_.hazard(instance.id);
+        if (definition == nullptr) continue;
+        HazardEstimate entry;
+        entry.id = definition->id;
+        entry.name = definition->name;
+        entry.qiScale = terrainHazards.qiMultiplier(*definition, cellQi);
+        entry.resistance = terrainHazards.resistanceFor(method, definition->id);
+        if (method != nullptr) {
+            const auto found = method->hazardPenalties.find(definition->id);
+            if (found != method->hazardPenalties.end())
+                entry.affinity = found->second;
+        }
+        const double mitigation = 1.0 - entry.resistance;
+        for (const auto& effect : definition->effects) {
+            const double targets = static_cast<double>(
+                terrainHazards.resolveTargets(character(), effect.target).size());
+            if (targets <= 0.0) continue;
+            if (effect.kind == "burn")
+                entry.burnPerTick += effect.basePerTick *
+                    std::max(0.0, instance.intensity) * entry.qiScale *
+                    mitigation * targets;
+            else if (effect.kind == "toxin")
+                entry.toxinPerTick += effect.baseLoadPerTick *
+                    std::max(0.0, instance.intensity) * entry.qiScale *
+                    mitigation * targets;
+        }
+        estimates.push_back(std::move(entry));
+    }
+    return estimates;
+}
+
+std::vector<systems::HazardInstance> GameSession::playerCellHazards() const {
+    if (!state_.hasCharacter) return {};
+    if (state_.inLocalArea) {
+        if (const auto* cell = localArea().cell(state_.localPlayerX,
+                state_.localPlayerY))
+            return cell->hazards;
+        return {};
+    }
+    if (const auto* cell = currentWorldCell()) return cell->hazards;
+    return {};
+}
+
+double GameSession::playerCellHazardQi() const {
+    if (!state_.hasCharacter) return 0.0;
+    if (state_.inLocalArea) {
+        if (const auto* cell = localArea().cell(state_.localPlayerX,
+                state_.localPlayerY))
+            return cell->qi;
+    }
+    if (const auto* cell = currentWorldCell()) return cell->qi;
+    return currentAmbientDensity();
+}
+
+void GameSession::recordHazardExposure(
+        const systems::HazardExposureResult& result,
+        const std::vector<systems::HazardInstance>& hazards) {
+    if (!result.anyExposure || hazards.empty()) return;
+    std::string text = "Hazardous terrain (";
+    for (const auto& hazard : hazards) {
+        if (text.back() != '(') text += ", ";
+        text += hazard.id;
+    }
+    text += ") exposes you";
+    if (result.burnDamage > 0.0)
+        text += ": environmental burn " + std::to_string(
+            static_cast<int>(std::lround(result.burnDamage * 10.0)) / 10.0);
+    if (result.toxinLoad > 0.0) {
+        if (result.burnDamage <= 0.0) text += ":";
+        text += " toxin load " + std::to_string(
+            static_cast<int>(std::lround(result.toxinLoad * 100.0)) / 100.0);
+    }
+    text += ".";
+    if (result.criticalBurn)
+        text += " A critical environmental burn requires treatment.";
+    recordEvent(core::DomainEventType::World, text);
+}
+
+void GameSession::advanceHours(double hours, bool allowSleepDeprivationNap,
+                               HazardTickMode hazardMode,
+                               bool pendingBurnLethal) {
     if (!std::isfinite(hours) || hours <= 0.0) return;
     // Step the clock in 10-minute quanta so short trips and partial-hour
     // activities are representable; per-hour rules (naps, forced sleep)
     // accumulate across quanta and fire on their thresholds.
     constexpr double kTickHours = 1.0 / 6.0;
     double remaining = hours;
+    lethalAdvanceStop_ = false;
+    bool burnPending = pendingBurnLethal;
     while (remaining > 1.0e-9) {
         const double step = std::min(kTickHours, remaining);
-        advanceHoursStep(step, allowSleepDeprivationNap);
+        advanceHoursStep(step, allowSleepDeprivationNap, hazardMode, burnPending);
+        burnPending = false;
         remaining -= step;
+        if (!deferLethalResolution_ &&
+            (lethalAdvanceStop_ || !state_.hasCharacter))
+            break;
+    }
+    if (deferLethalResolution_ && deferredLethalPending_) {
+        const std::string cause = deferredLethalCause_;
+        deferredLethalPending_ = false;
+        deferredLethalCause_.clear();
+        deferLethalResolution_ = false;
+        traveling_ = false;
+        state_.activity = core::ActivityState{};
+        state_.transit.active = false;
+        recordEvent(core::DomainEventType::World,
+            character().name + " succumbs to " + cause + ".");
+        handleLethalDeath(cause);
+        lethalAdvanceStop_ = true;
+    } else if (!deferLethalResolution_) {
+        deferredLethalPending_ = false;
+        deferredLethalCause_.clear();
     }
     refreshCarryCapacity();
+}
+
+void GameSession::advanceHoursTraversalAggregate(double hours,
+                                                 bool pendingBurnLethal) {
+    deferLethalResolution_ = true;
+    deferredLethalPending_ = false;
+    deferredLethalCause_.clear();
+    advanceHours(hours, true, HazardTickMode::Suppressed, pendingBurnLethal);
+    deferLethalResolution_ = false;
+    deferredLethalPending_ = false;
+    deferredLethalCause_.clear();
 }
 
 void GameSession::refreshCarryCapacity() {
@@ -7849,8 +8302,68 @@ void GameSession::refreshCarryCapacity() {
     inventory.strengthCarryBonus = target;
 }
 
-void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) {
-    if (!std::isfinite(hours) || hours <= 0.0) return;
+void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap,
+                                   HazardTickMode hazardMode,
+                                   bool pendingBurnLethal) {
+    if (!std::isfinite(hours) || hours <= 0.0 || !state_.hasCharacter) return;
+    // Blood/toxin tick (v56): scaled by step length so fractional final
+    // 10-minute quanta tick exactly once in aggregate, never double-counted.
+    bloodEngine_.ensureBloodNode(character());
+    systems::HazardExposureResult hazardResult;
+    std::vector<systems::HazardInstance> activeHazards;
+    const bool transitAtStepStart = state_.transit.active;
+    const bool applyStandingHazard = hazardMode == HazardTickMode::Standing &&
+        !transitAtStepStart;
+    if (applyStandingHazard && !deferredLethalPending_) {
+        activeHazards = playerCellHazards();
+        if (!activeHazards.empty()) {
+            const systems::TerrainHazardEngine terrainHazards(data_, balance_,
+                injuryEngine_, bloodEngine_);
+            hazardResult = terrainHazards.applyExposure(character(), activeHazards,
+                playerCellHazardQi(), hours * 6.0, activeMethodDefinition(), false);
+            recordHazardExposure(hazardResult, activeHazards);
+        }
+    }
+    if (!deferredLethalPending_) {
+        const auto bloodOutcome = bloodEngine_.tickCharacter(character(),
+            hours * 6.0);
+        const bool burnLethal = pendingBurnLethal || hazardResult.lethal;
+        if (burnLethal || bloodOutcome.lethal) {
+            const std::string cause = burnLethal ? "burn" : bloodOutcome.cause;
+            if (deferLethalResolution_) {
+                deferredLethalPending_ = true;
+                deferredLethalCause_ = cause;
+            } else {
+                traveling_ = false;
+                state_.activity = core::ActivityState{};
+                state_.transit.active = false;
+                recordEvent(core::DomainEventType::World,
+                    character().name + " succumbs to " + cause + ".");
+                handleLethalDeath(cause);
+                lethalAdvanceStop_ = true;
+                return;
+            }
+        }
+    }
+    // Sleep/camping/training hazard interruption (plan ?4.3): alive on an
+    // active-hazard cell with critical blood loss or a new/upgraded Critical
+    // burn immediately cancels the active timed activity and warns.
+    if (applyStandingHazard && !activeHazards.empty() &&
+        (bloodEngine_.bloodPercent(character()) <=
+             balance_.hazard.interruptBloodPercent ||
+         hazardResult.criticalBurn)) {
+        const std::string warning =
+            "Hazardous terrain forces you to stop; continuing would be fatal.";
+        recordEvent(core::DomainEventType::World, warning);
+        if (state_.activity.active) {
+            hazardInterruptedCompleted_ = state_.activity.completedHours;
+            hazardInterruptedTotal_ = state_.activity.totalHours;
+            state_.activity = core::ActivityState{};
+            hazardActivityInterrupted_ = true;
+            activityInterruptRequested_ = true;
+            activityInterruptReason_ = warning;
+        }
+    }
     const int healedInjuries = injuryEngine_.advanceHours(character(), hours);
     if (healedInjuries > 0)
         recordEvent(core::DomainEventType::World,
@@ -7994,6 +8507,14 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
         if (npc.goal == "sleep") kind = core::ActivityKind::Sleep;
         needsEngine_.advanceHours(npc.character, hours, kind);
         cultivation_.passiveTick(npc.character, hours, ambientForTown(npc.settlementId));
+        {
+            const auto npcBlood = bloodEngine_.tickCharacter(npc.character, hours * 6.0);
+            if (npcBlood.lethal) {
+                npc.alive = false;
+                recordEvent(core::DomainEventType::World,
+                    npc.character.name + " succumbs to " + npcBlood.cause + ".");
+            }
+        }
     }
     state_.hoursIntoDay += hours;
     while (state_.hoursIntoDay >= 24.0) {
@@ -8121,6 +8642,7 @@ void GameSession::ensureTownContent() {
             if (npc.craftingDomains.empty())
                 npc.craftingDomains = inferCraftingDomains(definition.occupation);
             npc.teachingKnowledgeLists = definition.teachingKnowledgeLists;
+            npc.demonicBlood = definition.demonicBlood;
             npc.combatStyleLevels = definition.combatStyleLevels;
             npc.fightingGroup = definition.fightingGroup;
             npc.combatAiTier = definition.combatAiTier;
@@ -9650,9 +10172,12 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         return combatant.physicalHp <= 0.0 || combatant.soulHp <= 0.0 || !combatant.alive;
     };
     rounds = 0;
-    const auto syncOwnerAnatomy = [](core::Character& owner,
-                                     const core::Combatant& combatant) {
+    const auto syncOwnerAnatomy = [this](core::Character& owner,
+                                     core::Combatant& combatant) {
+        bloodEngine_.syncToCharacter(combatant, owner);
+        combatant.bloodFactorAtCreation = bloodEngine_.combatantBloodFactor(combatant);
         for (auto& [nodeId, node] : owner.anatomy.nodes) {
+            if (node.bloodNode) continue;
             if (const auto found = combatant.anatomyHealth.find(nodeId);
                 found != combatant.anatomyHealth.end()) {
                 node.integrity = std::clamp(found->second, 0.0, node.maximumIntegrity);
@@ -9718,6 +10243,18 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         combat_.restoreQiAfterRound(opponentCombatant, opponentCharacter.cultivation.maximumQi);
         combat_.restoreStaminaAfterRound(playerCombatant, false);
         combat_.restoreStaminaAfterRound(opponentCombatant, false);
+        // Per-round blood tick (once per unit per round, after both acted).
+        {
+            const auto playerBlood = bloodEngine_.tickCombatant(playerCombatant);
+            const auto opponentBlood = bloodEngine_.tickCombatant(opponentCombatant);
+            bloodEngine_.syncToCharacter(playerCombatant, playerCopy);
+            bloodEngine_.syncToCharacter(opponentCombatant, opponentCharacter);
+            playerCombatant.bloodFactorAtCreation =
+                bloodEngine_.combatantBloodFactor(playerCombatant);
+            opponentCombatant.bloodFactorAtCreation =
+                bloodEngine_.combatantBloodFactor(opponentCombatant);
+            if (playerBlood.lethal || opponentBlood.lethal) break;
+        }
     }
     // Damage taken in the bout persists: sync anatomy integrity/injuries
     // from the combat copy (light scratches heal fully, deep wounds stick).
@@ -11169,6 +11706,133 @@ std::string GameSession::weatherKindFor(const std::string& townId) const {
     return it->second.weatherKind;
 }
 
+GameSession::TravelQuote GameSession::finishTravelQuote(TravelQuote quote) const {
+    quote.weatherMultiplier = weatherTravelMultiplier(state_.currentTownId);
+    quote.mountMultiplier = mountTravelFactor();
+    double moveFactor = movementTravelFactor();
+    quote.usesMovementArt = moveFactor < 1.0;
+    quote.movementArtBlocked = false;
+    quote.divineSenseCost = 0.0;
+    if (quote.usesMovementArt && quote.baseMinutes > 0) {
+        const double estimated = quote.baseMinutes * quote.weatherMultiplier *
+            quote.mountMultiplier * quote.ropeMultiplier * moveFactor;
+        const double cost = movementTravelDivineSenseCost(estimated);
+        // Read-only mirror of NeedsEngine::spendDivineSense (which first
+        // clamps the pool to its maximum): afford iff clamped current pays.
+        const double available = std::min(character().divineSense.current,
+            needsEngine_.divineSenseMaximum(character()));
+        if (cost > 0.0 && available + 1.0e-9 < cost) {
+            moveFactor = 1.0;
+            quote.movementArtBlocked = true;
+            quote.usesMovementArt = false;
+        } else {
+            quote.divineSenseCost = cost;
+        }
+    }
+    quote.movementMultiplier = moveFactor;
+    quote.effectiveMinutes = quote.baseMinutes <= 0 ? 0
+        : std::max(1, static_cast<int>(std::ceil(quote.baseMinutes *
+              quote.weatherMultiplier * quote.mountMultiplier *
+              quote.movementMultiplier * quote.ropeMultiplier)));
+    quote.usesTransit = quote.effectiveMinutes > balance_.world.instantTravelMaxMinutes;
+    quote.valid = true;
+    return quote;
+}
+
+GameSession::TravelQuote GameSession::quoteTravelToTown(const std::string& townId) const {
+    TravelQuote quote;
+    quote.destinationId = townId;
+    quote.toTown = true;
+    if (townEngine_.town(townId) == nullptr) return quote;
+    int travelHours = 4;
+    if (const auto* origin = townEngine_.town(state_.currentTownId)) {
+        const auto found = origin->travelHours.find(townId);
+        if (found != origin->travelHours.end()) travelHours = std::max(0, found->second);
+    }
+    int remainingBaseMinutes = travelHours * 60;
+    if (!state_.roadSegmentFromTown.empty() && !state_.roadSegmentToTown.empty()) {
+        if (townId == state_.roadSegmentToTown)
+            remainingBaseMinutes = std::max(30, travelHours * 60 -
+                state_.roadSegmentTraveledMinutes);
+        else if (townId == state_.roadSegmentFromTown)
+            remainingBaseMinutes =
+                std::max(30, state_.roadSegmentTraveledMinutes);
+    }
+    quote.baseMinutes = remainingBaseMinutes;
+    return finishTravelQuote(quote);
+}
+
+GameSession::TravelQuote GameSession::quoteTravelToLocation(const std::string& locationId) const {
+    TravelQuote quote;
+    quote.destinationId = locationId;
+    quote.toTown = false;
+    const auto* location = data_.location(locationId);
+    if (!location || location->townId != state_.currentTownId) return quote;
+    const int cumulativeMinutes = location->travelMinutes > 0
+        ? location->travelMinutes : std::max(0, location->travelHours) * 60;
+    int baseMinutes = cumulativeMinutes;
+    const auto* previousLocation = state_.currentLocationId.empty()
+        ? nullptr : data_.location(state_.currentLocationId);
+    if (previousLocation != nullptr && previousLocation->kind == "waystation" &&
+        location->kind == "waystation" &&
+        ((previousLocation->townId == location->townId &&
+          previousLocation->routeToTownId == location->routeToTownId) ||
+         (previousLocation->townId == location->routeToTownId &&
+          previousLocation->routeToTownId == location->townId))) {
+        const int prevCumulative = previousLocation->travelMinutes > 0
+            ? previousLocation->travelMinutes
+            : std::max(0, previousLocation->travelHours) * 60;
+        int prevFromDestTown = prevCumulative;
+        if (previousLocation->townId != location->townId) {
+            int totalMinutes = 0;
+            if (const auto* destTown = townEngine_.town(location->townId)) {
+                const auto found = destTown->travelHours.find(
+                    location->routeToTownId);
+                if (found != destTown->travelHours.end())
+                    totalMinutes = found->second * 60;
+            }
+            if (totalMinutes > 0) prevFromDestTown = totalMinutes - prevCumulative;
+        }
+        baseMinutes = std::max(30, std::abs(cumulativeMinutes - prevFromDestTown));
+    }
+    quote.baseMinutes = baseMinutes;
+    const bool ropeHelps = (location->kind == "cliffside" || location->kind == "peak") &&
+        [this] {
+            const auto slotIt =
+                character().inventory.equipmentSlots.find("tool_climbing");
+            if (slotIt == character().inventory.equipmentSlots.end()) return false;
+            const auto* stack = character().inventory.stackFor(slotIt->second);
+            return stack != nullptr && stack->durability > 0;
+        }();
+    quote.ropeMultiplier = ropeHelps ? 0.8 : 1.0;
+    return finishTravelQuote(quote);
+}
+
+GameSession::TravelQuote GameSession::quoteLeaveLocation() const {
+    TravelQuote quote;
+    quote.destinationId = state_.currentTownId;
+    quote.toTown = true;
+    const auto* location = state_.currentLocationId.empty()
+        ? nullptr : data_.location(state_.currentLocationId);
+    if (location == nullptr) return quote;
+    quote.baseMinutes = location->travelMinutes > 0
+        ? location->travelMinutes
+        : std::max(0, location->travelHours) * 60;
+    // Rope/climbing aid applies only when leaving a cliffside/peak location,
+    // never to town-to-town routes.
+    const bool ropeHelps = location != nullptr &&
+        (location->kind == "cliffside" || location->kind == "peak") &&
+        [this] {
+            const auto slotIt =
+                character().inventory.equipmentSlots.find("tool_climbing");
+            if (slotIt == character().inventory.equipmentSlots.end()) return false;
+            const auto* stack = character().inventory.stackFor(slotIt->second);
+            return stack != nullptr && stack->durability > 0;
+        }();
+    quote.ropeMultiplier = ropeHelps ? 0.8 : 1.0;
+    return finishTravelQuote(quote);
+}
+
 double GameSession::weatherTravelMultiplier(const std::string& townId) const {
     const std::string weather = weatherKindFor(townId);
     const auto equippedId = [this](const char* slot) -> std::string {
@@ -11903,7 +12567,7 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
             for (int i = 0; i < std::max(1, outcome.enemiesDefeated); ++i)
                 awardLootPile(profile->lootTableId, opponent.name, profile->kind);
             if (state_.pendingLoot.active)
-                message += " Its loot awaits — examine it before moving on.";
+                message += " Its loot awaits â€” examine it before moving on.";
         }
         recordEvent(core::DomainEventType::World, message);
         return message;

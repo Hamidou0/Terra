@@ -1,6 +1,7 @@
 #include "InjuryEngine.h"
 
 #include "systems/AnatomyOutput.h"
+#include "core/Character.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,8 +13,19 @@ InjuryEngine::InjuryEngine(const registry::GameDataRegistry& data,
     : data_(data), balance_(balance) {}
 
 void InjuryEngine::syncFromCombat(core::Character& character,
-                                  const core::Combatant& combatant) const {
+                                  core::Combatant& combatant) const {
     for (auto& [id, node] : character.anatomy.nodes) {
+        // Blood pool (v56): resource sync only, never a wound/destroyed part.
+        if (node.bloodNode) {
+            if (const auto health = combatant.anatomyHealth.find(id);
+                health != combatant.anatomyHealth.end())
+                node.integrity = std::clamp(health->second, 0.0, node.maximumIntegrity);
+            node.destroyed = false;
+            node.dismembered = false;
+            character.bloodState.bloodLossByPart = combatant.bloodLossByPart;
+            character.bloodState.toxinsByPart = combatant.toxinsByPart;
+            continue;
+        }
         // Lost limbs and destroyed non-limb parts are permanently disabled
         // until a defined restoration path exists.
         if (node.incapacitated()) {
@@ -75,6 +87,89 @@ void InjuryEngine::syncFromCombat(core::Character& character,
     // Live Meridian state / effective maximum Qi follows healed or wounded
     // body condition immediately.
     refreshEffectiveMaximumQi(character);
+    // The synced character is the new skill-computation baseline: reset the
+    // combatant's baked blood factor so the next exchange applies the live
+    // debuff exactly once (no double-count after sync).
+    combatant.bloodFactorAtCreation =
+        core::bloodFactorFromPercent(combatant.bloodPercentLive(), core::CharacterModifierParams{});
+}
+
+bool InjuryEngine::applyEnvironmentalBurn(core::Character& character,
+                                          const std::string& hazardId,
+                                          const std::string& nodeId,
+                                          double amount) const {
+    if (!std::isfinite(amount) || amount <= 0.0) return false;
+    const auto found = character.anatomy.nodes.find(nodeId);
+    if (found == character.anatomy.nodes.end()) return false;
+    auto& node = found->second;
+    // Environmental burn never directly damages the blood resource node.
+    if (node.bloodNode) return false;
+    if (node.incapacitated()) return false;
+    const double maximum = std::max(0.001, node.maximumIntegrity);
+    node.integrity = std::clamp(node.integrity - amount, 0.0, maximum);
+    if (node.integrity <= 0.0) {
+        node.integrity = 0.0;
+        if (core::anatomyDismemberableId(nodeId)) node.dismembered = true;
+        else if (!core::anatomyRegionId(nodeId) && !node.soulNode) node.destroyed = true;
+    }
+    const double fraction = std::clamp(node.integrity / maximum, 0.0, 1.0);
+    if (fraction >= balance_.injury.injuryThresholdFraction) {
+        refreshEffectiveMaximumQi(character);
+        return false;
+    }
+
+    core::InjurySeverity newSeverity = core::InjurySeverity::Minor;
+    double newHealingHours = balance_.injury.minorHealingHours;
+    if (fraction < balance_.injury.severeThresholdFraction) {
+        newSeverity = core::InjurySeverity::Critical;
+        newHealingHours = balance_.injury.criticalHealingHours;
+    } else if (fraction < balance_.injury.criticalThresholdFraction) {
+        newSeverity = core::InjurySeverity::Severe;
+        newHealingHours = balance_.injury.severeHealingHours;
+    }
+    const bool newCritical = newSeverity == core::InjurySeverity::Critical;
+
+    auto existing = std::find_if(character.injuries.begin(), character.injuries.end(),
+        [&nodeId](const core::Injury& injury) {
+            return injury.anatomyNode == nodeId;
+        });
+    if (existing != character.injuries.end()) {
+        const bool wasCritical = existing->severity == core::InjurySeverity::Critical;
+        if (static_cast<int>(newSeverity) > static_cast<int>(existing->severity))
+            existing->severity = newSeverity;
+        existing->type = "environmental_burn";
+        existing->healingHoursRemaining = std::max(existing->healingHoursRemaining,
+            newHealingHours);
+        existing->totalHealingHours = std::max(existing->totalHealingHours,
+            existing->healingHoursRemaining);
+        existing->requiresTreatment = existing->requiresTreatment ||
+            newSeverity == core::InjurySeverity::Critical;
+        existing->description = "Environmental burns on " + node.name + ".";
+        refreshEffectiveMaximumQi(character);
+        return newCritical && !wasCritical;
+    }
+
+    core::Injury injury;
+    injury.anatomyNode = nodeId;
+    injury.id = "injury_" + nodeId + "_environmental_" +
+        std::to_string(character.injuries.size() + 1);
+    injury.type = "environmental_burn";
+    injury.severity = newSeverity;
+    injury.healingHoursRemaining = newHealingHours;
+    injury.totalHealingHours = newHealingHours;
+    injury.requiresTreatment = newCritical;
+    injury.description = "Environmental burns on " + node.name + ".";
+    if (hazardId.empty())
+        injury.description += " (environmental hazard)";
+    character.injuries.push_back(std::move(injury));
+    // Soul-node burn still follows the existing soul-injury ailment path;
+    // no burn Ailment kind is invented.
+    if (node.soulNode)
+        inflictAilment(character, "soul", newSeverity,
+            "environmental_burn:" + nodeId,
+            "Soul injury from environmental burns on " + node.name + ".");
+    refreshEffectiveMaximumQi(character);
+    return newCritical;
 }
 
 int InjuryEngine::advanceHours(core::Character& character, double hours) const {

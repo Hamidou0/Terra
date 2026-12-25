@@ -1,4 +1,5 @@
 #include "systems/GatheringResolver.h"
+#include "systems/GridPath.h"
 #include "WildernessEngine.h"
 
 #include <algorithm>
@@ -6,6 +7,7 @@
 #include <cstdint>
 #include <deque>
 #include <iomanip>
+#include <limits>
 #include <set>
 #include <sstream>
 
@@ -158,14 +160,25 @@ int countOccupiedAt(const WildernessArea& area, int x, int y) {
 
 // Deterministically pick a free reachable cell using a hashed probe sequence.
 bool pickReachableCell(const WildernessArea& area, std::uint64_t salt,
-                       int maxOccupancy, GridPoint& out) {
+                       int maxOccupancy, GridPoint& out,
+                       bool preferHazards = false) {
     std::vector<GridPoint> candidates;
     candidates.reserve(static_cast<std::size_t>(area.width) * area.height / 2);
+    std::vector<GridPoint> hazardCandidates;
     for (int y = 1; y < area.height - 1; ++y)
         for (int x = 1; x < area.width - 1; ++x)
             if (area.reachable(x, y) && area.walkable(x, y) &&
-                !(x == area.entrance.x && y == area.entrance.y))
-                candidates.push_back({x, y});
+                !(x == area.entrance.x && y == area.entrance.y)) {
+                const auto* cell = area.cell(x, y);
+                if (preferHazards && cell != nullptr && !cell->hazards.empty())
+                    hazardCandidates.push_back({x, y});
+                else
+                    candidates.push_back({x, y});
+            }
+    if (preferHazards && !hazardCandidates.empty()) {
+        candidates.insert(candidates.end(), hazardCandidates.begin(),
+            hazardCandidates.end());
+    }
     if (candidates.empty()) return false;
     // Deterministic Fisher-Yates driven by the terrain/director salt.
     for (std::size_t i = candidates.size(); i > 1; --i) {
@@ -173,6 +186,15 @@ bool pickReachableCell(const WildernessArea& area, std::uint64_t salt,
             mix64(salt ^ static_cast<std::uint64_t>(i) * 0x9E3779B97F4A7C15ull) %
             i);
         std::swap(candidates[i - 1], candidates[j]);
+    }
+    if (preferHazards) {
+        // Keep hazard candidates first so rare hidden rewards sit inside
+        // hazard pockets whenever one exists.
+        std::stable_partition(candidates.begin(), candidates.end(),
+            [&area](GridPoint point) {
+                const auto* cell = area.cell(point.x, point.y);
+                return cell != nullptr && !cell->hazards.empty();
+            });
     }
     for (const auto& point : candidates) {
         if (countOccupiedAt(area, point.x, point.y) >= maxOccupancy) continue;
@@ -305,15 +327,19 @@ WildernessAreaSpec WildernessEngine::specForLocal(
     const std::string name = biome != nullptr ? biome->name : "Wilderness";
     spec.name = layer == "cave" ? "Cave beneath " + name
         : layer == "peak" ? "Peak above " + name : name;
-    spec.canDescend = layer == "surface" && biome != nullptr && biome->caveAccess;
-    spec.canClimb = layer == "surface" && biome != nullptr && biome->peakAccess;
+    // Local surface entry/exit contract (plan §5.4): a generated local surface
+    // map only exposes a cave/peak link when its parent world cell actually
+    // has access and supplies the paired parent layer target. Authored wilds
+    // locations still use specForLocation's template/biome canDescend.
+    spec.canDescend = layer == "surface" && biome != nullptr &&
+        biome->caveAccess && !parentCaveBiome.empty();
+    spec.canClimb = layer == "surface" && biome != nullptr &&
+        biome->peakAccess && !parentPeakBiome.empty();
     spec.caveBiome = parentCaveBiome.empty()
-        ? (biome != nullptr && !biome->caveBiome.empty()
-            ? biome->caveBiome : "crystal_cavern")
+        ? (biome != nullptr && biome->caveAccess ? biome->caveBiome : std::string{})
         : parentCaveBiome;
     spec.peakBiome = parentPeakBiome.empty()
-        ? (biome != nullptr && !biome->peakBiome.empty()
-            ? biome->peakBiome : "moonlit_summit")
+        ? (biome != nullptr && biome->peakAccess ? biome->peakBiome : std::string{})
         : parentPeakBiome;
     if (biome != nullptr) {
         for (const auto& itemId : biome->resources)
@@ -361,15 +387,10 @@ WildernessArea WildernessEngine::generate(const registry::GameDataRegistry& data
     const std::string family = familyFor(data, spec);
     const double qiMin = biome != nullptr ? biome->qiMinimum : 0.2;
     const double qiMax = biome != nullptr ? biome->qiMaximum : 0.6;
-    std::string element;
-    double elementWeight = 0.0;
+    std::unordered_map<std::string, double> baseElements;
     if (biome != nullptr) {
-        for (const auto& [id, weight] : biome->elements) {
-            if (weight > elementWeight) {
-                elementWeight = weight;
-                element = id;
-            }
-        }
+        for (const auto& [id, weight] : biome->elements)
+            if (weight > 0.0) baseElements[id] = weight;
     }
 
     area.cells.assign(static_cast<std::size_t>(area.width) *
@@ -404,10 +425,14 @@ WildernessArea WildernessEngine::generate(const registry::GameDataRegistry& data
             }
             cell.qi = qiMin + unit(cellHash(area.seed, x, y, 0x6666ull)) *
                 std::max(0.0, qiMax - qiMin);
-            if (!element.empty()) {
-                cell.element = element;
-                cell.elementWeight = elementWeight * (0.75 + 0.5 *
-                    unit(cellHash(area.seed, x, y, 0x7777ull)));
+            for (const auto& [elementId, weight] : baseElements) {
+                std::uint64_t hash = 1469598103934665603ull;
+                for (unsigned char c : elementId) {
+                    hash ^= c;
+                    hash *= 1099511628211ull;
+                }
+                cell.elements[elementId] = weight * (0.75 + 0.5 *
+                    unit(cellHash(area.seed, x, y, mix64(hash ^ 0xE1E3E5E7ull))));
             }
             *area.cell(x, y) = cell;
         }
@@ -533,6 +558,113 @@ WildernessArea WildernessEngine::generate(const registry::GameDataRegistry& data
         }
     }
 
+    // Hazard clusters (plan §4.4): thematic hazard pools become connected
+    // pockets on walkable terrain. Trails, entrance/Exit, CaveMouth and
+    // PeakTrail cells stay hazard-free; optional hidden rewards may sit in
+    // the pockets.
+    if (biome != nullptr && !biome->hazards.empty()) {
+        const auto hazardEligible = [&area](int x, int y) {
+            const auto* cell = area.cell(x, y);
+            if (cell == nullptr || !area.reachable(x, y) || !cell->walkable)
+                return false;
+            if (cell->kind == WildernessCellKind::Path ||
+                cell->kind == WildernessCellKind::Exit ||
+                cell->kind == WildernessCellKind::CaveMouth ||
+                cell->kind == WildernessCellKind::PeakTrail)
+                return false;
+            if (x == area.entrance.x && y == area.entrance.y) return false;
+            return true;
+        };
+        std::vector<GridPoint> eligible;
+        for (int y = 1; y < area.height - 1; ++y)
+            for (int x = 1; x < area.width - 1; ++x)
+                if (hazardEligible(x, y)) eligible.push_back({x, y});
+        const auto addHazard = [](WildernessCell& cell,
+                                  const std::string& hazardId,
+                                  double intensity) {
+            for (auto& hazard : cell.hazards) {
+                if (hazard.id != hazardId) continue;
+                hazard.intensity = std::max(hazard.intensity, intensity);
+                return;
+            }
+            cell.hazards.push_back({hazardId, intensity});
+        };
+        std::vector<GridPoint> usedCenters;
+        const int clusterCount = std::clamp(
+            static_cast<int>(eligible.size() / 650), 1, 4);
+        const int dx4[4] = {1, -1, 0, 0};
+        const int dy4[4] = {0, 0, 1, -1};
+        for (int cluster = 0; cluster < clusterCount && !eligible.empty(); ++cluster) {
+            GridPoint center = eligible.front();
+            std::uint64_t bestKey = std::numeric_limits<std::uint64_t>::max();
+            for (const auto& point : eligible) {
+                const std::uint64_t key = mix64(area.seed ^
+                    0x5A9E7C1Dull ^
+                    (static_cast<std::uint64_t>(cluster) * 0x9E3779B97F4A7C15ull) ^
+                    (static_cast<std::uint64_t>(point.x) * 73856093ull) ^
+                    (static_cast<std::uint64_t>(point.y) * 19349663ull));
+                bool alreadyUsed = false;
+                for (const auto& used : usedCenters)
+                    if (used.x == point.x && used.y == point.y) {
+                        alreadyUsed = true;
+                        break;
+                    }
+                if (!alreadyUsed && key < bestKey) {
+                    bestKey = key;
+                    center = point;
+                }
+            }
+            if (std::find_if(usedCenters.begin(), usedCenters.end(),
+                    [&center](GridPoint p) {
+                        return p.x == center.x && p.y == center.y;
+                    }) != usedCenters.end())
+                break;
+            usedCenters.push_back(center);
+            const std::string hazardId = biome->hazards[
+                static_cast<std::size_t>(mix64(area.seed ^
+                    (static_cast<std::uint64_t>(cluster) * 0xD1CE5EEDull)) %
+                    biome->hazards.size())];
+            if (auto* centerCell = area.cell(center.x, center.y))
+                addHazard(*centerCell, hazardId,
+                    1.0 + 0.25 * unit(cellHash(area.seed, center.x, center.y,
+                        mix64(0xC1A55E7ull ^ static_cast<std::uint64_t>(cluster)))));
+            int added = 1;
+            std::vector<GridPoint> frontier{center};
+            for (std::size_t cursor = 0;
+                 cursor < frontier.size() && added < 5; ++cursor) {
+                const GridPoint from = frontier[cursor];
+                for (int dir = 0; dir < 4 && added < 5; ++dir) {
+                    const int nx = from.x + dx4[dir];
+                    const int ny = from.y + dy4[dir];
+                    if (!hazardEligible(nx, ny)) continue;
+                    auto* neighbor = area.cell(nx, ny);
+                    if (neighbor == nullptr || !neighbor->hazards.empty()) continue;
+                    const double roll = unit(cellHash(area.seed, nx, ny,
+                        0x7A115E5ull ^ static_cast<std::uint64_t>(cluster)));
+                    if (added > 1 && roll > 0.72) continue;
+                    addHazard(*neighbor, hazardId, 0.45 + 0.30 * unit(cellHash(
+                        area.seed, nx, ny,
+                        0x8A7E4517ull ^ static_cast<std::uint64_t>(cluster))));
+                    frontier.push_back({nx, ny});
+                    ++added;
+                }
+            }
+        }
+    }
+    // Hard hazard-free local markers/trails sweep (plan §4.4).
+    for (int y = 0; y < area.height; ++y) {
+        for (int x = 0; x < area.width; ++x) {
+            auto* cell = area.cell(x, y);
+            if (cell == nullptr) continue;
+            if (cell->kind == WildernessCellKind::Path ||
+                cell->kind == WildernessCellKind::Exit ||
+                cell->kind == WildernessCellKind::CaveMouth ||
+                cell->kind == WildernessCellKind::PeakTrail ||
+                (x == area.entrance.x && y == area.entrance.y))
+                cell->hazards.clear();
+        }
+    }
+
     // Static lair landmarks. Only persistent cleared IDs live in director
     // state; the landmarks themselves always reconstruct deterministically.
     const int lairCount = area.layer == "surface" ? 2 : 1;
@@ -595,10 +727,11 @@ WildernessArea WildernessEngine::generate(const registry::GameDataRegistry& data
     // meaningful in every biome without day-dependent identity resampling.
     const std::size_t hiddenCount = std::max<std::size_t>(1, seeds.size());
     for (std::size_t i = 0; i < hiddenCount; ++i) {
-        GridPoint point;
-        if (!pickReachableCell(area, mix64(area.seed ^ (0x20000ull + i * 53)),
-                               1, point))
-            break;
+            GridPoint point;
+            if (!pickReachableCell(area,
+                    mix64(area.seed ^ (0x20000ull + i * 53)),
+                    1, point, true))
+                break;
         const auto& seed = seeds[i % seeds.size()];
         WildernessResourceNode node;
         node.nodeId = resourceNodeId(area.id, point.x, point.y, seed.itemId);
@@ -653,50 +786,15 @@ bool WildernessEngine::inBounds(const WildernessArea& area, int x, int y) {
 }
 
 bool WildernessEngine::path(const WildernessArea& area, GridPoint from,
-                            GridPoint to, std::vector<GridPoint>& path) {
-    path.clear();
-    if (!area.walkable(from.x, from.y) || !area.walkable(to.x, to.y)) return false;
-    if (from == to) {
-        path.push_back(from);
-        return true;
-    }
-    const int width = area.width;
-    std::vector<int> parent(area.cells.size(), -1);
-    std::vector<char> seen(area.cells.size(), 0);
-    const auto indexOf = [width](int x, int y) { return y * width + x; };
-    std::deque<GridPoint> queue;
-    queue.push_back(from);
-    seen[static_cast<std::size_t>(indexOf(from.x, from.y))] = 1;
-    const int dx[] = {1, -1, 0, 0};
-    const int dy[] = {0, 0, 1, -1};
-    while (!queue.empty()) {
-        const GridPoint current = queue.front();
-        queue.pop_front();
-        if (current == to) break;
-        for (int direction = 0; direction < 4; ++direction) {
-            const int nx = current.x + dx[direction];
-            const int ny = current.y + dy[direction];
-            if (!area.walkable(nx, ny)) continue;
-            const int index = indexOf(nx, ny);
-            if (seen[static_cast<std::size_t>(index)]) continue;
-            seen[static_cast<std::size_t>(index)] = 1;
-            parent[static_cast<std::size_t>(index)] =
-                indexOf(current.x, current.y);
-            queue.push_back({nx, ny});
-        }
-    }
-    const int goalIndex = indexOf(to.x, to.y);
-    if (!seen[static_cast<std::size_t>(goalIndex)]) return false;
-    GridPoint cursor = to;
-    while (!(cursor == from)) {
-        path.push_back(cursor);
-        const int previous = parent[static_cast<std::size_t>(indexOf(cursor.x, cursor.y))];
-        if (previous < 0) return false;
-        cursor = {previous % width, previous / width};
-    }
-    path.push_back(from);
-    std::reverse(path.begin(), path.end());
-    return true;
+                            GridPoint to, std::vector<GridPoint>& path,
+                            bool avoidHazards, double hazardPathPenalty) {
+    return findWeightedGridPath(area.width, area.height, from, to,
+        [&area](int x, int y) { return area.walkable(x, y); },
+        [&area](int x, int y) {
+            const auto* cell = area.cell(x, y);
+            return cell != nullptr ? totalHazardIntensity(cell->hazards) : 0.0;
+        },
+        avoidHazards, hazardPathPenalty, path);
 }
 
 } // namespace terra::systems

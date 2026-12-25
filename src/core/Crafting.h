@@ -43,6 +43,9 @@ struct MaterialProfile {
     std::string unit{"piece"};
     std::vector<std::string> tags;
     std::vector<std::string> roles;
+    // Optional signature lineage id (e.g. "strength"); empty for shared
+    // materials. Attribute-pill schematics may require a lineage.
+    std::string signatureLineage;
 };
 
 struct MaterialLot {
@@ -167,6 +170,9 @@ struct SchematicDefinition {
     // final fit; being outside the range weakens the result.
     std::unordered_map<std::string, Range> targetOperationAmounts;
     std::unordered_map<std::string, double> weights;
+    // Hard gate: the batch must contain at least one lot whose material
+    // carries each listed signature lineage. Empty for ordinary schematics.
+    std::vector<std::string> requiredSignatureLineages;
 };
 
 struct Batch {

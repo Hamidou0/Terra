@@ -214,12 +214,15 @@ float uiScale() {
     return base > 0.0f ? ImGui::GetFontSize() / base : 1.0f;
 }
 
-bool amountInput(const char* id, int& amount, int maximum, bool quickButtons) {
+bool amountInput(const char* id, int& amount, int maximum, bool quickButtons, float width) {
     maximum = std::max(1, maximum);
     amount = std::clamp(amount, 1, maximum);
     bool changed = false;
     ImGui::PushID(id);
-    ImGui::SetNextItemWidth(std::max(100.0f, 84.0f * uiScale()));
+    const float inputWidth = width > 0.0f
+        ? width * uiScale()
+        : std::max(100.0f, 84.0f * uiScale());
+    ImGui::SetNextItemWidth(inputWidth);
     if (ImGui::InputInt("##amount", &amount, 1, 10)) changed = true;
     amount = std::clamp(amount, 1, maximum);
     ImGui::SameLine();

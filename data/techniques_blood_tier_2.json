@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "techniques": [
+    {
+      "id": "blood_t2_bleed_strike",
+      "name": "Foundation Blood Bleed Strike",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 2,
+      "elementId": "",
+      "qiCost": 6.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 22.0,
+      "soulDamage": 5.5,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "bleedChance": 0.55,
+      "bleedAmount": 2.0
+    },
+    {
+      "id": "blood_t2_toxin_strike",
+      "name": "Foundation Blood Toxin Strike",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 4,
+      "elementId": "",
+      "qiCost": 6.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 17.6,
+      "soulDamage": 5.5,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "toxinType": "venom",
+      "toxinChance": 0.5,
+      "toxinAmount": 1.2,
+      "bleedChance": 0.3,
+      "bleedAmount": 1.3
+    },
+    {
+      "id": "blood_t2_blood_shroud",
+      "name": "Foundation Blood Blood Shroud",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "qiCost": 6.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 0.0,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 13.2,
+      "soulDefense": 6.6,
+      "defenseKind": "guard",
+      "requiresFreeHand": false,
+      "bloodRestorePercent": 5.0
+    },
+    {
+      "id": "blood_t2_blood_drain",
+      "name": "Foundation Blood Blood Drain",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 8,
+      "elementId": "",
+      "qiCost": 6.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 19.8,
+      "soulDamage": 5.5,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "bloodCostPercent": 5.0,
+      "bloodDrainPercent": 30.0,
+      "bleedChance": 0.35,
+      "bleedAmount": 1.6
+    },
+    {
+      "id": "blood_t2_blood_nourish",
+      "name": "Foundation Blood Blood Nourish",
+      "tier": 2,
+      "role": "training",
+      "description": "Tier-1 bad offensive technique.",
+      "combatStyleId": "blood",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 6.0,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDamage": 0.0,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "defenseKind": "",
+      "requiresFreeHand": false,
+      "bloodRestorePercent": 10.0
+    }
+  ]
+}

@@ -4196,13 +4196,10 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
         ImGui::TextDisabled("%s%s", hovered->kind.c_str(),
             hovered->current ? " | you are here" : "");
         if (hovered->kind == "town" && !hovered->current) {
-            for (const auto& town : session.data().towns()) {
-                if (town.id != state.currentTownId) continue;
-                const auto found = town.travelHours.find(hovered->id);
-                if (found != town.travelHours.end())
-                    ImGui::TextDisabled("Road: %s",
-                        formatDuration(static_cast<double>(found->second)).c_str());
-            }
+            const auto quote = session.quoteTravelToTown(hovered->id);
+            if (quote.valid)
+                ImGui::TextDisabled("Road: %s",
+                    formatDuration(quote.effectiveMinutes / 60.0).c_str());
         }
         const char* danger = hovered->tint == 1 ? "suppressed"
             : hovered->tint == 2 ? "bandit activity"
@@ -4263,15 +4260,28 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
             ImGui::TextDisabled("You are here.");
             return;
         }
-        if (selected->kind == "town") {
-            int roadHours = 4;
-            for (const auto& town : session.data().towns()) {
-                if (town.id != state.currentTownId) continue;
-                const auto found = town.travelHours.find(selected->id);
-                if (found != town.travelHours.end()) roadHours = found->second;
+        if (selected->kind == "town" || selected->kind == "location" ||
+            selected->kind == "waystation") {
+            const bool toTown = selected->kind == "town";
+            const auto quote = toTown ? session.quoteTravelToTown(selected->id)
+                : session.quoteTravelToLocation(selected->id);
+            if (quote.valid) {
+                ImGui::TextDisabled("Travel: %s",
+                    formatDuration(quote.effectiveMinutes / 60.0).c_str());
+                ImGui::TextDisabled(
+                    "Base %s x weather %.2f x mount %.2f x movement %.2f x rope %.2f",
+                    formatDuration(quote.baseMinutes / 60.0).c_str(),
+                    quote.weatherMultiplier, quote.mountMultiplier,
+                    quote.movementMultiplier, quote.ropeMultiplier);
+                if (quote.movementArtBlocked)
+                    ImGui::TextDisabled(
+                        session.hasMount()
+                            ? "Movement art inactive while mounted."
+                            : "Insufficient Divine Sense - walking instead.");
+                else if (quote.usesMovementArt && quote.divineSenseCost > 0.0)
+                    ImGui::TextDisabled("Movement art Divine Sense cost: %.1f",
+                        quote.divineSenseCost);
             }
-            ImGui::TextDisabled("Road: %s before weather and mount factors.",
-                formatDuration(static_cast<double>(roadHours)).c_str());
         }
         const bool sameTown = selected->townId == state.currentTownId;
         const bool validKind = selected->kind == "town" || selected->kind == "location" ||
@@ -4409,25 +4419,30 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         ImGui::TextWrapped("%s", town.description.c_str());
         if (town.id != state.currentTownId) {
             ImGui::BeginDisabled(state.activity.active);
-            int travelHours = 4;
-            if (const auto* here = session.towns().town(state.currentTownId)) {
-                const auto found = here->travelHours.find(town.id);
-                if (found != here->travelHours.end()) travelHours = std::max(0, found->second);
-            }
-            double townWeatherMult = 1.0;
-            if (const auto pulseIt = state.townPulse.find(state.currentTownId);
-                pulseIt != state.townPulse.end()) {
-                const std::string& w = pulseIt->second.weatherKind;
-                townWeatherMult = w == "storm" ? 1.5 : (w == "rain" || w == "snow") ? 1.25 : 1.0;
-            }
+            const auto quote = session.quoteTravelToTown(town.id);
             if (ImGui::Button(("Travel here (" +
-                    formatDuration(travelHours * townWeatherMult *
-                        session.mountTravelFactor()) + ")##" + town.id).c_str())) {
+                    formatDuration(quote.effectiveMinutes / 60.0) + ")##" + town.id).c_str())) {
                 core::Command command;
                 command.type = core::CommandType::TravelToTown;
                 command.locationId = town.id;
                 const auto result = session.execute(command);
                 session.setStatus(result.message);
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::BeginTooltip();
+                ImGui::TextDisabled(
+                    "Base %s x weather %.2f x mount %.2f x movement %.2f",
+                    formatDuration(quote.baseMinutes / 60.0).c_str(),
+                    quote.weatherMultiplier, quote.mountMultiplier,
+                    quote.movementMultiplier);
+                if (quote.movementArtBlocked)
+                    ImGui::TextDisabled(session.hasMount()
+                        ? "Movement art inactive while mounted."
+                        : "Insufficient Divine Sense - walking instead.");
+                else if (quote.usesMovementArt && quote.divineSenseCost > 0.0)
+                    ImGui::TextDisabled("Movement art Divine Sense cost: %.1f",
+                        quote.divineSenseCost);
+                ImGui::EndTooltip();
             }
             {
                 const auto* hereTown = session.towns().town(state.currentTownId);
@@ -4445,12 +4460,11 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             ImGui::EndDisabled();
             disabledTooltip("Stop the current activity first.");
             {
-                const double roadHours = travelHours * townWeatherMult *
-                    session.mountTravelFactor();
+                const double roadHours = quote.effectiveMinutes / 60.0;
                 const double endurance = session.needs().enduranceHours(session.character());
                 const double drainPct = roadHours / std::max(1.0, endurance) * 100.0 *
                     session.needs().sleepDebtFatigueMultiplier(session.character());
-                if (travelHours * 60 > session.balance().town.longRoadMaxLegMinutes)
+                if (quote.baseMinutes > session.balance().town.longRoadMaxLegMinutes)
                     ImGui::TextDisabled("Walk it in stages between waystations (endurance ~%.0f h).",
                         endurance);
                 else
@@ -4487,12 +4501,30 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 }
                 ImGui::TextDisabled("Leans: %s", lean.c_str());
             }
+            {
+                const auto& region = session.worldRegion();
+                for (const auto& cell : region.cells) {
+                    if (cell.locationId != location.id) continue;
+                    if (!cell.hazards.empty()) {
+                        std::string warnings;
+                        for (const auto& hazard : cell.hazards) {
+                            if (!warnings.empty()) warnings += ", ";
+                            warnings += hazard.id;
+                        }
+                        ImGui::TextColored(tokens::Cinnabar,
+                            "Destination cell hazardous: %s", warnings.c_str());
+                    }
+                    break;
+                }
+            }
             const bool isHere = here && here->id == location.id;
             ImGui::BeginDisabled(state.activity.active || isHere);
+            const auto locationQuote = isHere
+                ? app::GameSession::TravelQuote{}
+                : session.quoteTravelToLocation(location.id);
             if (ImGui::Button(isHere ? "You are here"
                     : ("Travel here (" + formatDuration(
-                          (location.travelMinutes > 0 ? location.travelMinutes
-                                                      : location.travelHours * 60) / 60.0) +
+                          locationQuote.effectiveMinutes / 60.0) +
                         ")")
                           .c_str())) {
                 core::Command command;
@@ -4502,6 +4534,19 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 session.setStatus(result.message);
             }
             ImGui::EndDisabled();
+            if (!isHere && ImGui::IsItemHovered()) {
+                ImGui::BeginTooltip();
+                ImGui::TextDisabled(
+                    "Base %s x weather %.2f x mount %.2f x movement %.2f x rope %.2f",
+                    formatDuration(locationQuote.baseMinutes / 60.0).c_str(),
+                    locationQuote.weatherMultiplier, locationQuote.mountMultiplier,
+                    locationQuote.movementMultiplier, locationQuote.ropeMultiplier);
+                if (locationQuote.movementArtBlocked)
+                    ImGui::TextDisabled(session.hasMount()
+                        ? "Movement art inactive while mounted."
+                        : "Insufficient Divine Sense - walking instead.");
+                ImGui::EndTooltip();
+            }
             disabledTooltip("You are already here or busy with another activity.");
             if (isHere) {
                 ImGui::TextDisabled("Resources, roaming actors and lairs are "
@@ -4629,10 +4674,36 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                     session.setStatus(session.execute(command).message);
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(("Return to town##" + location.id).c_str())) {
-                    core::Command command;
-                    command.type = core::CommandType::LeaveLocation;
-                    session.setStatus(session.execute(command).message);
+                {
+                    const auto leaveQuote = session.quoteLeaveLocation();
+                    if (ImGui::Button(("Return to town (" +
+                            formatDuration(leaveQuote.effectiveMinutes / 60.0) +
+                            ")##" + location.id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::LeaveLocation;
+                        session.setStatus(session.execute(command).message);
+                    }
+                    if (ImGui::IsItemHovered()) {
+                        ImGui::BeginTooltip();
+                        ImGui::TextDisabled(
+                            "Base %s x weather %.2f x mount %.2f x movement %.2f x rope %.2f",
+                            formatDuration(leaveQuote.baseMinutes / 60.0).c_str(),
+                            leaveQuote.weatherMultiplier, leaveQuote.mountMultiplier,
+                            leaveQuote.movementMultiplier, leaveQuote.ropeMultiplier);
+                        if (leaveQuote.movementArtBlocked)
+                            ImGui::TextDisabled(session.hasMount()
+                                ? "Movement art inactive while mounted."
+                                : "Insufficient Divine Sense - walking instead.");
+                        else if (leaveQuote.usesMovementArt && leaveQuote.divineSenseCost > 0.0)
+                            ImGui::TextDisabled("Movement art Divine Sense cost: %.1f",
+                                leaveQuote.divineSenseCost);
+                        const auto* hereCell = session.currentWorldCell();
+                        if (hereCell != nullptr && !hereCell->hazards.empty())
+                            ImGui::TextColored(tokens::Cinnabar,
+                                "Origin cell is hazardous (%s).",
+                                hereCell->primaryHazard().c_str());
+                        ImGui::EndTooltip();
+                    }
                 }
                 ImGui::SameLine();
                 if (ImGui::Button("Camp here (sleep outside, 1/3 recovery)")) {

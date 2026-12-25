@@ -140,6 +140,14 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             "passiveMaxQiFractionPerDay", cultivation.passiveMaxQiFractionPerDay);
         cultivation.ambientElementalBonusPerLean = read(cultivationJson,
             "ambientElementalBonusPerLean", cultivation.ambientElementalBonusPerLean);
+        cultivation.preferredMatchReference = read(cultivationJson,
+            "preferredMatchReference", cultivation.preferredMatchReference);
+        cultivation.preferredMismatchPenalty = read(cultivationJson,
+            "preferredMismatchPenalty", cultivation.preferredMismatchPenalty);
+        cultivation.opposedPenaltyPerLean = read(cultivationJson,
+            "opposedPenaltyPerLean", cultivation.opposedPenaltyPerLean);
+        if (cultivation.preferredMatchReference <= 0.0)
+            throw std::runtime_error("preferredMatchReference must be positive");
         cultivation.breakthroughThresholdRootGradeScale = read(cultivationJson,
             "breakthroughThresholdRootGradeScale", cultivation.breakthroughThresholdRootGradeScale);
         cultivation.breakthroughThresholdTalentDivisor = read(cultivationJson,
@@ -340,6 +348,25 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             world.instantTravelMaxMinutes);
         if (world.realSecondsPerGameHour <= 0.0)
             throw std::runtime_error("realSecondsPerGameHour must be positive");
+        const auto& hazardJson = section(root, "hazard");
+        hazard.referenceQi = read(hazardJson, "referenceQi", hazard.referenceQi);
+        hazard.qiExponent = read(hazardJson, "qiExponent", hazard.qiExponent);
+        hazard.minQiMultiplier = read(hazardJson, "minQiMultiplier",
+            hazard.minQiMultiplier);
+        hazard.maxQiMultiplier = read(hazardJson, "maxQiMultiplier",
+            hazard.maxQiMultiplier);
+        hazard.minEntryTickFraction = read(hazardJson, "minEntryTickFraction",
+            hazard.minEntryTickFraction);
+        hazard.hazardPathPenalty = read(hazardJson, "hazardPathPenalty",
+            hazard.hazardPathPenalty);
+        hazard.interruptBloodPercent = read(hazardJson, "interruptBloodPercent",
+            hazard.interruptBloodPercent);
+        hazard.maxResistance = read(hazardJson, "maxResistance",
+            hazard.maxResistance);
+        if (hazard.referenceQi <= 0.0 || hazard.maxResistance < 0.0 ||
+            hazard.maxResistance > 1.0 || hazard.minEntryTickFraction < 0.0 ||
+            hazard.hazardPathPenalty < 0.0)
+            throw std::runtime_error("Invalid hazard settings");
 
         const auto& perceptionJson = section(root, "perception");
         perception.enemyHpInsight = readInt(perceptionJson, "enemyHpInsight", perception.enemyHpInsight);
@@ -1080,6 +1107,68 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             throw std::runtime_error("Invalid food balance settings");
         for (const double benefit : food.pillBenefitByTier)
             if (benefit <= 0.0) throw std::runtime_error("Invalid food pill benefit reference");
+
+        const auto& agingJson = section(root, "aging");
+        aging.physicalDebuffStartFraction = read(agingJson, "physicalDebuffStartFraction", aging.physicalDebuffStartFraction);
+        aging.physicalDebuffMaxPenalty = read(agingJson, "physicalDebuffMaxPenalty", aging.physicalDebuffMaxPenalty);
+        aging.physicalDebuffExponent = read(agingJson, "physicalDebuffExponent", aging.physicalDebuffExponent);
+        if (aging.physicalDebuffStartFraction < 0.0 || aging.physicalDebuffStartFraction >= 1.0 ||
+            aging.physicalDebuffMaxPenalty < 0.0 || aging.physicalDebuffMaxPenalty > 1.0 ||
+            aging.physicalDebuffExponent <= 0.0)
+            throw std::runtime_error("Invalid aging balance settings");
+
+        const auto& bloodJson = section(root, "blood");
+        blood.noDebuffAbove = read(bloodJson, "noDebuffAbove", blood.noDebuffAbove);
+        blood.moderateThreshold = read(bloodJson, "moderateThreshold", blood.moderateThreshold);
+        blood.deathThreshold = read(bloodJson, "deathThreshold", blood.deathThreshold);
+        blood.moderateMaxPenalty = read(bloodJson, "moderateMaxPenalty", blood.moderateMaxPenalty);
+        blood.greatMaxPenalty = read(bloodJson, "greatMaxPenalty", blood.greatMaxPenalty);
+        blood.referenceConstitution = read(bloodJson, "referenceConstitution", blood.referenceConstitution);
+        blood.damageFactorMin = read(bloodJson, "damageFactorMin", blood.damageFactorMin);
+        blood.damageFactorMax = read(bloodJson, "damageFactorMax", blood.damageFactorMax);
+        blood.baseClotPerTick = read(bloodJson, "baseClotPerTick", blood.baseClotPerTick);
+        blood.recoveryPerTick = read(bloodJson, "recoveryPerTick", blood.recoveryPerTick);
+        blood.bleedProcConditionBelow = read(bloodJson, "bleedProcConditionBelow", blood.bleedProcConditionBelow);
+        blood.demonicHarvestToxinThreshold = read(bloodJson, "demonicHarvestToxinThreshold", blood.demonicHarvestToxinThreshold);
+        if (!(blood.deathThreshold >= 0.0 && blood.deathThreshold < blood.moderateThreshold &&
+              blood.moderateThreshold < blood.noDebuffAbove && blood.noDebuffAbove <= 1.0) ||
+            blood.moderateMaxPenalty < 0.0 || blood.moderateMaxPenalty > 1.0 ||
+            blood.greatMaxPenalty < blood.moderateMaxPenalty || blood.greatMaxPenalty > 1.0 ||
+            blood.referenceConstitution <= 0.0 || blood.damageFactorMin <= 0.0 ||
+            blood.damageFactorMax < blood.damageFactorMin || blood.baseClotPerTick < 0.0 ||
+            blood.recoveryPerTick < 0.0 || blood.bleedProcConditionBelow < 0.0 ||
+            blood.bleedProcConditionBelow > 1.0 || blood.demonicHarvestToxinThreshold <= 0.0)
+            throw std::runtime_error("Invalid blood balance settings");
+
+        const auto& alchemyJson = section(root, "alchemy");
+        const auto readTierCaps = [&alchemyJson](const char* key, std::vector<double>& out) {
+            if (alchemyJson.contains(key) && alchemyJson.at(key).is_array()) {
+                out.clear();
+                for (const auto& entry : alchemyJson.at(key)) out.push_back(entry.get<double>());
+            }
+        };
+        readTierCaps("attributeCapByTier", alchemy.attributeCapByTier);
+        readTierCaps("maximumQiCapByTier", alchemy.maximumQiCapByTier);
+        readTierCaps("bodyTemperingCapByTier", alchemy.bodyTemperingCapByTier);
+        readTierCaps("bloodTemperingCapByTier", alchemy.bloodTemperingCapByTier);
+        readTierCaps("meridianCapByTier", alchemy.meridianCapByTier);
+        readTierCaps("groupedGainByTier", alchemy.groupedGainByTier);
+        alchemy.focusedMultiplier = read(alchemyJson, "focusedMultiplier", alchemy.focusedMultiplier);
+        alchemy.overcapToxinMultiplier = read(alchemyJson, "overcapToxinMultiplier", alchemy.overcapToxinMultiplier);
+        alchemy.overcapFallbackFraction = read(alchemyJson, "overcapFallbackFraction", alchemy.overcapFallbackFraction);
+        alchemy.multiTypeCureDiminish = read(alchemyJson, "multiTypeCureDiminish", alchemy.multiTypeCureDiminish);
+        const auto capsValid = [](const std::vector<double>& caps) {
+            if (caps.size() != 5) return false;
+            for (double c : caps) if (c < 0.0) return false;
+            return true;
+        };
+        if (!capsValid(alchemy.attributeCapByTier) || !capsValid(alchemy.maximumQiCapByTier) ||
+            !capsValid(alchemy.bodyTemperingCapByTier) || !capsValid(alchemy.bloodTemperingCapByTier) ||
+            !capsValid(alchemy.meridianCapByTier) || !capsValid(alchemy.groupedGainByTier) ||
+            alchemy.focusedMultiplier <= 0.0 || alchemy.overcapToxinMultiplier < 1.0 ||
+            alchemy.overcapFallbackFraction < 0.0 || alchemy.overcapFallbackFraction > 1.0 ||
+            alchemy.multiTypeCureDiminish < 0.0)
+            throw std::runtime_error("Invalid alchemy balance settings");
 
         if (character.startingMaximumQiMinimum <= 0.0 ||
             character.startingMaximumQiMaximum < character.startingMaximumQiMinimum)
